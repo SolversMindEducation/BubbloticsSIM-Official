@@ -1,0 +1,198 @@
+(function(){
+ var M=document.getElementById('bbmenu');if(!M)return;
+ function $(id){return document.getElementById(id)}
+ var VMAX=0.052*500*2*Math.PI/60,OMAX=VMAX/(.1525+.169);
+ var WALLZ=-1.587,XMIN=.22,XMAX=.98;
+ var st={spot:2,play:'solo',inGame:false,setFrom:'main',screen:'main'};
+ st.z=.6;try{var sv=JSON.parse(localStorage.getItem('bb_start3')||'null');if(sv&&typeof sv.x==='number')st.z=sv.x}catch(x){}
+
+ /* ---------- screens and the selected item ---------- */
+ function items(){return [].slice.call(M.querySelectorAll('.bbscr.on .bbitem'))}
+ function select(el,focus){items().forEach(function(b){b.classList.toggle('sel',b===el)});if(el&&focus)try{el.focus({preventScroll:false})}catch(x){}}
+ function show(name){st.screen=name;M.classList.toggle('cfgmode',name==='config');M.classList.toggle('setmode',name==='settings');hb(name);[].slice.call(M.querySelectorAll('.bbscr')).forEach(function(s){s.classList.toggle('on',s.getAttribute('data-s')===name)});select(items()[0],true);M.querySelector('.bbleft').scrollTop=0}
+ M.addEventListener('mouseover',function(e){var b=e.target.closest('.bbitem');if(b&&!b.classList.contains('sel'))select(b,false)});
+ M.addEventListener('focusin',function(e){var b=e.target.closest('.bbitem');if(b)select(b,false)});
+ function open(name){M.hidden=false;window.BBMENU_OPEN=true;if(window.BBSIM){BBSIM.clearKeys();if(!window.BBNET_ON)BBSIM.pause(true)}show(name);viewer.start()}
+ function close(){M.hidden=true;window.BBMENU_OPEN=false;viewer.stop();if(window.BBSIM)BBSIM.pause(false);var sg=$('simstage2');if(sg)try{sg.focus({preventScroll:true})}catch(x){}}
+
+ /* ---------- starting-spot picker: forward is up the picture, right is right ---------- */
+ /* the robot always starts with its back against the blue wall (the left edge of the map), facing across the field; drag it up and down along the wall. It cannot start on the flower that stands against that wall. (st.z here is the robot's position along that wall: the field's x) */
+ /* the robot can start anywhere on the blue half with its back touching a wall: the blue wall (left), the far wall (top) or the near wall (right), facing into the field.
+    It cannot start on a flower or in the loading zone. Saved as the field pose {x, z, psi}. */
+ var BOT=$('bbbot'),FS=$('bbfield'),R0=21,OFF=0;/* OFF: extra turn of the robot in 90° steps (J and L), so the intake can face any way */
+ function poseOf(w,s){/* w: 'L','T','R'; s: map coordinate along that wall */if(w==='L')return{w:w,X:R0,Y:s};if(w==='T')return{w:w,X:s,Y:R0};return{w:w,X:360-R0,Y:s}}
+ function okPose(p){if(p.w==='T'){if(Math.abs(p.X-120)<R0+12)return false;if(p.X>241-R0-2&&p.X<299+R0+2)return false}if(p.w==='R'&&Math.abs(p.Y-120)<R0+12)return false;return true}
+ function nearest(X,Y){var c=[poseOf('L',Math.max(R0,Math.min(180-R0,Y))),poseOf('T',Math.max(R0,Math.min(360-R0,X))),poseOf('R',Math.max(R0,Math.min(180-R0,Y)))];c.sort(function(a,b){return Math.hypot(a.X-X,a.Y-Y)-Math.hypot(b.X-X,b.Y-Y)});for(var i=0;i<c.length;i++)if(okPose(c[i]))return c[i];return null}
+ function rotOf(p){return ((p.w==='L'?90:p.w==='T'?180:270)+OFF)%360}
+ function toField(p){var psi=-rotOf(p)*Math.PI/180;return{x:Math.round((180-p.Y))/100,z:Math.round((p.X-180))/100,psi:psi,w:p.w}}
+ function fromField(f){if(!f||typeof f.x!=='number')return poseOf('L',180-60);var w=f.w||(typeof f.z!=='number'||f.z<-1.5?'L':f.x>1.5?'T':'R'),X=180+(typeof f.z==='number'?f.z:-1.59)*100,Y=180-f.x*100;return w==='L'?poseOf('L',Y):w==='T'?poseOf('T',X):poseOf('R',Y)}
+ function pname(p){var f=toField(p);return p.w==='L'?'blue wall, '+Math.round(f.x*100)+' cm from the middle line':p.w==='T'?'far wall, '+Math.abs(Math.round(f.z*100))+' cm '+(f.z<0?'toward the blue wall':'toward the red wall'):'red-side wall (blue half), '+Math.round(f.x*100)+' cm from the middle line'}
+ var CUR=null;
+ function setPose(p,save){if(!p)return;CUR=p;var rot=rotOf(p);BOT.setAttribute('transform','translate('+p.X+' '+p.Y+') rotate('+rot+')');var f=toField(p);st.z=f.x;BOT.setAttribute('aria-valuetext',pname(p));$('bbStartName').textContent=pname(p);if(save)try{localStorage.setItem('bb_start3',JSON.stringify({x:f.x,z:f.z,psi:f.psi,w:p.w,off:OFF}))}catch(x){}if(save&&window.bbFieldReset)bbFieldReset()}
+ function setZ(z,save){setPose(poseOf('L',Math.max(R0,Math.min(180-R0,180-z*100))),save)}
+ function mapAt(e){var p=FS.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(FS.getScreenCTM().inverse())}
+ var dragging=false;
+ FS.addEventListener('pointerdown',function(e){dragging=true;try{FS.setPointerCapture(e.pointerId)}catch(x){}var q=mapAt(e),p=nearest(q.x,q.y);if(p)setPose(p);try{BOT.focus({preventScroll:true})}catch(x){}e.preventDefault()});
+ FS.addEventListener('pointermove',function(e){if(!dragging)return;var q=mapAt(e),p=nearest(q.x,q.y);if(p)setPose(p)});
+ ['pointerup','pointercancel'].forEach(function(n){FS.addEventListener(n,function(){if(dragging){dragging=false;setPose(CUR,true)}})});
+ BOT.addEventListener('keydown',function(e){var d=(e.key==='ArrowUp'||e.key==='ArrowRight')?1:(e.key==='ArrowDown'||e.key==='ArrowLeft')?-1:0;if(!d||!CUR)return;e.preventDefault();e.stopPropagation();var st2=(e.shiftKey?20:5),p=CUR.w==='T'?poseOf('T',Math.max(R0,Math.min(360-R0,CUR.X+d*st2))):poseOf(CUR.w,Math.max(R0,Math.min(180-R0,CUR.Y-d*st2)));if(okPose(p))setPose(p,true)});
+ (function(){var f=null;try{f=JSON.parse(localStorage.getItem('bb_start3')||'null')}catch(x){}if(f&&typeof f.off==='number')OFF=((f.off%360)+360)%360;setPose(fromField(f)||poseOf('L',120))})();
+ /* J and L turn the robot 90° left or right on its spot (it stays against the wall, it's square) */
+ function turnBot(d){OFF=(OFF+d*90+360)%360;if(CUR)setPose(CUR,true)}
+ document.addEventListener('keydown',function(e){if(M.hidden||st.screen!=='config'||/^(INPUT|SELECT|TEXTAREA)$/.test((e.target&&e.target.tagName)||''))return;var k=(e.key||'').toLowerCase();if(k==='j'){e.preventDefault();turnBot(-1)}else if(k==='l'){e.preventDefault();turnBot(1)}});
+ var tL=$('bbTurnL'),tR=$('bbTurnR');if(tL)tL.addEventListener('click',function(){turnBot(-1)});if(tR)tR.addEventListener('click',function(){turnBot(1)});
+ window.bbSetStartX=function(x){setZ(x,true)};
+ /* every place that starts a match reads the saved pose from here */
+ window.bbStartPose=function(){var f=null;try{f=JSON.parse(localStorage.getItem('bb_start3')||'null')}catch(x){}if(!f||typeof f.x!=='number')return{x:.6,z:-1.587,psi:-Math.PI/2};return{x:f.x,z:typeof f.z==='number'?f.z:-1.587,psi:typeof f.psi==='number'?f.psi:-Math.PI/2}};
+
+ /* ---------- speeds, AI and graphics start from what the game remembers ---------- */
+ var D=$('bbD'),T=$('bbT');
+ function txt(){/* wheels top out at 500 rpm (104 mm mecanum, 2.72 m/s); turning is shown as how many turns a minute the robot makes */$('bbDV').textContent=Math.round(D.value/100*VMAX/(Math.PI*.104)*60)+' rpm ('+D.value+'%)';$('bbTV').textContent=Math.round(T.value/100*OMAX*57.2958/6)+' rpm ('+T.value+'%)'}
+ if($('cfgD'))D.value=$('cfgD').value;if($('cfgT'))T.value=$('cfgT').value;txt();
+ D.addEventListener('input',txt);T.addEventListener('input',txt);
+ [D,T].forEach(function(r){r.addEventListener('change',function(){r.blur()})});
+ $('bbSpeedReset').addEventListener('click',function(){D.value=T.value=100;txt()});
+ function SLOTS_OK(v){return v==='1v1'||v==='1v2'||v==='2v1'||v==='2v2'}
+ var cm=$('cfgMode');if(cm&&SLOTS_OK(cm.value))$('bbMode').value=cm.value;try{var lv0=+localStorage.getItem('bb_lvl');if(lv0>=1&&lv0<=100)$('bbLvl').value=lv0;$('bbLeg').checked=localStorage.getItem('bb_leg')==='1'}catch(x){}
+ function lvlTxt(){var v=+$('bbLvl').value,d=v<20?'clumsy, lots of fouls':v<45?'beginner':v<70?'decent':v<90?'strong':'master';$('bbLvlV').textContent=$('bbLeg').checked?'1000 \u00b7 legend':v+' \u00b7 '+d;try{localStorage.setItem('bb_lvl',v);localStorage.setItem('bb_leg',$('bbLeg').checked?'1':'0')}catch(x){}}
+ $('bbLvl').addEventListener('input',lvlTxt);$('bbLeg').addEventListener('change',lvlTxt);lvlTxt();
+ [['bbLook','cfgLook'],['bbDet','cfgDet']].forEach(function(p){var a=$(p[0]),b=$(p[1]);if(!a||!b)return;a.value=b.value;a.addEventListener('change',function(){b.value=a.value;b.dispatchEvent(new Event('change'))})});
+ var FCs=$('bbFC');if(window.BBSIM&&BBSIM.getFC)FCs.value=BBSIM.getFC()?'1':'0';FCs.addEventListener('change',function(){if(window.BBSIM)BBSIM.setFC(FCs.value==='1')});
+ [0,1,2].forEach(function(i){var r=$('bbR'+i),o=$('bbR'+i+'V');if(!r||!window.BBSIM||!BBSIM.getRange)return;r.value=BBSIM.getRange()[i];function t(){o.textContent='within '+(+r.value).toFixed(1)+' m'}t();r.addEventListener('input',function(){t();BBSIM.setRange(i,r.value)});r.addEventListener('change',function(){r.blur()})});
+ var BKs=$('bbBlk');if(BKs&&window.BBSIM&&BBSIM.getBlkH){BKs.value=String(BBSIM.getBlkH());BKs.addEventListener('change',function(){BBSIM.setBlkH(BKs.value==='1')})}
+ function setSel(id,v,ev){var e=$(id);if(!e)return;e.value=v;e.dispatchEvent(new Event(ev))}
+ function chip(){}
+ $('bbMode').addEventListener('change',chip);
+ var ROBOTS=[{n:'35858',name:'Bubblotics',sub:'FTC Team 35858'},{n:'35857',name:'Bubbleworks',sub:'FTC Team 35857'},{n:'118',name:'Everybot',sub:'FRC Team 118'},{n:'36077',name:'Supernova',sub:'FTC Team 36077'}];
+ st.model=0;try{var mv=localStorage.getItem('bb_model');if(mv==='1'||mv==='2')st.model=+mv}catch(x){}
+ function setModel(i,save){st.model=(i+ROBOTS.length)%ROBOTS.length;CURM=st.model;var R=ROBOTS[st.model];$('bbNum').textContent=R.n;$('bbRName').textContent=R.name;$('bbRSub').textContent=R.sub;$('bbCount').textContent=(st.model+1)+'/'+ROBOTS.length;[].slice.call($('bbDots').children).forEach(function(d,j){d.classList.toggle('on',j===st.model)});$('bbRobot').value=String(st.model);if(save)try{localStorage.setItem('bb_model',String(st.model))}catch(x){}}
+ $('bbPrev').addEventListener('click',function(){setModel(st.model-1,true)});$('bbNext').addEventListener('click',function(){setModel(st.model+1,true)});
+ $('bbRobot').addEventListener('change',function(){setModel(+$('bbRobot').value,true)});
+ setModel(st.model);
+ /* which robot each AI drives, remembered per match type */
+ var SLOTS={'1v1':['Red 1'],'1v2':['Red 1','Red 2'],'2v1':['Partner','Red 1'],'2v2':['Partner','Red 1','Red 2']},AIM={};
+ try{AIM=JSON.parse(localStorage.getItem('bb_aimodels')||'{}')||{}}catch(x){AIM={}}
+ function aiBots(){var md=$('bbMode').value,box=$('bbAiBots'),L=SLOTS[md]||[];if(!AIM[md])AIM[md]=L.map(function(){return 0});box.innerHTML='';
+  L.forEach(function(n,i){var id='bbAiBot'+i,row=document.createElement('div');row.className='bbrow';row.innerHTML='<label for="'+id+'"></label><select id="'+id+'"><option value="0">35858 Bubblebee</option><option value="1">35857 Bubbleworks</option><option value="2">118 Everybot</option><option value="3">36077 Supernova</option></select>';row.querySelector('label').textContent=n;var sl=row.querySelector('select');sl.value=String(AIM[md][i]||0);
+   sl.addEventListener('change',function(){AIM[md][i]=+sl.value;try{localStorage.setItem('bb_aimodels',JSON.stringify(AIM))}catch(x){}});box.appendChild(row)})}
+ $('bbMode').addEventListener('change',aiBots);aiBots();
+ function startMatch(){if(window.bbApplyAuto)bbApplyAuto(st.model);if(window.BBSIM&&BBSIM.setModel)BBSIM.setModel(st.model);if(window.BBSIM&&BBSIM.setAIModels){var md=$('bbMode').value,o={};o[md]=(AIM[md]||[]).slice();BBSIM.setAIModels(o)}
+  if(window.BBSIM){var sp=bbStartPose();BBSIM.setStart(sp.x,sp.z,sp.psi)}
+  setSel('cfgD',D.value,'input');setSel('cfgT',T.value,'input');
+  var LV=$('bbLeg').checked?1000:+$('bbLvl').value;setSel('cfgDif',LV>=97?'impossible':LV>=70?'hard':LV>=35?'normal':'easy','change');if(window.BBSIM&&BBSIM.setAILevels){BBSIM.setLabels(null);BBSIM.setAINames(null);BBSIM.setAILevels([LV,LV,LV])}setSel('cfgMode',st.play==='solo'?'solo':$('bbMode').value,'change');
+  if(window.BBSIM)BBSIM.restart();st.inGame=true;chip();close()}
+
+ /* ---------- navigation ---------- */
+ M.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(b){if(b.getAttribute('data-go')==='settings')st.setFrom=b.getAttribute('data-from')||'main';show(b.getAttribute('data-go'));return}
+  var t=e.target.closest('[data-play]');if(t){st.play=t.getAttribute('data-play');var ai=st.play==='ai';$('bbAiCard').hidden=!ai;$('bbcfgSub').textContent=ai?'Singleplayer, AI':'Singleplayer, solo';chip();show('config')}});
+ $('bbSetBack').addEventListener('click',function(){show(st.setFrom)});
+ $('bbStart').addEventListener('click',startMatch);
+ $('bbResume').addEventListener('click',close);
+ $('bbRestart').addEventListener('click',function(){if(window.BBSIM)BBSIM.restart();close()});
+ $('bbQuit').addEventListener('click',function(){if(window.bbNetQuit&&bbNetQuit())return;st.inGame=false;show('main')});
+ var sb=$('simback');if(sb)sb.addEventListener('click',function(){sb.blur();if(window.bbNetQuit&&bbNetQuit())return;st.inGame=false;open('main')});
+ window.bbMenu={show:show,open:open,close:close,st:st};
+ $('bbHeadBack').addEventListener('click',back);
+ var mb=$('simmenu');if(mb)mb.addEventListener('click',function(){mb.blur();openPause()});
+ function openPause(){try{if(document.fullscreenElement)document.exitFullscreen()}catch(x){}open('pause')}
+ function hb(n){var b=$('bbHeadBack');if(!b)return;b.hidden=(n==='main'&&!st.inGame);b.innerHTML=n==='main'?'&larr; Back to match':(n==='pause'?'&larr; Back to match':'&larr; Back')}
+ function back(){var c=st.screen;if(c==='pause')close();else if(c==='settings')show(st.setFrom);else if(c==='config')show('single');else if(c==='single'||c==='online'||c==='credits')show('main');else if(c==='ocreate'||c==='obrowse'||c==='otours')show('online');else if(c==='otour')show('otours');else if(c==='main'&&st.inGame)close()}
+ addEventListener('keydown',function(e){
+  if(M.hidden){if(e.key==='Escape'&&!document.fullscreenElement){e.preventDefault();openPause()}return}
+  if(e.key==='Escape'){e.preventDefault();back();return}
+  if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!(document.activeElement&&/^(SELECT|INPUT)$/.test(document.activeElement.tagName))&&document.activeElement!==$('bbbot')&&st.screen!=='settings'){e.preventDefault();setModel(st.model+(e.key==='ArrowRight'?1:-1),true);return}
+  if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
+  var a=document.activeElement;if(a&&/^(SELECT|INPUT)$/.test(a.tagName))return;
+  var L=items();if(!L.length)return;e.preventDefault();var i=L.indexOf(M.querySelector('.bbscr.on .bbitem.sel'));
+  i=e.key==='ArrowDown'?(i+1)%L.length:(i-1+L.length)%L.length;select(L[i],true)});
+
+ /* ---------- the robot on its turntable: the real CAD, drawn with WebGL ---------- */
+ var CURM=st.model||0;
+ var viewer=(function(){
+  var cv=$('bbstageGL'),c2=$('bbstage2D'),x2=c2.getContext('2d'),c3=$('bbstageFX'),x3=c3.getContext('2d'),tt=0,gl=null,S=null,raf=0,ang=-0.9,drag=null,last=0,MV=null;
+  function init(){var GLD=window.BBSIM&&BBSIM.gld;if(!GLD)return false;gl=cv.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true});if(!gl)return false;
+   var bin=atob(GLD.data),u8=new Uint8Array(bin.length),i,k;for(i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);var dv=new DataView(u8.buffer),ni=dv.getUint32(0,true),o=4,H=[],NV=0,NF=0;
+   for(k=0;k<ni;k++){var nv=dv.getUint16(o+4,true),nf=dv.getUint16(o+6,true);H.push([u8[o],u8[o+1],u8[o+2],u8[o+3],nv,nf]);NV+=nv;NF+=nf;o+=8}
+   var pos=new Float32Array(NV*3),col=new Uint8Array(NV*4),idx=new Uint32Array(NF*3),vi=0;
+   for(k=0;k<ni;k++){var h=H[k];for(i=0;i<h[4];i++){pos[vi*3]=dv.getInt16(o,true)/GLD.q;pos[vi*3+1]=dv.getInt16(o+2,true)/GLD.q;pos[vi*3+2]=dv.getInt16(o+4,true)/GLD.q;col[vi*4]=h[1];col[vi*4+1]=h[2];col[vi*4+2]=h[3];col[vi*4+3]=h[0]?255:0;o+=6;vi++}}
+   /* leave out the linear slides at the back corners (rails, carriages and their parts: in this preview they show up as long bars down the robot) */
+   var SK=[],vb=0;for(k=0;k<ni;k++){var h3=H[k],x0=9,x1=-9,y0=9,y1=-9,az=9,z0=9,z1=-9;for(i=0;i<h3[4];i++){var vx=pos[(vb+i)*3],vy=pos[(vb+i)*3+1],vzs=pos[(vb+i)*3+2],vz=Math.abs(vzs);x0=Math.min(x0,vx);x1=Math.max(x1,vx);y0=Math.min(y0,vy);y1=Math.max(y1,vy);az=Math.min(az,vz);z0=Math.min(z0,vzs);z1=Math.max(z1,vzs)}SK.push((y1-y0>.2&&x0>-.185&&x1<-.15&&az>.165)||(y0>.3&&x0>-.21&&x1<-.135&&az>.14)||(y0>.3&&x0>-.125&&x1<-.035&&z0>-.095&&z1<.001)/* the dark plate standing up at the back of the shooter */);vb+=h3[4]}
+   var fi=0,base=0;for(k=0;k<ni;k++){var h2=H[k];for(i=0;i<h2[5]*3;i++){idx[fi++]=SK[k]?0:base+dv.getUint16(o,true);o+=2}base+=h2[4]}
+   var vs='#version 300 es\nprecision highp float;in vec3 aPos;in vec4 aCol;uniform mat4 uM;uniform float uDy,uTh;uniform vec2 uTC;out vec3 vW;out vec3 vC;void main(){vec3 p=aPos;if(aCol.a>.9){float ct=cos(uTh),st=sin(uTh),dx=p.x-uTC.x,dz=p.z-uTC.y;p.x=dx*ct-dz*st+uTC.x;p.z=dx*st+dz*ct+uTC.y;}if(p.y>.345)p.y+=uDy;vW=p;vC=aCol.rgb;gl_Position=uM*vec4(p,1.);}';
+   var fs='#version 300 es\nprecision highp float;in vec3 vW;in vec3 vC;uniform vec3 uCam,uL;out vec4 o;void main(){vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(n,uCam-vW)<0.)n=-n;float sh=.45+.6*max(dot(n,uL),0.);o=vec4(min(vC*1.75+.04,1.)*sh,1.);}';
+   function sh(t,s){var x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x}
+   var pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);
+   var vao=gl.createVertexArray();gl.bindVertexArray(vao);
+   function buf(t,d){var b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,gl.STATIC_DRAW)}
+   buf(gl.ARRAY_BUFFER,pos);var l1=gl.getAttribLocation(pr,'aPos');gl.enableVertexAttribArray(l1);gl.vertexAttribPointer(l1,3,gl.FLOAT,false,0,0);
+   buf(gl.ARRAY_BUFFER,col);var l2=gl.getAttribLocation(pr,'aCol');gl.enableVertexAttribArray(l2);gl.vertexAttribPointer(l2,4,gl.UNSIGNED_BYTE,true,0,0);
+   buf(gl.ELEMENT_ARRAY_BUFFER,idx);gl.bindVertexArray(null);
+   S={pr:pr,vao:vao,n:NF*3,U:{M:gl.getUniformLocation(pr,'uM'),Dy:gl.getUniformLocation(pr,'uDy'),Th:gl.getUniformLocation(pr,'uTh'),TC:gl.getUniformLocation(pr,'uTC'),Cam:gl.getUniformLocation(pr,'uCam'),L:gl.getUniformLocation(pr,'uL')}};return true}
+  /* small column-major matrix helpers */
+  function sub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]]}function cr(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}function nz(a){var l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]}function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+  function mul(a,b){var o=new Float32Array(16);for(var c=0;c<4;c++)for(var r=0;r<4;r++){var s=0;for(var k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o}
+  function frame(t){raf=requestAnimationFrame(frame);var dt=Math.min(.05,(t-(last||t))/1000);last=t;if(!drag)ang+=dt*.32;
+   var W=cv.clientWidth,Hh=cv.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!W||!Hh)return;
+   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(Hh*dpr)){cv.width=c2.width=c3.width=Math.round(W*dpr);cv.height=c2.height=c3.height=Math.round(Hh*dpr)}tt+=dt;
+   var T=CURM===2?[0,.27,0]:CURM?[0,.15,0]:[.075,.2,0],R=CURM===2?2.6:2.45,el=.36,eye=[T[0]+R*Math.cos(ang)*Math.cos(el),T[1]+R*Math.sin(el),T[2]+R*Math.sin(ang)*Math.cos(el)];
+   var f=nz(sub(T,eye)),s=nz(cr(f,[0,1,0])),u=cr(s,f);
+   var V=new Float32Array([s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],u[2],-f[2],0,-dot(s,eye),-dot(u,eye),dot(f,eye),1]);
+   var asp=W/Hh,fov=26*Math.PI/180,fy=1/Math.tan(fov/2),n=.1,fa=20;if(asp<1.15)fy*=asp/1.15;var fx=fy/asp;
+   var P=new Float32Array([fx,0,0,0,0,fy,0,0,0,.02,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);MV=mul(P,V);
+   /* the robot floats in a big soap bubble: a soft shadow on the floor, the bubble's body behind the robot, its shine in front */
+   function pr(p){var q=[0,0,0,0];for(var r=0;r<4;r++)q[r]=MV[r]*p[0]+MV[4+r]*p[1]+MV[8+r]*p[2]+MV[12+r];return[(q[0]/q[3]*.5+.5)*c2.width,(.5-q[1]/q[3]*.5)*c2.height]}
+   var bob=Math.sin(tt*1.3)*.012,BC=[T[0],(CURM===2?.3:CURM?.2:.27)+bob,0],ctr=pr(BC),edge=pr([BC[0]+s[0]*.49,BC[1]+s[1]*.49,BC[2]+s[2]*.49]),BR=Math.hypot(edge[0]-ctr[0],edge[1]-ctr[1]),cx=ctr[0],cy=ctr[1];
+   x2.clearRect(0,0,c2.width,c2.height);x3.clearRect(0,0,c3.width,c3.height);
+   /* MATCH SETTINGS: the robot stands on the BIOBUZZ field (floor tiles, perimeter walls, the hive) instead of in the bubble */
+   if(false&&M.classList.contains('cfgmode')&&window.BBSIM&&BBSIM.gameCanvas){var gc=BBSIM.gameCanvas();if(gc&&gc.width){var sEl=document.getElementById('bbStrip'),sH=sEl?sEl.offsetHeight*dpr:0,aH=Math.max(50,c2.height-sH),k=aH/gc.height,dw=gc.width*k,dh=gc.height*k;var bgg=x2.createLinearGradient(0,0,0,c2.height),gx=gc.getContext('2d'),ct='#272a4c',cb='#1b1e36';try{var p1=gx.getImageData(2,2,1,1).data,p2=gx.getImageData(2,Math.floor(gc.height*.45),1,1).data;ct='rgb('+p1[0]+','+p1[1]+','+p1[2]+')';cb='rgb('+p2[0]+','+p2[1]+','+p2[2]+')'}catch(x){}bgg.addColorStop(0,ct);bgg.addColorStop(.6,cb);bgg.addColorStop(1,cb);/* the sides use the game's own sky colours */x2.fillStyle=bgg;x2.fillRect(0,0,c2.width,c2.height);/* the whole picture from the in-game third-person camera: just the field and your robot (the game leaves out the AI robots, labels and on-screen text for this picture) */var sx=gc.width*.13,sw=gc.width*.74,sy=gc.height*.08,sh=gc.height*.92,k2=Math.min(aH/sh,c2.width/sw),dw2=sw*k2,dh2=sh*k2;x2.drawImage(gc,sx,sy,sw,sh,(c2.width-dw2)/2,aH-dh2,dw2,dh2);var ex=(c2.width-dw2)/2,fw=Math.min(120*dpr,dw2*.2);if(ex>1){[[ex,ex+fw],[ex+dw2,ex+dw2-fw]].forEach(function(e){var g=x2.createLinearGradient(e[0],0,e[1],0);g.addColorStop(0,cb);g.addColorStop(1,'rgba(0,0,0,0)');x2.fillStyle=g;x2.fillRect(Math.min(e[0],e[1])-1,0,fw+2,aH)})}/* soft edges so the picture blends into the sides */}}
+   else if(false){var RX=0,RZ=-1.2;function fp(x,y,z){var v=[z-RZ,y,-(x-RX)],q=[0,0,0,0];for(var r=0;r<4;r++)q[r]=MV[r]*v[0]+MV[4+r]*v[1]+MV[8+r]*v[2]+MV[12+r];if(q[3]<.15)return null;return[(q[0]/q[3]*.5+.5)*c2.width,(.5-q[1]/q[3]*.5)*c2.height]}
+    function poly(pts,fill,stroke,lw){var P=[];for(var i=0;i<pts.length;i++){var p=fp(pts[i][0],pts[i][1],pts[i][2]);if(!p)return;P.push(p)}x2.beginPath();P.forEach(function(p,i){i?x2.lineTo(p[0],p[1]):x2.moveTo(p[0],p[1])});x2.closePath();if(fill){x2.fillStyle=fill;x2.fill()}if(stroke){x2.strokeStyle=stroke;x2.lineWidth=(lw||1)*dpr;x2.stroke()}}
+    function line(a,b,col,lw){var p=fp(a[0],a[1],a[2]),q=fp(b[0],b[1],b[2]);if(!p||!q)return;x2.strokeStyle=col;x2.lineWidth=(lw||1)*dpr;x2.beginPath();x2.moveTo(p[0],p[1]);x2.lineTo(q[0],q[1]);x2.stroke()}
+    var bg=x2.createLinearGradient(0,0,0,c2.height);bg.addColorStop(0,'#0b1428');bg.addColorStop(1,'#1a2235');x2.fillStyle=bg;x2.fillRect(0,0,c2.width,c2.height);
+    var sp0=fp(RX,0,RZ);if(sp0){var shd=x2.createRadialGradient(sp0[0],sp0[1],0,sp0[0],sp0[1],90*dpr);shd.addColorStop(0,'rgba(0,0,0,.45)');shd.addColorStop(1,'rgba(0,0,0,0)');x2.fillStyle=shd;x2.beginPath();x2.ellipse(sp0[0],sp0[1],95*dpr,38*dpr,0,0,6.2832);x2.fill()}}
+   else{
+   x2.beginPath();for(var i=0;i<=48;i++){var a=i/48*6.2832,p=pr([T[0]+.42*Math.cos(a),0,.42*Math.sin(a)]);i?x2.lineTo(p[0],p[1]):x2.moveTo(p[0],p[1])}x2.closePath();
+   var sh=x2.createRadialGradient(cx,pr([T[0],0,0])[1],0,cx,pr([T[0],0,0])[1],BR*.9);sh.addColorStop(0,'rgba(0,8,24,.55)');sh.addColorStop(1,'rgba(0,8,24,0)');x2.fillStyle=sh;x2.fill();
+   var g=x2.createRadialGradient(cx-BR*.25,cy-BR*.3,BR*.1,cx,cy,BR);g.addColorStop(0,'rgba(140,215,255,.03)');g.addColorStop(.75,'rgba(111,211,255,.07)');g.addColorStop(1,'rgba(150,225,255,.22)');
+   x2.fillStyle=g;x2.beginPath();x2.arc(cx,cy,BR,0,6.2832);x2.fill();
+   x3.save();x3.lineWidth=1.6*dpr;x3.strokeStyle='rgba(170,230,255,.55)';x3.beginPath();x3.arc(cx,cy,BR,0,6.2832);x3.stroke();
+   /* a little rainbow film on the lower right edge, and the window reflections at the top left */
+   var ir=x3.createLinearGradient(cx+BR*.2,cy-BR*.2,cx+BR*.4,cy+BR);ir.addColorStop(0,'rgba(255,140,220,0)');ir.addColorStop(.4,'rgba(255,140,220,.45)');ir.addColorStop(.7,'rgba(120,255,220,.4)');ir.addColorStop(1,'rgba(120,180,255,0)');
+   x3.strokeStyle=ir;x3.lineWidth=5*dpr;x3.beginPath();x3.arc(cx,cy,BR-4*dpr,-.2,1.7);x3.stroke();
+   /* three small bubbles drifting beside it */
+   [[.92,-.55,.09,0],[1.08,-.2,.05,1.7],[-1.02,.35,.06,3.1]].forEach(function(m){var r=BR*m[2],x=cx+BR*m[0]+Math.sin(tt*.8+m[3])*6*dpr,y=cy+BR*m[1]+Math.cos(tt*1.1+m[3])*8*dpr;x3.fillStyle='rgba(111,211,255,.08)';x3.strokeStyle='rgba(170,230,255,.6)';x3.lineWidth=1.3*dpr;x3.beginPath();x3.arc(x,y,r,0,6.2832);x3.fill();x3.stroke()});
+   x3.restore();
+   }
+   if(!S)return;gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(S.pr);
+   gl.uniformMatrix4fv(S.U.M,false,MV);gl.uniform1f(S.U.Dy,-.38);gl.uniform3f(S.U.Cam,eye[0],eye[1],eye[2]);
+   var L=nz([u[0]*.8-s[0]*.45-f[0]*.5,u[1]*.8-s[1]*.45-f[1]*.5,u[2]*.8-s[2]*.45-f[2]*.5]);gl.uniform3f(S.U.L,L[0],L[1],L[2]);
+   if(false){if(FMESH===undefined)FMESH=buildField();if(FMESH){gl.uniform1f(S.U.Dy,0);gl.uniform1f(S.U.Th,0);gl.uniform2f(S.U.TC,0,0);gl.bindVertexArray(FMESH.vao);gl.drawElements(gl.TRIANGLES,FMESH.n,gl.UNSIGNED_INT,0);gl.bindVertexArray(null);gl.uniform1f(S.U.Dy,-.38)}}
+   if(!S.m)S.m=[{vao:S.vao,n:S.n},undefined,undefined,undefined];if(S.m[CURM]===undefined)S.m[CURM]=buildM(CURM===2?BBSIM.gld3:CURM===3?BBSIM.gld4:BBSIM.gld2);var MM=S.m[CURM]||S.m[0];gl.uniform1f(S.U.Dy,MM===S.m[0]?-.38:0);gl.uniform1f(S.U.Th,MM===S.m[0]?0:Math.sin(tt*.6)*1.4+.6632-(CURM===3?-.98:0));/* 35858: turret stays put in the preview (some of its parts aren't tagged as turret, so swinging it pulled the model apart) */gl.uniform2f(S.U.TC,MM===S.m[0]?-.0207:CURM===3?.002:-.0165,0);gl.bindVertexArray(MM.vao);gl.drawElements(gl.TRIANGLES,MM.n,gl.UNSIGNED_INT,0);gl.bindVertexArray(null)}
+  /* THE FIELD FROM THE CAD: the same oriented boxes the game draws, but only the ones in the corner around your starting spot (the rest is never seen here), plus that corner's floor tiles. Field (x,z) maps to this view as robot-forward = +x. */
+  var FMESH;
+  function buildField(){try{if(!window.BBSIM||!BBSIM.field)return null;var F=BBSIM.field(),FB=F.FB,FC=F.FC,RX=.6,RZ=-1.587;try{var sv=JSON.parse(localStorage.getItem('bb_start3')||'null');if(sv&&typeof sv.x==='number')RX=sv.x}catch(x){}
+   function inC(x,z){return x>RX-1.1&&x<1.95&&z>-1.95&&z<RZ+1.9}
+   var P=[],C=[],I=[],nv=0;function V(x,y,z,r,g,b){P.push(z-RZ,y,-(x-RX));C.push(r,g,b,0);return nv++}
+   function box(cx,cy,cz,ax,r,g,b){var k=[];for(var i=0;i<8;i++){var sx=i&1?1:-1,sy=i&2?1:-1,sz=i&4?1:-1;k.push(V(cx+sx*ax[0][0]+sy*ax[1][0]+sz*ax[2][0],cy+sx*ax[0][1]+sy*ax[1][1]+sz*ax[2][1],cz+sx*ax[0][2]+sy*ax[1][2]+sz*ax[2][2],r,g,b))}
+    [[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]].forEach(function(q){I.push(k[q[0]],k[q[1]],k[q[2]],k[q[0]],k[q[2]],k[q[3]])})}
+   var tone=function(v){return Math.min(255,Math.round(v/1.25+12))};
+   for(var i=0;i<F.NB;i++){var o=i*12,cx=FB[o],cy=FB[o+1],cz=FB[o+2];if(!inC(cx,cz))continue;if(cz<-1.7&&Math.abs(cx-RX)<.9&&cy<.45)continue;/* the wall panel right behind the robot would hide it from this camera */var ax=[[FB[o+3],FB[o+4],FB[o+5]],[FB[o+6],FB[o+7],FB[o+8]],[FB[o+9],FB[o+10],FB[o+11]]];
+    var big=Math.max(Math.hypot(ax[0][0],ax[0][2]),Math.hypot(ax[1][0],ax[1][2]),Math.hypot(ax[2][0],ax[2][2]));if(big>2.5)continue;var tall=Math.max(Math.abs(ax[0][1]),Math.abs(ax[1][1]),Math.abs(ax[2][1]));if(cy<.03&&tall<.03&&big>.25)continue;/* the field's own floor mat: drawn as tiles instead */
+    var cr0=FC[i*3],cg0=FC[i*3+1],cb0=FC[i*3+2];if(cr0+cg0+cb0<160&&cy>.03&&cy<.6&&(Math.abs(cx)>1.6||Math.abs(cz)>1.6)){cr0=130;cg0=150;cb0=175}/* dark perimeter panels read as the clear polycarbonate walls */box(cx,cy,cz,ax,tone(cr0),tone(cg0),tone(cb0))}
+   for(var tx=0;tx<6;tx++)for(var tz=0;tz<6;tz++){var x0=-1.8+tx*.6+.3,z0=-1.8+tz*.6+.3;if(!inC(x0,z0)&&!inC(x0-.3,z0-.3)&&!inC(x0+.3,z0+.3))continue;var gv=(tx+tz)%2?60:66;box(x0,-.012,z0,[[.298,0,0],[0,.008,0],[0,0,.298]],gv,gv+2,gv+6)}
+   var vao=gl.createVertexArray();gl.bindVertexArray(vao);function bf(t,d){var b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,gl.STATIC_DRAW)}
+   bf(gl.ARRAY_BUFFER,new Float32Array(P));var l1=gl.getAttribLocation(S.pr,'aPos');gl.enableVertexAttribArray(l1);gl.vertexAttribPointer(l1,3,gl.FLOAT,false,0,0);
+   bf(gl.ARRAY_BUFFER,new Uint8Array(C));var l2=gl.getAttribLocation(S.pr,'aCol');gl.enableVertexAttribArray(l2);gl.vertexAttribPointer(l2,4,gl.UNSIGNED_BYTE,true,0,0);
+   bf(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(I));gl.bindVertexArray(null);return{vao:vao,n:I.length}}catch(e){return null}}
+  window.bbFieldReset=function(){FMESH=undefined};
+  function buildM(GX){try{var bin=atob(GX.data),u8=new Uint8Array(bin.length),i,k;for(i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);var dv=new DataView(u8.buffer),ni=dv.getUint32(0,true),o=4,H=[],NV=0,NF=0;for(k=0;k<ni;k++){var nv=dv.getUint16(o+4,true),nf=dv.getUint16(o+6,true);H.push([u8[o+1],u8[o+2],u8[o+3],nv,nf,u8[o]]);NV+=nv;NF+=nf;o+=8}var pos=new Float32Array(NV*3),col=new Uint8Array(NV*4),idx=new Uint32Array(NF*3),vi=0;for(k=0;k<ni;k++){var h=H[k];for(i=0;i<h[3];i++){pos[vi*3]=dv.getInt16(o,true)/GX.q;pos[vi*3+1]=dv.getInt16(o+2,true)/GX.q;pos[vi*3+2]=dv.getInt16(o+4,true)/GX.q;col[vi*4]=h[0];col[vi*4+1]=h[1];col[vi*4+2]=h[2];col[vi*4+3]=h[5]===1?255:h[5];o+=6;vi++}}var fi=0,base=0;for(k=0;k<ni;k++){var h2=H[k];for(i=0;i<h2[4]*3;i++){idx[fi++]=base+dv.getUint16(o,true);o+=2}base+=h2[3]}var vao=gl.createVertexArray();gl.bindVertexArray(vao);function bf(t,d){var b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,gl.STATIC_DRAW)}bf(gl.ARRAY_BUFFER,pos);var l1=gl.getAttribLocation(S.pr,'aPos');gl.enableVertexAttribArray(l1);gl.vertexAttribPointer(l1,3,gl.FLOAT,false,0,0);bf(gl.ARRAY_BUFFER,col);var l2=gl.getAttribLocation(S.pr,'aCol');gl.enableVertexAttribArray(l2);gl.vertexAttribPointer(l2,4,gl.UNSIGNED_BYTE,true,0,0);bf(gl.ELEMENT_ARRAY_BUFFER,idx);gl.bindVertexArray(null);return{vao:vao,n:NF*3}}catch(e){return null}}
+  cv.addEventListener('pointerdown',function(e){drag={x:e.clientX,a:ang};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+  cv.addEventListener('pointermove',function(e){if(drag)ang=drag.a+(e.clientX-drag.x)*.01});
+  ['pointerup','pointercancel'].forEach(function(n){cv.addEventListener(n,function(){drag=null})});
+  var tried=false;
+  return{start:function(){if(!tried){tried=true;try{init()}catch(x){S=null;try{console.warn('Robot preview needs WebGL2:',x&&x.message)}catch(y){}}}if(!raf){last=0;raf=requestAnimationFrame(frame)}},stop:function(){if(raf)cancelAnimationFrame(raf);raf=0}};
+ })();
+
+
+ open('main');
+})();
