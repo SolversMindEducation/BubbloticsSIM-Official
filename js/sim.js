@@ -1,3 +1,5 @@
+/* keybinds: a key is checked against what the player bound (js/keybinds.js), never a fixed letter. kbIs: is this key bound to the action; kbHeld: is any key of the action held (S: keys held, by code) */
+function kbIs(a,c){return window.bbIs?bbIs(a,c):false}function kbHeld(a,S){var c=window.bbCodes?bbCodes(a):[];for(var i=0;i<c.length;i++)if(S[c[i]])return 1;return 0}
 function simInit(CFG){
  var stage=document.getElementById(CFG.stage);if(!stage)return;
  var robot=stage.querySelector('.sim-robot'),drive=stage.querySelector('.sim-drive'),body=stage.querySelector('.sim-body'),wcv=stage.querySelector('.sim-wheels'),back=stage.querySelector('.sim-floor'),fx=stage.querySelector('.sim-fx'),bkv=stage.querySelector('.sim-bk'),bc=back.getContext('2d'),c=fx.getContext('2d'),wc=wcv.getContext('2d'),kc=bkv.getContext('2d'),topv=stage.querySelector('.sim-top'),tc=topv.getContext('2d'),pad=document.getElementById(CFG.pad);
@@ -306,15 +308,15 @@ var FMESH=BBD.FMESH;
  /* SPECTATOR FREE CAMERA: fly anywhere over the field. W/S forward and back, A/D sideways, E up, Q down (Shift = faster), arrow keys or drag the picture to look around, C swaps between free camera and the overhead view, R puts the camera back */
  var SPK={},FREE_DRAG=null;NET.free={on:false,x:0,y:2.4,z:-3.4,yaw:0,pitch:-.55};
  function freeReset(){var F=NET.free;F.x=0;F.y=2.4;F.z=-3.4;F.yaw=0;F.pitch=-.55}
- function freeStep(dt){if(REC.on){recFree();return}var F=NET.free,sp=(SPK.ShiftLeft||SPK.ShiftRight?6:2.2)*dt,tr=1.8*dt,hx=Math.sin(F.yaw),hz=Math.cos(F.yaw);
-  var fw=(SPK.KeyW?1:0)-(SPK.KeyS?1:0),sd=(SPK.KeyD?1:0)-(SPK.KeyA?1:0),up=(SPK.KeyE||SPK.Space?1:0)-(SPK.KeyQ?1:0);
-  F.x+=(hx*fw-hz*sd)*sp;F.z+=(hz*fw+hx*sd)*sp;F.y+=up*sp;F.yaw+=((SPK.ArrowLeft?1:0)-(SPK.ArrowRight?1:0))*tr;F.pitch+=((SPK.ArrowUp?1:0)-(SPK.ArrowDown?1:0))*tr;
+ function freeStep(dt){if(REC.on){recFree();return}var F=NET.free,sp=(kbHeld('fc.fast',SPK)?6:2.2)*dt,tr=1.8*dt,hx=Math.sin(F.yaw),hz=Math.cos(F.yaw);
+  var fw=kbHeld('fc.fwd',SPK)-kbHeld('fc.back',SPK),sd=kbHeld('fc.right',SPK)-kbHeld('fc.left',SPK),up=kbHeld('fc.up',SPK)-kbHeld('fc.down',SPK);
+  F.x+=(hx*fw-hz*sd)*sp;F.z+=(hz*fw+hx*sd)*sp;F.y+=up*sp;F.yaw+=(kbHeld('fc.lookl',SPK)-kbHeld('fc.lookr',SPK))*tr;F.pitch+=(kbHeld('fc.looku',SPK)-kbHeld('fc.lookd',SPK))*tr;
   F.x=Math.max(-4.5,Math.min(4.5,F.x));F.z=Math.max(-4.5,Math.min(4.5,F.z));F.y=Math.max(.15,Math.min(8,F.y));F.pitch=Math.max(-1.5,Math.min(.9,F.pitch));
   var cp=Math.cos(F.pitch),f=[hx*cp,Math.sin(F.pitch),hz*cp],rr=[-f[2],0,f[0]],rn=Math.hypot(rr[0],rr[2])||1;rr=[rr[0]/rn,0,rr[2]/rn];var u=[rr[1]*f[2]-rr[2]*f[1],rr[2]*f[0]-rr[0]*f[2],rr[0]*f[1]-rr[1]*f[0]];
   if(CAMI===2){CH.cp=[F.x,F.y,F.z];CH.f=f;CH.r=rr;CH.u=u}}
  addEventListener('keydown',function(e){if(!NET.spec||window.BBMENU_OPEN)return;if(/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||''))return;
-  if(e.code==='KeyC'&&!e.repeat){NET.free.on=!NET.free.on;setCam(2);e.preventDefault();return}if(e.code==='KeyR'&&!e.repeat){freeReset();NET.free.on=true;setCam(2);e.preventDefault();return}
-  if(/^(Key[WASDQE]|Arrow|Shift|Space)/.test(e.code)){SPK[e.code]=1;e.preventDefault()}},true);
+  if(kbIs('fc.toggle',e.code)&&!e.repeat){NET.free.on=!NET.free.on;setCam(2);e.preventDefault();return}if(kbIs('fc.reset',e.code)&&!e.repeat){freeReset();NET.free.on=true;setCam(2);e.preventDefault();return}
+  if(window.bbAct&&bbAct('fc',e.code)){SPK[e.code]=1;e.preventDefault()}},true);
  addEventListener('keyup',function(e){SPK[e.code]=0},true);addEventListener('blur',function(){SPK={}});
  (function(){var st=document.getElementById('simstage2');if(!st)return;st.addEventListener('pointerdown',function(e){if(!NET.spec||!NET.free.on||e.target.closest('button'))return;FREE_DRAG={x:e.clientX,y:e.clientY,yaw:NET.free.yaw,pitch:NET.free.pitch}});
   addEventListener('pointermove',function(e){if(!FREE_DRAG)return;NET.free.yaw=FREE_DRAG.yaw-(e.clientX-FREE_DRAG.x)*.006;NET.free.pitch=Math.max(-1.5,Math.min(.9,FREE_DRAG.pitch-(e.clientY-FREE_DRAG.y)*.006))});addEventListener('pointerup',function(){FREE_DRAG=null})})();
@@ -350,22 +352,22 @@ var FMESH=BBD.FMESH;
     Orbit camera: circles your robot slowly while you keep driving. Both: H hides the scoreboard, [ and ] slow down / speed up time, Z freezes time, F9 resets. */
  var REC={on:false,mode:0,ts:1,rdt:.016,v:[0,0,0],yv:0,pv:0,oa:0,orad:1.35,oh:.75};
  function recToast(t){var el=document.getElementById('recToast');if(!el){el=document.createElement('div');el.id='recToast';el.style.cssText='position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9000;background:rgba(8,14,30,.88);color:#eaf6ff;font:700 14px Nunito,system-ui,sans-serif;padding:8px 16px;border-radius:10px;pointer-events:none;transition:opacity .4s';document.body.appendChild(el)}el.textContent=t;el.style.opacity='1';clearTimeout(el._t);el._t=setTimeout(function(){el.style.opacity='0'},1800)}
- function recFree(){var F=NET.free,dt=Math.min(.05,REC.rdt||.016),fast=SPK.ShiftLeft||SPK.ShiftRight,slow=SPK.ControlLeft||SPK.ControlRight,spd=fast?4.5:slow?.5:1.6,hx=Math.sin(F.yaw),hz=Math.cos(F.yaw);
-  var fw=(SPK.KeyW?1:0)-(SPK.KeyS?1:0),sd=(SPK.KeyD?1:0)-(SPK.KeyA?1:0),up=(SPK.KeyE||SPK.Space?1:0)-(SPK.KeyQ?1:0),tv=[(hx*fw-hz*sd)*spd,up*spd,(hz*fw+hx*sd)*spd],k=1-Math.exp(-dt*3.2);
-  for(var i=0;i<3;i++)REC.v[i]+=(tv[i]-REC.v[i])*k;REC.yv+=((((SPK.ArrowLeft?1:0)-(SPK.ArrowRight?1:0))*1.2)-REC.yv)*k;REC.pv+=((((SPK.ArrowUp?1:0)-(SPK.ArrowDown?1:0))*1.0)-REC.pv)*k;
+ function recFree(){var F=NET.free,dt=Math.min(.05,REC.rdt||.016),fast=kbHeld('fc.fast',SPK),slow=kbHeld('fc.slow',SPK),spd=fast?4.5:slow?.5:1.6,hx=Math.sin(F.yaw),hz=Math.cos(F.yaw);
+  var fw=kbHeld('fc.fwd',SPK)-kbHeld('fc.back',SPK),sd=kbHeld('fc.right',SPK)-kbHeld('fc.left',SPK),up=kbHeld('fc.up',SPK)-kbHeld('fc.down',SPK),tv=[(hx*fw-hz*sd)*spd,up*spd,(hz*fw+hx*sd)*spd],k=1-Math.exp(-dt*3.2);
+  for(var i=0;i<3;i++)REC.v[i]+=(tv[i]-REC.v[i])*k;REC.yv+=(((kbHeld('fc.lookl',SPK)-kbHeld('fc.lookr',SPK))*1.2)-REC.yv)*k;REC.pv+=(((kbHeld('fc.looku',SPK)-kbHeld('fc.lookd',SPK))*1.0)-REC.pv)*k;
   F.x+=REC.v[0]*dt;F.y+=REC.v[1]*dt;F.z+=REC.v[2]*dt;F.yaw+=REC.yv*dt;F.pitch+=REC.pv*dt;F.x=Math.max(-11,Math.min(11,F.x));F.z=Math.max(-11,Math.min(11,F.z));F.y=Math.max(.06,Math.min(9,F.y));F.pitch=Math.max(-1.5,Math.min(1.2,F.pitch));
   var cp=Math.cos(F.pitch),f=[hx*cp,Math.sin(F.pitch),hz*cp],rr=[-f[2],0,f[0]],rn=Math.hypot(rr[0],rr[2])||1;rr=[rr[0]/rn,0,rr[2]/rn];CH.cp=[F.x,F.y,F.z];CH.f=f;CH.r=rr;CH.u=[rr[1]*f[2]-rr[2]*f[1],rr[2]*f[0]-rr[0]*f[2],rr[0]*f[1]-rr[1]*f[0]]}
  function recOrbit(){var K=ROB0?ROB0.KS:KS,dt=Math.min(.05,REC.rdt||.016);REC.oa+=dt*.32;if(REC.ot==null)REC.ot=[K.x,K.z];REC.ot[0]+=(K.x-REC.ot[0])*Math.min(1,dt*3);REC.ot[1]+=(K.z-REC.ot[1])*Math.min(1,dt*3);
   var ey=[REC.ot[0]+Math.cos(REC.oa)*REC.orad,REC.oh,REC.ot[1]+Math.sin(REC.oa)*REC.orad],t=[REC.ot[0],.16,REC.ot[1]],f=[t[0]-ey[0],t[1]-ey[1],t[2]-ey[2]],fl=Math.hypot(f[0],f[1],f[2]);f=[f[0]/fl,f[1]/fl,f[2]/fl];var r=[-f[2],0,f[0]],rl=Math.hypot(r[0],r[2])||1;r=[r[0]/rl,0,r[2]/rl];CH.cp=ey;CH.f=f;CH.r=r;CH.u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]]}
- function recSet(m){REC.mode=m;REC.on=m>0;if(m===1){var F=NET.free;if(CAMW&&CAMW.x!=null&&CAMI===2){F.x=CAMW.x;F.y=CAMW.y;F.z=CAMW.z}else{var K=ROB0?ROB0.KS:KS;F.x=K.x-1.2;F.y=.9;F.z=K.z-1.2;F.yaw=Math.atan2(K.x-F.x,K.z-F.z);F.pitch=-.45}REC.v=[0,0,0];REC.yv=REC.pv=0;NET.free.on=true;setCam(2);recToast('Free camera \u00b7 WASD move \u00b7 E/Q up/down \u00b7 drag or arrows to look \u00b7 F8 next')}
-  else if(m===2){NET.free.on=false;REC.ot=null;setCam(2);recToast('Orbit camera \u00b7 keep driving \u00b7 F8 to turn off')}else{NET.free.on=false;setCam(0);recToast('Recording camera off')}}
+ function recSet(m){REC.mode=m;REC.on=m>0;if(m===1){var F=NET.free;if(CAMW&&CAMW.x!=null&&CAMI===2){F.x=CAMW.x;F.y=CAMW.y;F.z=CAMW.z}else{var K=ROB0?ROB0.KS:KS;F.x=K.x-1.2;F.y=.9;F.z=K.z-1.2;F.yaw=Math.atan2(K.x-F.x,K.z-F.z);F.pitch=-.45}REC.v=[0,0,0];REC.yv=REC.pv=0;NET.free.on=true;setCam(2);recToast(function(L){return 'Free camera \u00b7 '+L('fc.fwd')+L('fc.left')+L('fc.back')+L('fc.right')+' move \u00b7 '+L('fc.up')+' / '+L('fc.down')+' up/down \u00b7 drag or '+L('fc.lookl')+L('fc.lookr')+L('fc.looku')+L('fc.lookd')+' to look \u00b7 '+L('rec.mode')+' next'}(window.bbLabel||function(a){return a}))}
+  else if(m===2){NET.free.on=false;REC.ot=null;setCam(2);recToast('Orbit camera \u00b7 keep driving \u00b7 '+(window.bbLabel?bbLabel('rec.mode'):'F8')+' to turn off')}else{NET.free.on=false;setCam(0);recToast('Recording camera off')}}
  addEventListener('keydown',function(e){if(window.BBMENU_OPEN||NET.spec)return;if(/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||''))return;
-  if(e.code==='F8'){e.preventDefault();if(!e.repeat)recSet((REC.mode+1)%3);return}if(!REC.on)return;
-  if(e.code==='KeyH'&&!e.repeat){document.body.classList.toggle('rec-nohud');e.preventDefault();e.stopImmediatePropagation();return}
-  if(e.code==='BracketLeft'||e.code==='BracketRight'){var S=[.1,.25,.5,1],i=S.indexOf(REC.ts);if(i<0)i=3;i=Math.max(0,Math.min(3,i+(e.code==='BracketRight'?1:-1)));REC.ts=S[i];recToast('Time '+(REC.ts===1?'normal':REC.ts+'\u00d7'));e.preventDefault();e.stopImmediatePropagation();return}
-  if(e.code==='KeyZ'&&!e.repeat){REC.ts=REC.ts===0?1:0;recToast(REC.ts?'Time running':'Time frozen');e.preventDefault();e.stopImmediatePropagation();return}
-  if(e.code==='F9'){e.preventDefault();REC.ts=1;recSet(REC.mode);return}
-  if(REC.mode===1&&/^(Key[WASDQE]|Arrow|Shift|Space|Control)/.test(e.code)){SPK[e.code]=1;e.preventDefault()}},true);
+  if(kbIs('rec.mode',e.code)){e.preventDefault();if(!e.repeat)recSet((REC.mode+1)%3);return}if(!REC.on)return;
+  if(kbIs('rec.hud',e.code)&&!e.repeat){document.body.classList.toggle('rec-nohud');e.preventDefault();e.stopImmediatePropagation();return}
+  if(kbIs('rec.slow',e.code)||kbIs('rec.fast',e.code)){var S=[.1,.25,.5,1],i=S.indexOf(REC.ts);if(i<0)i=3;i=Math.max(0,Math.min(3,i+(kbIs('rec.fast',e.code)?1:-1)));REC.ts=S[i];recToast('Time '+(REC.ts===1?'normal':REC.ts+'\u00d7'));e.preventDefault();e.stopImmediatePropagation();return}
+  if(kbIs('rec.freeze',e.code)&&!e.repeat){REC.ts=REC.ts===0?1:0;recToast(REC.ts?'Time running':'Time frozen');e.preventDefault();e.stopImmediatePropagation();return}
+  if(kbIs('rec.reset',e.code)){e.preventDefault();REC.ts=1;recSet(REC.mode);return}
+  if(REC.mode===1&&window.bbAct&&bbAct('fc',e.code)){SPK[e.code]=1;e.preventDefault()}},true);
  addEventListener('keyup',function(e){if(REC.on)SPK[e.code]=0},true);
  (function(){var st=document.getElementById('simstage2');if(!st)return;st.addEventListener('pointerdown',function(e){if(!REC.on||REC.mode!==1||e.target.closest('button'))return;FREE_DRAG={x:e.clientX,y:e.clientY,yaw:NET.free.yaw,pitch:NET.free.pitch}});
   st.addEventListener('wheel',function(e){if(!REC.on)return;e.preventDefault();if(REC.mode===2){REC.orad=Math.max(.5,Math.min(4,REC.orad*(e.deltaY>0?1.08:.93)))}},{passive:false})})();

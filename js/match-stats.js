@@ -10,5 +10,5 @@
    ['b','r'].forEach(function(tm){var A=L.filter(function(s){return s.team===tm});if(!A.length)return;A.forEach(function(s){h+=row(s,s.id===0&&tm==='b')});h+=tot(A,tm,tm==='b'?(D.bt||0):(D.rt||0))});h+='</tbody></table>'}
   P.innerHTML=h;P.hidden=false;document.getElementById('rsStatsBack').addEventListener('click',function(){P.hidden=true})}
  B.addEventListener('click',function(){if(P.hidden)show();else P.hidden=true});
- addEventListener('keydown',function(e){if(R.hidden)return;if(e.key==='s'||e.key==='S'){e.preventDefault();e.stopImmediatePropagation();if(P.hidden)show();else P.hidden=true}else if(e.key==='Escape'&&!P.hidden){e.preventDefault();e.stopImmediatePropagation();P.hidden=true}},true);
+ addEventListener('keydown',function(e){if(R.hidden)return;if(window.bbIs?bbIs('res.stats',e.code):(e.key==='s'||e.key==='S')){e.preventDefault();e.stopImmediatePropagation();if(P.hidden)show();else P.hidden=true}else if(e.key==='Escape'&&!P.hidden){e.preventDefault();e.stopImmediatePropagation();P.hidden=true}},true);
 })();
