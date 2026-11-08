@@ -31,6 +31,7 @@ Open `index.html` in a browser to play (or use the GitHub Pages link).
 | `assets/` | Images (logos, robot pictures) |
 | `server/` | The online lobby server (Node.js, runs on Render) |
 | `js/stats.js`, `supabase/play-counter.sql` | Games-played / players counter on the main menu, stored in Supabase |
+| `js/modifiers.js` | Match modifiers: number of balls, penalties off, modded robot stats |
 | `js/leaderboard.js`, `supabase/leaderboard.sql` | Top-10 leaderboard per match mode and robot, stored in Supabase |
 
 The scripts are plain JavaScript loaded in order by `index.html`, so it works by just opening the file, with no build step.
@@ -46,9 +47,9 @@ Not on Vercel? Fill in `SUPABASE_URL` and `SUPABASE_KEY` at the top of `js/stats
 
 ## Leaderboard (Supabase)
 
-Main menu → **Leaderboard** shows the top 10 singleplayer scores for each match mode (Solo, 1v1, 1v2, 2v1, 2v2) and robot.
+Main menu → **Leaderboard** shows the top 10 singleplayer scores for each match mode (Solo and 2v0) and robot.
 After a singleplayer match started from the menu, if your alliance's score makes that top 10 the game asks for your name.
-Each name appears once per board with its best score; a lower score never replaces a higher one. Event, season and online matches don't count.
+Each name appears once per board with its best score; a lower score never replaces a higher one. Event, season and online matches, and matches with modifiers on, don't count.
 
 Set it up: in Supabase open **SQL Editor → New query**, paste `supabase/leaderboard.sql` and press **Run** (safe to run again after an update). It uses the same Supabase connection as the play counter.
 
@@ -56,3 +57,12 @@ Set it up: in Supabase open **SQL Editor → New query**, paste `supabase/leader
 To block another word, run in the SQL Editor: `insert into public.banned_words (word, whole_word) values ('word', false);`
 (`whole_word` true = only when it is a word on its own, for short words hidden inside normal ones). Names already on the board with that word are removed at once.
 The game has a copy of the list in `js/leaderboard.js` (`BADC`, `BADW`) for an instant message; add the word there too if you like.
+
+## Modifiers
+
+Match settings (and **New lobby** online) → **Modifiers**:
+- **Balls on the field**: fewer or more yellow pollen (the real field has 40).
+- **Penalties**: off = no fouls, warnings or cards.
+- **Modded robot**: your own robot's drive speed (up to 1500 rpm), turn speed, fire rate (balls per second) and shoot-on-the-move % (how often a shot taken while moving still goes where it's aimed). Each robot keeps its own stats.
+
+A match with any modifier on doesn't go on the leaderboard. Online, the host's balls and penalties settings apply to the whole match; the modded robot is singleplayer only.

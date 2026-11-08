@@ -5,7 +5,7 @@
      a lower score never replaces a higher one (the database checks this too, in submit_score).
    - It uses the same Supabase connection as the play counter (window.bbSupabase from js/stats.js). */
 (function(){
- var MODES={solo:'Solo','1v1':'1v1 · you vs 1 AI','1v2':'1v2 · you vs 2 AI','2v1':'2v1 · you + 1 AI vs 1 AI','2v2':'2v2 · you + 1 AI vs 2 AI'},
+ var MODES={solo:'Solo','2v0':'2v0 · you + 1 AI partner'},
      BOTS={'35858':'Bubblebee','35857':'Bubbleworks','118':'Everybot','36077':'Supernova'},NAMEOK=/^[A-Za-z0-9 _.\-]{1,20}$/;
  function $(i){return document.getElementById(i)}
  function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -59,7 +59,7 @@
     function(e){$('lbAskOk').disabled=false;$('lbAskSkip').disabled=false;$('lbAskOk').textContent='Save';ER.textContent=/names are/.test(e.message)?'Use 1 to 20 letters, numbers, spaces, _ . or -':/not allowed/.test(e.message)?'That name isn’t allowed. Please pick another one.':'Couldn’t save. Check your connection and try again.'})});
   $('lbAskSkip').addEventListener('click',closeAsk);
   D.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape'){e.preventDefault();closeAsk()}})}
- function afterMatch(d){if(!D||!window.BB_RANKED||!d)return;
+ function afterMatch(d){if(!D||!window.BB_RANKED||!d)return;if(window.bbModsActive&&bbModsActive())return;/* modifiers on: not on the leaderboard */
   var st=window.BBSIM&&BBSIM.state?BBSIM.state():{};if(st.host||st.view||st.spec)return;/* online */
   var SL=d.slots||{b:[0],r:[]},team=(SL.r||[]).indexOf(0)>=0?'r':'b',CD=d.cards||{},dq=!window.bbQualDQ&&(SL[team]||[]).some(function(i){return CD[i]==='R'}),score=dq?0:Math.round(team==='r'?d.red:d.blue);
   if(!(score>=1))return;
