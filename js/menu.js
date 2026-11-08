@@ -119,7 +119,14 @@
    var SK=[],vb=0;for(k=0;k<ni;k++){var h3=H[k],x0=9,x1=-9,y0=9,y1=-9,az=9,z0=9,z1=-9;for(i=0;i<h3[4];i++){var vx=pos[(vb+i)*3],vy=pos[(vb+i)*3+1],vzs=pos[(vb+i)*3+2],vz=Math.abs(vzs);x0=Math.min(x0,vx);x1=Math.max(x1,vx);y0=Math.min(y0,vy);y1=Math.max(y1,vy);az=Math.min(az,vz);z0=Math.min(z0,vzs);z1=Math.max(z1,vzs)}SK.push((y1-y0>.2&&x0>-.185&&x1<-.15&&az>.165)||(y0>.3&&x0>-.21&&x1<-.135&&az>.14)||(y0>.3&&x0>-.125&&x1<-.035&&z0>-.095&&z1<.001)/* the dark plate standing up at the back of the shooter */);vb+=h3[4]}
    var fi=0,base=0;for(k=0;k<ni;k++){var h2=H[k];for(i=0;i<h2[5]*3;i++){idx[fi++]=SK[k]?0:base+dv.getUint16(o,true);o+=2}base+=h2[4]}
    var vs='#version 300 es\nprecision highp float;in vec3 aPos;in vec4 aCol;uniform mat4 uM;uniform float uDy,uTh;uniform vec2 uTC;out vec3 vW;out vec3 vC;void main(){vec3 p=aPos;if(aCol.a>.9){float ct=cos(uTh),st=sin(uTh),dx=p.x-uTC.x,dz=p.z-uTC.y;p.x=dx*ct-dz*st+uTC.x;p.z=dx*st+dz*ct+uTC.y;}if(p.y>.345)p.y+=uDy;vW=p;vC=aCol.rgb;gl_Position=uM*vec4(p,1.);}';
-   var fs='#version 300 es\nprecision highp float;in vec3 vW;in vec3 vC;uniform vec3 uCam,uL;out vec4 o;void main(){vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(n,uCam-vW)<0.)n=-n;float sh=.45+.6*max(dot(n,uL),0.);o=vec4(min(vC*1.75+.04,1.)*sh,1.);}';
+   var fs='#version 300 es\nprecision highp float;in vec3 vW;in vec3 vC;uniform vec3 uCam,uL;out vec4 o;'+
+    /* same studio lighting as the robots in the match: key, cool fill, sky/floor ambient, glossy highlights and rim, contact shadow, ACES tone mapping */
+    'vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}'+
+    'void main(){vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));vec3 V=normalize(uCam-vW);if(dot(n,V)<0.)n=-n;vec3 al=pow(pow(min(vC*1.75+.04,1.),vec3(1.12)),vec3(2.2));'+
+    'vec3 L=normalize(uL),F=normalize(vec3(-L.x,.45,-L.z)),Hh=normalize(L+V);float nl=max(dot(n,L),0.),nf=max(dot(n,F),0.),nv=max(dot(n,V),0.),nh=max(dot(n,Hh),0.);'+
+    'float ao=mix(.5,1.,smoothstep(0.,.16,vW.y))*mix(.8,1.,n.y*.5+.5);vec3 amb=mix(vec3(.10,.09,.11),vec3(.20,.22,.32),n.y*.5+.5)*ao;'+
+    'float fr=.04+.96*pow(1.-nv,5.),sp=pow(nh,70.)*3.1*nl*.16*(1.+fr*3.);vec3 lc=al*(amb+vec3(1.,.95,.85)*nl*1.2*mix(.8,1.,ao)+vec3(.30,.36,.60)*nf*.25*ao)+sp*vec3(1.,.97,.92)+vec3(.45,.55,1.)*pow(1.-nv,3.)*.14*ao;'+
+    'o=vec4(pow(aces(lc*1.05),vec3(1./2.2)),1.);}';
    function sh(t,s){var x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x}
    var pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);
    var vao=gl.createVertexArray();gl.bindVertexArray(vao);

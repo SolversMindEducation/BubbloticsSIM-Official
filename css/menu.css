@@ -128,7 +128,9 @@
 .spad{font:800 14px ui-monospace,monospace;color:#eaf6ff;background:#0a1428;border:1px solid #22365c;border-radius:7px;padding:6px 12px}
 .skb{padding:6px 10px}.skb ul{margin:0}.sold{padding:6px 14px}.sold .bbrow{margin:8px 0}
 body.bb-nosb #sb2{display:none!important}body.bb-noclock #sb2 [data-sb="sbTime"]{visibility:hidden}
-body.rec-nohud #sb2{display:none!important}body.bb-shade #simstage2 canvas{filter:contrast(1.05) saturate(1.08)}
+body.rec-nohud #sb2{display:none!important}body.bb-shade #simstage2 canvas{filter:contrast(1.06) saturate(1.1)}
+/* a soft cinematic vignette over the game picture (under the buttons and scoreboard): one cheap layer, so it is always on */
+#simstage2::after{content:'';position:absolute;inset:var(--sbh,0px) 0 0 0;z-index:2;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 52%,rgba(0,0,0,0) 55%,rgba(4,6,18,.22) 82%,rgba(4,6,18,.48) 100%)}
 .onlist{display:flex;flex-direction:column;gap:6px;max-width:600px;margin:0 0 14px;max-height:220px;overflow:auto}
 .onlist button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;text-align:left;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--fg);font:600 15px Nunito,system-ui,sans-serif;cursor:pointer}
 .onlist button:hover,.onlist button:focus-visible{border-color:var(--aqua);outline:none}
