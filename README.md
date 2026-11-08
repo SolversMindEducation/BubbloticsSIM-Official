@@ -36,10 +36,9 @@ The scripts are plain JavaScript loaded in order by `index.html`, so it works by
 
 ## Play counter (Supabase)
 
-The main menu can show how many games have been played and how many people have played.
+The main menu shows how many games have been played and how many people have played.
 
-1. In your Supabase project open **SQL Editor → New query**, paste `supabase/play-counter.sql` and press **Run**.
-2. In **Project Settings → API** copy the **Project URL** and the **anon / publishable** key.
-3. Put them in `SUPABASE_URL` and `SUPABASE_KEY` at the top of `js/stats.js`.
+1. In your Supabase project open **SQL Editor → New query**, paste `supabase/play-counter.sql` and press **Run** (once).
+2. Connect Supabase to the Vercel project (Supabase → Integrations → Vercel). That puts the project URL and public key into Vercel's environment variables, and `api/supabase-config.js` hands them to the game. Redeploy after connecting.
 
-The anon key is meant to be public: visitors can only read the two counts and add 1 to them. Until it is set up, the counter simply doesn't show.
+Not on Vercel? Fill in `SUPABASE_URL` and `SUPABASE_KEY` at the top of `js/stats.js` instead (Project URL and the anon / publishable key). The anon key is meant to be public: visitors can only read the two counts and add 1 to them. Until it is set up, the counter simply doesn't show.
