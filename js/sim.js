@@ -616,7 +616,7 @@ function aiInit(){hiveInit();if(!ROB0)ROB0={id:0,KS:KS,IN:IN,TS:TS,RMS:RMS,LFT:L
  function softShadow(x,y,ppm){tc.save();/* soft, blurred contact shadow (one gradient: cheap enough to always use) */tc.translate(x+.04*ppm,y+.03*ppm);tc.scale(1,.56);var g=tc.createRadialGradient(0,0,0,0,0,.38*ppm);g.addColorStop(0,'rgba(0,0,0,.42)');g.addColorStop(.55,'rgba(0,0,0,.24)');g.addColorStop(1,'rgba(0,0,0,0)');tc.fillStyle=g;tc.beginPath();tc.arc(0,0,.42*ppm,0,6.2832);tc.fill();tc.restore()}
  function aiMesh(r){var K=r.KS,q0=[0,0,0],q1=[0,0,0];pj(K.x,0,K.z,q0);if(q0[0]<NEAR+.05)return true;pj(K.x+.5,0,K.z,q1);var ppm=Math.hypot(q1[1]-q0[1],q1[2]-q0[2])/.5;
   softShadow(q0[1],q0[2],ppm);
-  tBalls(r);if(!r.model)liftPlate();if(!aiGL(r)&&!r.model)drawRobotMesh(r);tBalls(r,true);if(!r.model)rampBar();if(r.model===2)ebBalls(r);return true}
+  tBalls(r);if(!r.model)liftPlate();if(!aiGL(r)&&!r.model)drawRobotMesh(r);tBalls(r,true);if(!r.model&&!GLRD)rampBar();if(r.model===2)ebBalls(r);return true}
  /* EVERYBOT'S BALLS, where they really sit: the catapult cup at the back holds them side by side (a nectar takes more room than a pollen); in flower mode they stand in the vertical roller tower at the front, the first one up at the top under the flap and each new one stopping just below the last. A ball being taken in is carried up the front rollers; in catapult mode it goes over the top of the second roller, along the chute and drops into the cup, in flower mode it carries straight on up the tower. Every resting ball glides to its spot instead of jumping. */
  function crPath(P,u){var L=[0],i;for(i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1],P[i][2]-P[i-1][2]));var s=u*L[L.length-1];for(i=1;i<P.length-1&&L[i]<s;i++);var t=(s-L[i-1])/Math.max(1e-6,L[i]-L[i-1]),p0=P[Math.max(0,i-2)],p1=P[i-1],p2=P[i],p3=P[Math.min(P.length-1,i+1)],o=[0,0,0],t2=t*t,t3=t2*t;for(var k=0;k<3;k++)o[k]=.5*((2*p1[k])+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3);return o}
  function ebPack(list){var W=0;list.forEach(function(b){W+=2*b.r+.004});var z=-.009+W/2,o=[];list.forEach(function(b){o.push(z-b.r);z-=2*b.r+.004});return o}
@@ -717,12 +717,38 @@ var GLD=BBD.GLD,GLD2=BBD.GLD2,GLS=null,GLOK=null,PMODEL=0,CURMD=0,AIMDL={},SRNG=
   var b3=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b3);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);gl.bindVertexArray(null);
   var U={};['uK0','uK1','uK2','uP','uFP','uW','uH','uSC','uRCX','uRCY','uAX','uAY','uKZ','uOX','uOY','uBW','uBH','uNear','uFar','uTh','uDy','uCam','uL','uFog','uTC','uCat','uArm','uHood','uFlap','uWA','uWX','uWY','uAP','uShade','uSh','uLS','uShA'].forEach(function(n){U[n]=gl.getUniformLocation(pr,n)});
   GLS={gl:gl,cv:cv,pr:pr,vao:vao,U:U,n:NF*3,cum:cum,GW:0,GH:0};GLOK=true}catch(e){GLOK=false;GLS=null;try{console.warn('3D CAD model needs WebGL2:',e&&e.message)}catch(x){}}}
- function aiGL(r){if(GLOK===false)return false;if(GLOK===null)glInit();if(!GLOK)return false;
-  var S=GLS,gl=S.gl,U=S.U,K=r.KS,cs=Math.cos(K.psi),sn=Math.sin(K.psi),q=[0,0,0],q0d=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,X=r.model===1?[-.215,.215]:r.model===2?[-.23,.23]:r.model===3?[-.2,.37]:[-.21,.36],Y=r.model===1?[0,.32]:r.model===2?[0,.62]:r.model===3?[0,.25]:[0,.85],Z=r.model===2?[-.23,.23]:[-.22,.22],MS=(r.model===1?glM2():r.model===2?glM3():r.model===3?glM4():null)||S;
+ /* 35858's RAMP in the 3D view: the same shape as rampBar() (two arms cut from the CAD outline, and the plate across the tip), but drawn by the graphics card
+    after the robot, with its depth, so the robot's plates hide whatever is behind them and it is lit like the rest of the model.
+    The arms are flat outlines with holes, filled with the stencil trick: each outline is drawn as a fan that flips a stencil bit (only where it is not hidden),
+    then the arm's colour goes wherever the bit ended up set. */
+ var GLRD=false;
+ function glRamp(S,gl,U){if(typeof RMPB==='undefined'||!RMPB.length)return false;
+  if(!S.rv){S.rv=gl.createVertexArray();gl.bindVertexArray(S.rv);S.rb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,S.rb);var lp=gl.getAttribLocation(S.pr,'aPos'),lc=gl.getAttribLocation(S.pr,'aCol');gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,3,gl.FLOAT,false,16,0);gl.enableVertexAttribArray(lc);gl.vertexAttribPointer(lc,4,gl.UNSIGNED_BYTE,true,16,12);gl.bindVertexArray(null)}
+  var ang=(RMS.a+9*Math.sin(Math.PI*Math.min(1,Math.max(0,RMS.kt/.18))))*Math.PI/180,ca=Math.cos(ang),sa=Math.sin(ang),hx=RMPH[0]-.041,hy=RMPH[1],V=[];
+  function T(rx,ry,rz){rx-=.041;var dx=rx-hx,dy=ry-hy;return[hx+dx*ca-dy*sa,hy+dx*sa+dy*ca,rz]}
+  function add(p){V.push(p)}
+  /* the plate across the tip: a box */
+  var x0=.352,x1=.417,y0=.006,y1=.027,zb=.203,c8=[[x0,y0,-zb],[x1,y0,-zb],[x1,y1,-zb],[x0,y1,-zb],[x0,y0,zb],[x1,y0,zb],[x1,y1,zb],[x0,y1,zb]].map(function(c){return T(c[0],c[1],c[2])});
+  [[0,1,2,3],[4,5,6,7],[0,1,5,4],[3,2,6,7],[0,3,7,4],[1,2,6,5]].forEach(function(f){add(c8[f[0]]);add(c8[f[1]]);add(c8[f[2]]);add(c8[f[0]]);add(c8[f[2]]);add(c8[f[3]])});
+  /* the two arms: fans of every outline, then a rectangle over the whole arm */
+  var mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;RMPB.forEach(function(c){c.forEach(function(pt){if(pt[0]<mnx)mnx=pt[0];if(pt[0]>mxx)mxx=pt[0];if(pt[1]<mny)mny=pt[1];if(pt[1]>mxy)mxy=pt[1]})});
+  var cs=Math.cos(KS.psi),sn=Math.sin(KS.psi),arms=[-.204,.204].map(function(z){var f0=V.length;RMPB.forEach(function(c){for(var i=1;i+1<c.length;i++){add(T(c[0][0],c[0][1],z));add(T(c[i][0],c[i][1],z));add(T(c[i+1][0],c[i+1][1],z))}});var f1=V.length;
+   var a=T(mnx,mny,z),b=T(mxx,mny,z),c2=T(mxx,mxy,z),d=T(mnx,mxy,z);add(a);add(b);add(c2);add(a);add(c2);add(d);
+   var m=T((mnx+mxx)/2,(mny+mxy)/2,z);return{f0:f0,fn:f1-f0,q0:f1,dep:adep([KS.x+m[0]*cs+m[2]*sn,m[1],KS.z-m[0]*sn+m[2]*cs])}});
+  arms.sort(function(a,b){return b.dep-a.dep});/* the far arm first */
+  var buf=new ArrayBuffer(V.length*16),F=new Float32Array(buf),B=new Uint8Array(buf);for(var i=0;i<V.length;i++){F[i*4]=V[i][0];F[i*4+1]=V[i][1];F[i*4+2]=V[i][2];B[i*16+12]=50;B[i*16+13]=106;B[i*16+14]=103;B[i*16+15]=0}/* the ramp's teal (the shader brightens colours by 1.75) */
+  gl.bindVertexArray(S.rv);gl.bindBuffer(gl.ARRAY_BUFFER,S.rb);gl.bufferData(gl.ARRAY_BUFFER,buf,gl.DYNAMIC_DRAW);
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.drawArrays(gl.TRIANGLES,0,36);
+  gl.clear(gl.STENCIL_BUFFER_BIT);gl.enable(gl.STENCIL_TEST);
+  arms.forEach(function(A){gl.colorMask(false,false,false,false);gl.depthMask(false);gl.enable(gl.DEPTH_TEST);gl.stencilFunc(gl.ALWAYS,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INVERT);gl.drawArrays(gl.TRIANGLES,A.f0,A.fn);
+   gl.colorMask(true,true,true,true);gl.disable(gl.DEPTH_TEST);gl.stencilFunc(gl.EQUAL,1,1);gl.stencilOp(gl.ZERO,gl.ZERO,gl.ZERO);gl.drawArrays(gl.TRIANGLES,A.q0,6)});
+  gl.disable(gl.STENCIL_TEST);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.colorMask(true,true,true,true);gl.bindVertexArray(null);return true}
+ function aiGL(r){GLRD=false;if(GLOK===false)return false;if(GLOK===null)glInit();if(!GLOK)return false;
+  var S=GLS,gl=S.gl,U=S.U,K=r.KS,cs=Math.cos(K.psi),sn=Math.sin(K.psi),q=[0,0,0],q0d=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,X=r.model===1?[-.215,.215]:r.model===2?[-.23,.23]:r.model===3?[-.2,.37]:[-.21,.47],Y=r.model===1?[0,.32]:r.model===2?[0,.62]:r.model===3?[0,.25]:[0,.85],Z=r.model===2?[-.23,.23]:[-.22,.22],MS=(r.model===1?glM2():r.model===2?glM3():r.model===3?glM4():null)||S;
   for(var a=0;a<8;a++){var lx=X[a&1],ly=Y[(a>>1)&1],lz=Z[(a>>2)&1];pj(K.x+lx*cs+lz*sn,ly,K.z-lx*sn+lz*cs,q);if(q[0]<NEAR+.05)return false;q0d+=q[0]/8;if(q[1]<x0)x0=q[1];if(q[1]>x1)x1=q[1];if(q[2]<y0)y0=q[2];if(q[2]>y1)y1=q[2];
    pj(K.x+lx*cs+lz*sn-SLD[0]*(ly/SLD[1]+.12),0,K.z-lx*sn+lz*cs-SLD[2]*(ly/SLD[1]+.12),q);if(q[0]>NEAR+.05){if(q[1]<x0)x0=q[1];if(q[1]>x1)x1=q[1];if(q[2]<y0)y0=q[2];if(q[2]>y1)y1=q[2]}}/* the box also takes in where the robot's shadow falls */
   x0=Math.max(0,Math.floor(x0-8));y0=Math.max(0,Math.floor(y0-8));x1=Math.min(w,Math.ceil(x1+8));y1=Math.min(h,Math.ceil(y1+8));if(x1<=x0||y1<=y0)return true;
-  var me=!ROB0||r===ROB0,bw=x1-x0,bh=y1-y0,SS=me?Math.max(1,Math.min(2,2400/Math.max(bw*dpr,bh*dpr,1))):1,PW=Math.ceil(bw*dpr*SS),PH=Math.ceil(bh*dpr*SS);/* your own robot is drawn at up to twice the screen resolution and scaled down, for clean edges */
+  var me=!ROB0||r===ROB0,bw=x1-x0,bh=y1-y0,SS=me?Math.max(1,Math.min(3,3000/Math.max(bw*dpr,bh*dpr,1))):1,PW=Math.ceil(bw*dpr*SS),PH=Math.ceil(bh*dpr*SS);/* your own robot is drawn at up to three times the screen resolution and scaled down, for clean edges */
   if(S.GW<PW||S.GH<PH){S.GW=Math.max(S.GW,Math.ceil(PW/64)*64);S.GH=Math.max(S.GH,Math.ceil(PH/64)*64);S.cv.width=S.GW;S.cv.height=S.GH}
   gl.viewport(0,0,PW,PH);gl.disable(gl.SCISSOR_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(S.pr);
   gl.uniform4fv(U.uK0,CAMW.k0);gl.uniform4fv(U.uK1,CAMW.k1);gl.uniform4fv(U.uK2,CAMW.k2);gl.uniform4f(U.uP,cs,sn,K.x,K.z);
@@ -737,6 +763,7 @@ var GLD=BBD.GLD,GLD2=BBD.GLD2,GLS=null,GLOK=null,PMODEL=0,CURMD=0,AIMDL={},SRNG=
   for(var sp=0;sp<shN;sp++){var jx=shN>1?(sp/(shN-1)-.5)*.16:0,jz=shN>1?((sp*7)%shN/(shN-1)-.5)*.12:0;gl.uniform3f(U.uLS,SLD[0]+jx,SLD[1],SLD[2]+jz);if(sp)gl.clear(gl.STENCIL_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,MS.cum[slo],gl.UNSIGNED_INT,0)}
   gl.uniform1f(U.uSh,0);gl.disable(gl.BLEND);gl.disable(gl.STENCIL_TEST);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);
   gl.drawElements(gl.TRIANGLES,MS.cum[lo],gl.UNSIGNED_INT,0);gl.bindVertexArray(null);
+  if(MS===S&&!r.model){gl.uniform1f(U.uDy,0);GLRD=glRamp(S,gl,U)}/* 35858's ramp: drawn with the robot, so the robot hides the parts behind it */
   tc.drawImage(S.cv,0,S.GH-PH,PW,PH,x0,y0,bw,bh);return true}
  
 function aiLabel(r){return;var q=[0,0,0];pj(KS.x,.62,KS.z,q);if(q[0]>NEAR){var st=NET.view?(r.netLab||''):(r.remote&&NET.host)?(r.rname||'PLAYER').toUpperCase():(r.blkT>0)?'BLOCKED A SHOT!':(r.ai.state==='recover'?'STUCK!':r.ai.state.toUpperCase()),txt=r.name+' \u00b7 '+['35858','35857','118','36077'][r.model||0]+' \u00b7 '+st;tc.save();tc.font='700 12px ui-monospace,monospace';tc.textAlign='center';var tw=tc.measureText(txt).width+12;tc.fillStyle='rgba(8,12,28,.72)';tc.fillRect(q[1]-tw/2,q[2]-14,tw,18);tc.fillStyle=r.ai.state==='recover'?'#ff7a6a':(r.team==='r'?'#ffc0c0':'#cfe0ff');tc.fillText(txt,q[1],q[2]);tc.restore()}}
