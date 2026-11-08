@@ -986,7 +986,7 @@ function aiLabel(r){return;var q=[0,0,0];pj(KS.x,.62,KS.z,q);if(q[0]>NEAR){var s
   var vrx=KS.vx+KS.om*rz,vrz=KS.vz-KS.om*rx,wvx=vrx*cs-vrz*sn,wvz=vrx*sn+vrz*cs;
   /* resting on the robot: only if the middle of the ball is over a part of the robot that is nearly the highest thing under it */
   var hc=hm(rx,rz);
-  if(hc>0&&hc>=h-.02&&bottom>hc-.05&&b.vy<=.6){b.sup=true;b.y=hc+R;if(b.vy<0)b.vy=0;b.vx+=(wvx-b.vx)*.25;b.vz+=(wvz-b.vz)*.25;return true}
+  if(hc>0&&hc>=h-.02&&bottom>hc-.015&&b.vy<=.6){/* a ball only rolls up onto a part less than 1.5 cm above its bottom (it used to pop up onto anything under 5 cm) */b.sup=true;b.y=hc+R;if(b.vy<0)b.vy=0;b.vx+=(wvx-b.vx)*.25;b.vz+=(wvz-b.vz)*.25;return true}
   /* otherwise it is beside the robot: slide out to the nearest free spot that is still inside the field */
   var best=null,bd=9,any=null,ad=9;
   for(var k=0;k<16;k++){var ca=Math.cos(k*.3927),sa=Math.sin(k*.3927);
@@ -999,8 +999,11 @@ function aiLabel(r){return;var q=[0,0,0];pj(KS.x,.62,KS.z,q);if(q[0]>NEAR){var s
   if(best&&bd<=.06&&(!any||bd<=ad+.005)){b.x=best[0];b.z=best[1];b.vx=wvx*.95;b.vz=wvz*.95}
   else{var tgt=any||best;if(tgt){var ddx=tgt[0]-b.x,ddz=tgt[1]-b.z,nearX=Math.abs(b.x)>1.78-R-.03,nearZ=Math.abs(b.z)>1.78-R-.03;
     /* a ball pinned against a side wall is only squeezed along that wall's direction, so the robot is held back along it and not shoved sideways */
-    if(nearX&&!nearZ)KS.x-=ddx;else if(nearZ&&!nearX)KS.z-=ddz;else{KS.x-=ddx;KS.z-=ddz}
-    KS.vx*=.3;KS.vz*=.3}
+    if(nearX&&!nearZ)ddz=0;else if(nearZ&&!nearX)ddx=0;
+    var dl=Math.hypot(ddx,ddz);if(dl>.03){ddx*=.03/dl;ddz*=.03/dl;dl=.03}/* back off a little at a time: with the robot moved in small steps the overlap is small anyway */
+    KS.x-=ddx;KS.z-=ddz;
+    /* only the part of the robot's motion that drives into the ball is stopped, so it can still slide along or turn away */
+    if(dl>1e-6){var ux=ddx/dl,uz=ddz/dl,wvxr=KS.vx*rob.cs-KS.vz*rob.sn,wvzr=KS.vx*rob.sn+KS.vz*rob.cs,into=wvxr*ux+wvzr*uz;/* robot velocity on the field; (ux,uz) is the way the ball would have to go, so moving along it is driving into the ball */if(into>0){wvxr-=into*ux;wvzr-=into*uz;KS.vx=wvxr*rob.cs+wvzr*rob.sn;KS.vz=-wvxr*rob.sn+wvzr*rob.cs}}}
    b.vx*=.2;b.vz*=.2}
   return true}
  function spin(b,h){
@@ -1010,20 +1013,32 @@ function aiLabel(r){return;var q=[0,0,0];pj(KS.x,.62,KS.z,q);if(q[0]>NEAR){var s
   var th=w*h,ax=wx/w,ay=wy/w,az=wz/w,c=Math.cos(th),sn=Math.sin(th),t=1-c;
   var R=[c+ax*ax*t,ax*ay*t-az*sn,ax*az*t+ay*sn, ay*ax*t+az*sn,c+ay*ay*t,ay*az*t-ax*sn, az*ax*t-ay*sn,az*ay*t+ax*sn,c+az*az*t],m=b.m,o=new Array(9);
   for(var i=0;i<3;i++)for(var j=0;j<3;j++)o[i*3+j]=R[i*3]*m[j]+R[i*3+1]*m[3+j]+R[i*3+2]*m[6+j];b.m=o}
- function update(balls,dt,rob){var n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;
-  for(var s=0;s<n;s++){
+ /* THE ROBOT MOVES THROUGH THE FRAME IN SMALL STEPS too: it is placed partway between where it was last frame and where it is now at every ball step,
+    so a ball is met at the robot's surface instead of being found deep inside it after a big jump (which used to make the robot jerk back and stick) */
+ function sweep(rob,t,P){var a=P.pp+wa(P.fp-P.pp)*t;KS.x=P.px+(P.fx-P.px)*t+P.shx;KS.z=P.pz+(P.fz-P.pz)*t+P.shz;rob.cs=Math.cos(a);rob.sn=Math.sin(a);P.bx=KS.x;P.bz=KS.z}
+ function sweepStart(rob){if(!rob)return null;var K=KS,P={fx:K.x,fz:K.z,fp:K.psi,px:K._ppx,pz:K._ppz,pp:K._pps,shx:0,shz:0,cs:rob.cs,sn:rob.sn};
+  if(P.px==null||Math.hypot(P.fx-P.px,P.fz-P.pz)>.6||Math.abs(wa(P.fp-P.pp))>1.2)return P.on=false,P;/* a jump (restart, teleport): no sweep */P.on=true;return P}
+ function sweepEnd(rob,P){if(!P)return;if(P.on){KS.x=P.fx+P.shx;KS.z=P.fz+P.shz;rob.cs=P.cs;rob.sn=P.sn}KS._ppx=KS.x;KS._ppz=KS.z;KS._pps=KS.psi}
+ function update(balls,dt,rob){var n=Math.max(1,Math.ceil(dt/.008)),h=dt/n,P=sweepStart(rob);
+  for(var s=0;s<n;s++){if(P&&P.on)sweep(rob,(s+1)/n,P);
    for(var i=0;i<balls.length;i++){var b=balls[i];
     if(b.sl){if(rob&&robotTouch(b,rob)){b.sl=false;b.rest=0}else continue}
     step(b,h,rob)}
    pairs(balls);if(rob)for(var r1=0;r1<balls.length;r1++){if(!balls[r1].sl)robotHit(balls[r1],rob)}pairs(balls);if(rob)for(var r2=0;r2<balls.length;r2++){if(!balls[r2].sl)robotHit(balls[r2],rob)}
+   if(P&&P.on){P.shx+=KS.x-P.bx;P.shz+=KS.z-P.bz}/* keep any backing-off from a pinned ball */
    for(var k=0;k<balls.length;k++){var c=balls[k];if(c.sl)continue;if(c.y<c.r){c.y=c.r;c.sup=true}spin(c,h);
-    var sp=c.vx*c.vx+c.vy*c.vy+c.vz*c.vz;if(sp<.0006){c.rest=(c.rest||0)+h;if(c.rest>.7){c.sl=true;c.vx=c.vy=c.vz=0}}else c.rest=0}}}
+    var sp=c.vx*c.vx+c.vy*c.vy+c.vz*c.vz;if(sp<.0006){c.rest=(c.rest||0)+h;if(c.rest>.7){c.sl=true;c.vx=c.vy=c.vz=0}}else c.rest=0}}
+  sweepEnd(rob,P)}
  /* when the field is set up, balls squeezed against the wall are nudged apart so none start inside another */
  function relax(balls){balls.forEach(function(b){b.sl=false;b.vx=b.vy=b.vz=0});
   for(var it=0;it<60;it++){pairs(balls);balls.forEach(function(b){var wl=1.78-b.r;b.x=Math.max(-wl,Math.min(wl,b.x));b.z=Math.max(-wl,Math.min(wl,b.z));if(b.y<b.r)b.y=b.r;b.vx=b.vy=b.vz=0})}
   balls.forEach(function(b){b.sl=true;b.rest=0})}
 
- function robotPass(balls,rob){for(var i=0;i<balls.length;i++){var b=balls[i];if(b.sl&&robotTouch(b,rob)){b.sl=false;b.rest=0}}for(var r1=0;r1<balls.length;r1++){if(!balls[r1].sl)robotHit(balls[r1],rob)}pairs(balls);for(var r2=0;r2<balls.length;r2++){if(!balls[r2].sl)robotHit(balls[r2],rob)}} return{update:update,relax:relax,robotPass:robotPass}})();
+ function robotPass(balls,rob){var P=sweepStart(rob),n=P&&P.on?Math.max(1,Math.min(8,Math.ceil(Math.hypot(P.fx-P.px,P.fz-P.pz)/.015))):1;
+  for(var s=0;s<n;s++){if(P&&P.on)sweep(rob,(s+1)/n,P);
+   for(var i=0;i<balls.length;i++){var b=balls[i];if(b.sl&&robotTouch(b,rob)){b.sl=false;b.rest=0}}for(var r1=0;r1<balls.length;r1++){if(!balls[r1].sl)robotHit(balls[r1],rob)}pairs(balls);for(var r2=0;r2<balls.length;r2++){if(!balls[r2].sl)robotHit(balls[r2],rob)}
+   if(P&&P.on){P.shx+=KS.x-P.bx;P.shz+=KS.z-P.bz}}
+  sweepEnd(rob,P)} return{update:update,relax:relax,robotPass:robotPass}})();
 function makeHoles(N){var out=[],ga=Math.PI*(3-Math.sqrt(5));for(var i=0;i<N;i++){var y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),t=ga*i;out.push([Math.cos(t)*r,y,Math.sin(t)*r])}return out}
 var HOLE_SETS={"y": [[-0.0021, 1.0, 0.0004, 0.159], [-0.3602, 0.7547, 0.5483, 0.1592], [0.5462, 0.7567, 0.3592, 0.1592], [-0.5502, 0.7544, -0.3579, 0.1587], [0.3569, 0.756, -0.5488, 0.1585], [0.5421, 0.2701, 0.7958, 0.1585], [0.9465, 0.2691, 0.1779, 0.1599], [-0.796, 0.2687, 0.5424, 0.1576], [0.795, 0.2686, -0.544, 0.1594], [-0.1803, 0.2675, 0.9465, 0.1578], [0.1753, 0.2687, -0.9471, 0.1596], [-0.5449, 0.2691, -0.7941, 0.1578], [-0.9469, 0.2681, -0.1778, 0.1574], [-0.89, -0.2691, -0.3682, 0.1594], [-0.8902, -0.268, 0.3683, 0.1587], [0.8895, -0.2695, -0.369, 0.1587], [-0.3715, -0.2673, 0.8891, 0.1587], [0.3664, -0.2683, -0.8909, 0.1594], [0.3662, -0.2687, 0.8909, 0.1592], [-0.3709, -0.2685, -0.889, 0.159], [0.8893, -0.2695, 0.3694, 0.1581], [-0.6559, -0.7549, -0.0011, 0.1576], [-0.0039, -0.7561, 0.6544, 0.1583], [-0.0026, -0.7558, -0.6548, 0.1587], [0.6541, -0.7564, -0.0012, 0.159], [-0.0019, -1.0, -0.0001, 0.1594]], "r": [[-0.0011, 1.0, 0.0001, 0.1777], [0.5668, 0.7899, -0.2343, 0.1775], [-0.5663, 0.7902, 0.2343, 0.1765], [-0.2354, 0.7899, -0.5663, 0.1765], [0.2339, 0.79, 0.5668, 0.1765], [0.6727, 0.3085, -0.6725, 0.1773], [-0.951, 0.3092, 0.0003, 0.1767], [-0.6731, 0.309, -0.6719, 0.1777], [0.9511, 0.3088, 0.0001, 0.1775], [-0.6728, 0.3097, 0.6718, 0.1763], [-0.0014, 0.3096, 0.9509, 0.1777], [0.6722, 0.3085, 0.6731, 0.1775], [-0.0013, 0.307, -0.9517, 0.1759], [-0.8792, -0.3068, 0.3645, 0.1775], [-0.3645, -0.3091, -0.8784, 0.1777], [0.8784, -0.3101, 0.3637, 0.1775], [-0.8788, -0.3083, -0.3642, 0.1773], [-0.364, -0.3092, 0.8786, 0.1771], [0.3637, -0.3096, 0.8786, 0.1769], [0.8787, -0.3102, -0.363, 0.1771], [0.3632, -0.31, -0.8786, 0.1775], [-0.6143, -0.7891, 0.0015, 0.1771], [0.0007, -0.7903, 0.6127, 0.1777], [-0.0009, -0.7891, -0.6142, 0.1775], [0.6121, -0.7908, 0.0005, 0.1779], [-0.0018, -1.0, -0.0004, 0.1771]], "b": [[-0.0011, 1.0, 0.0001, 0.1777], [0.5668, 0.7899, -0.2343, 0.1775], [-0.5663, 0.7902, 0.2343, 0.1765], [-0.2354, 0.7899, -0.5663, 0.1765], [0.2339, 0.79, 0.5668, 0.1765], [0.6727, 0.3085, -0.6725, 0.1773], [-0.951, 0.3092, 0.0003, 0.1767], [-0.6731, 0.309, -0.6719, 0.1777], [0.9511, 0.3088, 0.0001, 0.1775], [-0.6728, 0.3097, 0.6718, 0.1763], [-0.0014, 0.3096, 0.9509, 0.1777], [0.6722, 0.3085, 0.6731, 0.1775], [-0.0013, 0.307, -0.9517, 0.1759], [-0.8792, -0.3068, 0.3645, 0.1775], [-0.3645, -0.3091, -0.8784, 0.1777], [0.8784, -0.3101, 0.3637, 0.1775], [-0.8788, -0.3083, -0.3642, 0.1773], [-0.364, -0.3092, 0.8786, 0.1771], [0.3637, -0.3096, 0.8786, 0.1769], [0.8787, -0.3102, -0.363, 0.1771], [0.3632, -0.31, -0.8786, 0.1775], [-0.6143, -0.7891, 0.0015, 0.1771], [0.0007, -0.7903, 0.6127, 0.1777], [-0.0009, -0.7891, -0.6142, 0.1775], [0.6121, -0.7908, 0.0005, 0.1779], [-0.0018, -1.0, -0.0004, 0.1771]]};
 var BPAL={y:{hi:'#fffbb4',mid:'#ffef3f',lo:'#a89400',hole:'rgba(70,58,0,.92)',rim:'rgba(255,255,210,.6)'},r:{hi:'#ff9a9a',mid:'#ff1010',lo:'#7a0000',hole:'rgba(50,0,0,.92)',rim:'rgba(255,210,210,.5)'},b:{hi:'#9ab4ff',mid:'#2050e0',lo:'#0a1f8a',hole:'rgba(0,10,50,.92)',rim:'rgba(200,215,255,.5)'}};
