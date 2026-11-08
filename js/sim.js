@@ -1119,7 +1119,11 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
  function fillQ(o,fs){tc.beginPath();tc.moveTo(o[0][0],o[0][1]);for(var i=1;i<o.length;i++)tc.lineTo(o[i][0],o[i][1]);tc.closePath();tc.fillStyle=fs;tc.fill()}
  function quadStrips(a,b,c,d,n,fs){for(var i=0;i<n;i++){var t0=i/n,t1=(i+1)/n;function L(p,q,t){return[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t]}var o=aq([L(a,b,t0),L(a,b,t1),L(d,c,t1),L(d,c,t0)]);if(o)fillQ(o,fs)}}
  /* a picture mapped onto a 3D rectangle with real perspective: the rectangle is cut into small cells and each cell is drawn on its own, so nothing gets stretched or skewed */
- function texQuad(img,TL,TR,BL,BR,nx,ny){var a=aq([TL,TR]);if(!a)return;if(a[1][0]<a[0][0]){var t=TL;TL=TR;TR=t;t=BL;BL=BR;BR=t}var W=img.width,H=img.height,G=[],q=[0,0,0];
+ function texQuad(img,TL,TR,BL,BR,nx,ny){
+  /* seen from behind, the picture is swapped left-right so it still reads the right way. Decided from which side of its plane the camera is on,
+     not from where its corners land on screen, so a long sign with one end behind the camera is still drawn (the part that is in view) */
+  var ux=TR[0]-TL[0],uy=TR[1]-TL[1],uz=TR[2]-TL[2],vx=BL[0]-TL[0],vy=BL[1]-TL[1],vz=BL[2]-TL[2],nnx=uy*vz-uz*vy,nny=uz*vx-ux*vz,nnz=ux*vy-uy*vx;
+  if(nnx*(CAMW.x-TL[0])+nny*(CAMW.y-TL[1])+nnz*(CAMW.z-TL[2])>0){var t=TL;TL=TR;TR=t;t=BL;BL=BR;BR=t}var W=img.width,H=img.height,G=[],q=[0,0,0];
   /* speed: cut the picture into only as many pieces as its size on screen and its perspective need (each piece is a clipped draw), and skip it when it is off screen */
   var c4=aq([TL,TR,BL,BR]);if(c4){var mnx=Math.min(c4[0][0],c4[1][0],c4[2][0],c4[3][0]),mxx=Math.max(c4[0][0],c4[1][0],c4[2][0],c4[3][0]),mny=Math.min(c4[0][1],c4[1][1],c4[2][1],c4[3][1]),mxy=Math.max(c4[0][1],c4[1][1],c4[2][1],c4[3][1]);if(mxx<0||mnx>w||mxy<0||mny>h)return;
    var dl=adep(TL),dr=adep(TR),pr=Math.max(dl,dr)/Math.max(.2,Math.min(dl,dr)),db=adep(BL),pv=Math.max(dl,db)/Math.max(.2,Math.min(dl,db));nx=Math.max(1,Math.min(nx,Math.ceil((mxx-mnx)/200*pr)));ny=Math.max(1,Math.min(ny,Math.ceil((mxy-mny)/200*pv)))}
@@ -1220,7 +1224,7 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
   tc.globalAlpha=.55;G.forEach(function(L,ci){if(!L.length)return;tc.beginPath();for(var i=0;i<L.length;i+=3){var r=L[i+2];if(r<1.6){tc.rect(L[i]-r*.5,L[i+1]-r*.5,r,r)}else tc.rect(L[i]-r*.42,L[i+1]-r*.3,r*.84,r*1.1)}tc.fillStyle=A.shirts[ci];tc.fill()});
   Hd.forEach(function(L,ci){if(!L.length)return;tc.beginPath();for(var i=0;i<L.length;i+=3){var r=L[i+2];if(r<1.6)continue;tc.moveTo(L[i]+r*.24,L[i+1]-r*.55);tc.arc(L[i],L[i+1]-r*.55,r*.24,0,6.2832)}tc.fillStyle=A.skins[ci];tc.fill()});tc.globalAlpha=1;
   /* the neon BUBBLOTICS sign along the front of the grandstand (after the crowd, so it hides the people sitting behind it) */
-  texQuad(A.rib,[-GS.w,gy0+.6,GS.z0-.02],[GS.w,gy0+.6,GS.z0-.02],[-GS.w,gy0-.1,GS.z0-.02],[GS.w,gy0-.1,GS.z0-.02],12,1);
+  texQuad(A.rib,[-GS.w,gy0+.6,GS.z0-.02],[GS.w,gy0+.6,GS.z0-.02],[-GS.w,gy0-.1,GS.z0-.02],[GS.w,gy0-.1,GS.z0-.02],32,1);
   /* THREE SCREENS above the grandstand, hung from the roof: live picture, playoff bracket, live picture */
   var SY=Y0+4.9,SH=2.7,SZc=GS.z0+1.6;[[-8.6,5.2,'off'],[0,4.6,'brk'],[8.6,5.2,'off']].forEach(function(S){var x0=S[0]-S[1]/2,x1=S[0]+S[1]/2;
    tc.beginPath();aseg([x0+.4,SY+SH+.1,SZc],[x0+.4,7.6,SZc]);aseg([x1-.4,SY+SH+.1,SZc],[x1-.4,7.6,SZc]);tc.strokeStyle='rgba(120,130,160,.5)';tc.lineWidth=1;tc.stroke();
