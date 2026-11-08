@@ -1194,7 +1194,7 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
  /* ARENA, after the FTC World Championship: a dark hall under blue-lit steel roof trusses with rows of downlights; one tiered grandstand behind the field
     with white aisle stairs and an LED rail, and three big screens hung above it (live picture, playoff bracket, live picture); fans standing on the floor
     in front of the stage; black curtains and the hall walls (red panels on one side) at the sides; a lighting rig over the stage throwing beams;
-    and the field in the middle of a long black stage with a yellow and black edge, LED score screens along its front and back and amber LED lines
+    and the field in the middle of a long black stage with LED score screens along its front and back and amber LED lines
     that reflect in the shiny hall floor */
  function drawArena(sc){if(window.BB_NOBG)return;/* Settings: hide the arena background */arenaInit();var Y0=STG.y0,SX=STG.x,SZ=STG.z,A=ARN,lo=QL>=2,q=[0,0,0],PXM=CH.fp*sc*KZ,cam=[CAMW.x,CAMW.y,CAMW.z],HX=HALL.x,HZ0=HALL.z0,HZ1=HALL.z1;
   var g=tc.createLinearGradient(0,0,0,h);g.addColorStop(0,'#050a1e');g.addColorStop(.45,'#070a18');g.addColorStop(1,'#040406');arenaScreens();tc.fillStyle=g;tc.fillRect(0,0,w,h);
@@ -1250,9 +1250,8 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
   tc.globalCompositeOperation='source-over';
   /* the LED score screens on the long sides of the stage (a 5:1 band, centred) */
   vis.forEach(function(F){if(!F[3])return;var L=flen(F),bw=2.6/L,u0=.5-bw/2,u1=.5+bw/2;quadStrips(fp(F,u0-.008,-.1),fp(F,u1+.008,-.1),fp(F,u1+.008,-.64),fp(F,u0-.008,-.64),2,'#020203');texQuad(A.sco,fp(F,u0,-.12),fp(F,u1,-.12),fp(F,u0,-.62),fp(F,u1,-.62),6,1)});
-  /* the top of the stage, with a yellow and black safety stripe round its edge */
+  /* the top of the stage */
   quadStrips([-SX,-.004,-SZ],[SX,-.004,-SZ],[SX,-.004,SZ],[-SX,-.004,SZ],8,'#17181d');
-  var ys=-.002;tc.beginPath();faces.forEach(function(F){var a=F[0],b=F[1],n=F[2],N=Math.round(flen(F)/.15)*2;for(var k=0;k<N;k+=2){var u0=k/N,u1=(k+1)/N,o=aq([[a[0]+(b[0]-a[0])*u0,ys,a[2]+(b[2]-a[2])*u0],[a[0]+(b[0]-a[0])*u1,ys,a[2]+(b[2]-a[2])*u1],[a[0]+(b[0]-a[0])*u1-n[0]*.1,ys,a[2]+(b[2]-a[2])*u1-n[2]*.1],[a[0]+(b[0]-a[0])*u0-n[0]*.1,ys,a[2]+(b[2]-a[2])*u0-n[2]*.1]]);if(o){tc.moveTo(o[0][0],o[0][1]);for(var m=1;m<4;m++)tc.lineTo(o[m][0],o[m][1]);tc.closePath()}}});tc.fillStyle='#e8b81a';tc.fill();
   /* light beams from the rig down onto the field, and the glare of each spotlight */
   if(!lo){tc.globalCompositeOperation='lighter';A.SPOT.forEach(function(s){var p0=[0,0,0],p1=[0,0,0];pj(s.p[0],s.p[1],s.p[2],p0);pj(s.t[0],s.t[1],s.t[2],p1);if(p0[0]<2.2||p1[0]<NEAR||p0[1]<-w*.1||p0[1]>w*1.1||p0[2]<-h*.1||p0[2]>h)return;var R=.75*PXM/p1[0],dx=p1[1]-p0[1],dy=p1[2]-p0[2],l=Math.hypot(dx,dy)||1,nx=-dy/l*R,ny=dx/l*R,bg=tc.createLinearGradient(p0[1],p0[2],p1[1],p1[2]);bg.addColorStop(0,'rgba(190,210,255,.075)');bg.addColorStop(1,'rgba(190,210,255,.01)');tc.fillStyle=bg;tc.beginPath();tc.moveTo(p0[1],p0[2]);tc.lineTo(p1[1]+nx,p1[2]+ny);tc.lineTo(p1[1]-nx,p1[2]-ny);tc.closePath();tc.fill()});
    A.SPOT.forEach(function(s){pj(s.p[0],s.p[1]-.05,s.p[2],q);if(q[0]<NEAR)return;aglare(q,Math.min(40,Math.max(3,.7*PXM/q[0])),'rgba(220,230,255,',true)});
