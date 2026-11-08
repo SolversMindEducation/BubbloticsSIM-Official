@@ -14,11 +14,13 @@ const sceneRoots=doc.getRoot().listScenes()[0].listChildren(),loose=sceneRoots.f
 for(const top of root.listChildren()){const tn=top.getName();if(/Pollen/.test(tn)){skipped.ball++;continue}const grp=/Turret/.test(tn)?'T':/Random Doc/.test(tn)?'L':'B';
  top.traverse(nd=>{const m=nd.getMesh();if(!m)return;let pn='',c=nd;while(c&&c!==root){pn=c.getName()+'/'+pn;c=c.getParentNode()}if(/35858-02-000[89]-3DP/.test(pn)){skipped.ramp++;return}if(/35858-05-0006-PC/.test(pn)){skipped.plate=(skipped.plate||0)+1;return}/* the lift's clear plate: the game draws its own see-through one */
   const M=nd.getWorldMatrix();
+  /* the turret's base plate and everything under it (servos, drive gears, shafts, brackets) and the LED strips on it stay put; only the parts on the bearing turn */
+  let g2=grp;if(grp==='T'&&((/\/Turret <1>\//.test(pn)&&!/35858-03-000[12356]|X-Contact Bearing/.test(pn))||/PRISM LED/.test(pn)))g2='B';
   for(const pr of m.listPrimitives()){const pos=pr.getAttribute('POSITION'),ix=pr.getIndices(),n=pos.getCount(),V=new Float32Array(n*3),v=[0,0,0];
    for(let i=0;i<n;i++){pos.getElement(i,v);for(let a=0;a<3;a++)V[i*3+a]=M[a]*v[0]+M[4+a]*v[1]+M[8+a]*v[2]+M[12+a];V[i*3]+=DX}
    let I=ix?Uint32Array.from(ix.getArray()):Uint32Array.from({length:n},(_,i)=>i);
    const mat=pr.getMaterial(),cf=mat?mat.getBaseColorFactor():[.6,.6,.6,1];
-   parts.push({V,I,grp,col:[0,1,2].map(a=>Math.max(0,Math.min(255,Math.round(cf[a]*255)))),name:pn})}})}
+   parts.push({V,I,grp:g2,col:[0,1,2].map(a=>Math.max(0,Math.min(255,Math.round(cf[a]*255)))),name:pn})}})}
 /* loose repeated parts: each joins the group of the named part it is touching (nearest point), and is skipped if it sits on the ramp or the ball */
 {const G2=.01,gg=new Map();const k2=(x,y,z)=>Math.floor(x/G2)+','+Math.floor(y/G2)+','+Math.floor(z/G2);
  for(const p of parts){const n=p.V.length/3,st=Math.max(1,Math.floor(n/200));for(let i=0;i<n;i+=st){const k=k2(p.V[i*3],p.V[i*3+1],p.V[i*3+2]);let a=gg.get(k);if(!a)gg.set(k,a=[]);a.push([p.V[i*3],p.V[i*3+1],p.V[i*3+2],p.grp])}}
@@ -26,7 +28,7 @@ for(const top of root.listChildren()){const tn=top.getName();if(/Pollen/.test(tn
  let nl=0;for(const top of loose)top.traverse(nd=>{const m=nd.getMesh();if(!m)return;const M=nd.getWorldMatrix();
   for(const pr of m.listPrimitives()){const pos=pr.getAttribute('POSITION'),ix=pr.getIndices(),n=pos.getCount(),V=new Float32Array(n*3),v=[0,0,0];let cx=0,cy=0,cz=0;
    for(let i=0;i<n;i++){pos.getElement(i,v);for(let a=0;a<3;a++)V[i*3+a]=M[a]*v[0]+M[4+a]*v[1]+M[8+a]*v[2]+M[12+a];V[i*3]+=DX;cx+=V[i*3];cy+=V[i*3+1];cz+=V[i*3+2]}
-   cx/=n;cy/=n;cz/=n;const g=grpAt(cx,cy,cz);const mat=pr.getMaterial(),cf=mat?mat.getBaseColorFactor():[.6,.6,.6,1];
+   cx/=n;cy/=n;cz/=n;let g=grpAt(cx,cy,cz);if(g==='T'&&cy<.219&&Math.hypot(cx+.0207,cz)>.07)g='B';/* under the turret plate and outside the bearing: fixed to the robot */const mat=pr.getMaterial(),cf=mat?mat.getBaseColorFactor():[.6,.6,.6,1];
    parts.push({V,I:ix?Uint32Array.from(ix.getArray()):Uint32Array.from({length:n},(_,i)=>i),grp:g,col:[0,1,2].map(a=>Math.max(0,Math.min(255,Math.round(cf[a]*255)))),name:'(repeated) '+(nd.getName()||m.getName())});nl++}});
  console.log('repeated parts placed',nl)}
 /* turret: in this CAD the shooter faces straight ahead; the game's turret angle 0 has it at +38 degrees (YOFF), so turn every turret part by that much round the turret's pivot */
