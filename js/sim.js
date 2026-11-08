@@ -994,6 +994,12 @@ function aiLabel(r){return;var q=[0,0,0];pj(KS.x,.62,KS.z,q);if(q[0]>NEAR){var s
      var wx=KS.x+tx*cs+tz*sn,wz=KS.z-tx*sn+tz*cs;
      if(inWalls(wx,wz,R)){if(st<bd){bd=st;best=[wx,wz]}}else if(st<ad){ad=st;any=[wx,wz]}
      break}}}
+  /* PUSHED AHEAD, NOT SIDEWAYS: the robot's front isn't flat (intake opening, rollers, side plates), so the nearest way out is often to the side
+     and the ball would squirt off sideways. When the robot is moving, the ball goes out the way that part of the robot is moving,
+     unless that is a lot further than the nearest way out (then it really is wedged in a corner of the robot) */
+  var vm=Math.hypot(vrx,vrz);if(vm>.05){var mx=vrx/vm,mz=vrz/vm;
+   for(var st2=.005;st2<.45;st2+=.005){var tx2=rx+mx*st2,tz2=rz+mz*st2;if(under(tx2,tz2,R)<=bottom+.001){var wx2=KS.x+tx2*cs+tz2*sn,wz2=KS.z-tx2*sn+tz2*cs;
+     if(inWalls(wx2,wz2,R)&&st2<=bd+.025){bd=st2;best=[wx2,wz2]}break}}}
   /* a ball in the open is pushed along. A ball that would have to be thrown a long way, or into the wall, is being pressed against something: it stays put and the robot is held back instead */
   var jump=best?bd:9;
   if(best&&bd<=.06&&(!any||bd<=ad+.005)){b.x=best[0];b.z=best[1];b.vx=wvx*.95;b.vz=wvz*.95}
