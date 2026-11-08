@@ -50,4 +50,9 @@ Main menu → **Leaderboard** shows the top 10 singleplayer scores for each matc
 After a singleplayer match started from the menu, if your alliance's score makes that top 10 the game asks for your name.
 Each name appears once per board with its best score; a lower score never replaces a higher one. Event, season and online matches don't count.
 
-Set it up once: in Supabase open **SQL Editor → New query**, paste `supabase/leaderboard.sql` and press **Run**. It uses the same Supabase connection as the play counter.
+Set it up: in Supabase open **SQL Editor → New query**, paste `supabase/leaderboard.sql` and press **Run** (safe to run again after an update). It uses the same Supabase connection as the play counter.
+
+**Name filter:** names with rude words are refused, and any already on the board are removed. It sees through tricks like `sh1t`, `f.u.c.k` and `fuuuck`.
+To block another word, run in the SQL Editor: `insert into public.banned_words (word, whole_word) values ('word', false);`
+(`whole_word` true = only when it is a word on its own, for short words hidden inside normal ones). Names already on the board with that word are removed at once.
+The game has a copy of the list in `js/leaderboard.js` (`BADC`, `BADW`) for an instant message; add the word there too if you like.

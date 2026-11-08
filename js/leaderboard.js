@@ -13,9 +13,16 @@
  function myName(){try{return localStorage.getItem('bb_lbname')||''}catch(x){return''}}
  function ord(n){var s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
 
+ /* NAME FILTER: the same check the database does (name_is_bad in supabase/leaderboard.sql), so a rude name is refused straight away
+    and never shown even if one got onto the board. The database is what really enforces it. */
+ var BADC=["fuck", "fuk", "phuck", "shit", "shyt", "cunt", "bitch", "bastard", "asshole", "arsehole", "nigger", "nigga", "nigg", "faggot", "retard", "whore", "slut", "penis", "vagina", "porn", "rapist", "pussy", "twat", "wank", "jizz", "boob", "dildo", "nazi", "hitler", "kkk", "kike", "tranny", "molest", "pedophile", "paedophile", "killyourself", "motherf", "bollock", "bellend", "piss", "milf", "hentai", "xxx", "cumshot", "blowjob", "handjob", "dickhead", "cocksuck", "titties", "schlong", "skank", "buttplug"],BADW=["ass", "arse", "anus", "dick", "cock", "cum", "tit", "tits", "sex", "rape", "fag", "fags", "spic", "chink", "coon", "dyke", "homo", "negro", "prick", "kys", "stfu", "wtf", "fck", "btch", "hoe", "hoes", "pedo", "nonce", "smd", "dumbass", "jackass"];
+ function sq(t){return t.replace(/(.)\1+/g,'$1')}
+ function badName(n){var s=String(n||'').toLowerCase().replace(/[0134578@$!|]/g,function(c){return'oieastbasii'.charAt('0134578@$!|'.indexOf(c))}),letters=s.replace(/[^a-z]/g,''),squ=sq(letters),words=s.replace(/[^a-z]+/g,' ').trim().split(' '),sw=words.map(sq);
+  return BADC.some(function(w){return letters.indexOf(w)>=0||(sq(w).length>=4&&squ.indexOf(sq(w))>=0)})||BADW.some(function(w){return words.indexOf(w)>=0||(sq(w).length>=3&&sw.indexOf(sq(w))>=0)||letters===w})}
+
  /* ---- talking to Supabase ---- */
  function api(){if(!window.bbSupabase)return Promise.reject(new Error('setup'));return bbSupabase.then(function(c){return{base:c.url.replace(/\/+$/,'')+'/rest/v1',h:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json'}}},function(){throw new Error('setup')})}
- function top(board){return api().then(function(A){return fetch(A.base+'/leaderboard?select=name,score,updated_at&board=eq.'+encodeURIComponent(board)+'&order=score.desc,updated_at.asc&limit=10',{headers:A.h,cache:'no-store'})}).then(function(r){if(!r.ok)throw new Error(r.status===404?'setup':'load');return r.json()})}
+ function top(board){return api().then(function(A){return fetch(A.base+'/leaderboard?select=name,score,updated_at&board=eq.'+encodeURIComponent(board)+'&order=score.desc,updated_at.asc&limit=15',{headers:A.h,cache:'no-store'})}).then(function(r){if(!r.ok)throw new Error(r.status===404?'setup':'load');return r.json()}).then(function(rows){return rows.filter(function(x){return !badName(x.name)}).slice(0,10)})}/* fetch a few extra so hiding a blocked name still leaves 10 */
  function submit(board,name,score){return api().then(function(A){return fetch(A.base+'/rpc/submit_score',{method:'POST',headers:A.h,body:JSON.stringify({p_board:board,p_name:name,p_score:score})})}).then(function(r){return r.json().catch(function(){return null}).then(function(j){if(!r.ok)throw new Error((j&&j.message)||'save');return Array.isArray(j)?j[0]:j})})}
 
  /* ---- the Leaderboard screen ---- */
@@ -41,14 +48,15 @@
  var D=$('lbAsk'),F=$('lbAskF'),IN=$('lbAskN'),ER=$('lbAskE'),pend=null;
  function closeAsk(){D.hidden=true;window.BB_LBASK=false;pend=null;var a=$('rsAgain');if(a&&!$('bbres').hidden)try{a.focus({preventScroll:true})}catch(x){}}
  function ask(board,score,rank){pend={board:board,score:score};$('lbAskS').textContent=score;var bd=board.split(':');$('lbAskSub').textContent=ord(rank)+' on '+(bd[0]==='solo'?'Solo':bd[0])+' · '+bd[1]+' '+BOTS[bd[1]];
-  IN.value=myName();ER.textContent='';$('lbAskOk').disabled=false;$('lbAskSkip').disabled=false;$('lbAskOk').textContent='Save';D.hidden=false;window.BB_LBASK=true;setTimeout(function(){try{IN.focus();IN.select()}catch(x){}},30)}
+  IN.value=badName(myName())?'':myName();ER.textContent='';$('lbAskOk').disabled=false;$('lbAskSkip').disabled=false;$('lbAskOk').textContent='Save';D.hidden=false;window.BB_LBASK=true;setTimeout(function(){try{IN.focus();IN.select()}catch(x){}},30)}
  if(D){
   F.addEventListener('submit',function(e){e.preventDefault();if(!pend)return;var n=clean(IN.value);
    if(!NAMEOK.test(n)){ER.textContent='Use 1 to 20 letters, numbers, spaces, _ . or -';IN.focus();return}
+   if(badName(n)){ER.textContent='That name isn’t allowed. Please pick another one.';IN.focus();IN.select();return}
    var p=pend;$('lbAskOk').disabled=true;$('lbAskSkip').disabled=true;$('lbAskOk').textContent='Saving…';ER.textContent='';
    submit(p.board,n,p.score).then(function(r){try{localStorage.setItem('bb_lbname',n)}catch(x){}
      ER.textContent=r&&r.improved===false?'Saved. Your best on this board is still '+r.best+'.':'Saved!';$('lbAskOk').textContent='Saved';setTimeout(closeAsk,r&&r.improved===false?1800:700);var bd=p.board.split(':');if(scr&&bd[0]===cur.m&&bd[1]===cur.r&&scr.classList.contains('on'))load()},
-    function(e){$('lbAskOk').disabled=false;$('lbAskSkip').disabled=false;$('lbAskOk').textContent='Save';ER.textContent=/names are/.test(e.message)?'Use 1 to 20 letters, numbers, spaces, _ . or -':'Couldn’t save. Check your connection and try again.'})});
+    function(e){$('lbAskOk').disabled=false;$('lbAskSkip').disabled=false;$('lbAskOk').textContent='Save';ER.textContent=/names are/.test(e.message)?'Use 1 to 20 letters, numbers, spaces, _ . or -':/not allowed/.test(e.message)?'That name isn’t allowed. Please pick another one.':'Couldn’t save. Check your connection and try again.'})});
   $('lbAskSkip').addEventListener('click',closeAsk);
   D.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape'){e.preventDefault();closeAsk()}})}
  function afterMatch(d){if(!D||!window.BB_RANKED||!d)return;
