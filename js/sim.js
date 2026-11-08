@@ -1010,14 +1010,25 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
  var KZ=.34,RCX=0,RCY=0,AX=0,AY=0;
  function pj(x,y,z,out){var f=CAMW.k0,r=CAMW.k1,u=CAMW.k2,d=f[0]*x+f[1]*y+f[2]*z+f[3];out[0]=d;var sx=((r[0]*x+r[1]*y+r[2]*z+r[3])/d*CH.fp+CH.W/2)*CAMW.sc,sy=(-(u[0]*x+u[1]*y+u[2]*z+u[3])/d*CH.fp+CH.H/2)*CAMW.sc;out[1]=AX+(sx-RCX)*KZ;out[2]=AY+(sy-RCY)*KZ}
  var NEAR=.12,TMP=[0,0,0];
- /* ARENA: the field sits on an elevated black stage with a lit edge and an LED score ribbon, in a dark hall with stands full of people. Over the far stands hangs a pair of big jumbotrons (left: the live broadcast picture, right: the score), with red banners, and LED ribbon boards run along the front of the stands */
  var ARN=null;
  /* a point on one side of the hall: x along that side, y up, d out from the middle (side 0 = far end, 1 = right, 2 = near end, 3 = left) */
  function SP(side,x,y,d){return side===0?[x,y,d]:side===2?[-x,y,-d]:side===1?[d,y,-x]:[-d,y,x]}
- function arenaInit(){if(ARN)return;var crowd=[],cols=['#8a4a4a','#4a5f8a','#8a7a4a','#5a8a5a','#7a5a8a','#9a9aa0','#8a6040','#3f7f80','#a05050','#5070a0'];
-  for(var sd=0;sd<4;sd++)for(var i=0;i<800;i++){var x=-9.4+Math.random()*18.8,u=Math.random(),p=SP(sd,x,.25+u*3.6,9.7+u*1.9);crowd.push({x:p[0],y:p[1],z:p[2],c:cols[Math.floor(Math.random()*cols.length)]})}
+ function arenaInit(){if(ARN)return;var crowd=[],shirts=['#7a2a2e','#2c4a86','#8a7a3a','#2f6a3a','#5a3a7a','#8a8a92','#7a5030','#2f6f70','#9a3a3a','#3a5a9a','#c8c8cc','#1e1e26'],skins=['#c99a7a','#a8765a','#7a5038','#e0b898'];
+  /* the crowd sits in rows on the tiered stands: shirt colour and skin tone for each person, grouped by colour so a whole group is one fill */
+  for(var sd=0;sd<4;sd++)for(var row=0;row<15;row++){var u=row/14,y=.42+u*3.5,d=9.75+u*1.85;for(var x=-9.3;x<9.3;x+=.34+Math.random()*.2){if(Math.random()<.08)continue;var p=SP(sd,x+Math.random()*.15,y,d);crowd.push({x:p[0],y:p[1],z:p[2],c:Math.floor(Math.random()*shirts.length),s:Math.floor(Math.random()*skins.length)})}}
   var off=document.createElement('canvas');off.width=480;off.height=270;var sco=document.createElement('canvas');sco.width=480;sco.height=270;var rib=document.createElement('canvas');rib.width=1024;rib.height=48;
-  ARN={crowd:crowd,off:off,ox:off.getContext('2d'),sco:sco,sx:sco.getContext('2d'),rib:rib,rx:rib.getContext('2d'),lights:[[-5,7,5,'rgba(150,80,255,'],[5,7,5,'rgba(60,120,255,'],[0,7.5,9,'rgba(255,60,120,'],[0,7.5,-9,'rgba(120,80,255,'],[-8,6,-2,'rgba(80,160,255,'],[8,6,-2,'rgba(200,90,255,']]}}
+  /* the glowing name on the front of the stage */
+  var nm=document.createElement('canvas');nm.width=512;nm.height=96;var nx=nm.getContext('2d');nx.font='800 58px "Barlow Condensed","Arial Narrow",Arial,sans-serif';nx.textAlign='center';nx.textBaseline='middle';nx.shadowColor='rgba(255,215,160,1)';nx.shadowBlur=22;nx.fillStyle='#fff6e8';nx.fillText('BUBBLOTICS',256,50);nx.shadowBlur=8;nx.fillText('BUBBLOTICS',256,50);
+  /* the roof: steel trusses (lit blue from below) running both ways across the hall, with a downlight under every other joint */
+  var CH0=[],WEB=[],DL=[],RT=7.9,RB=7.2;
+  for(var tz=-10.5;tz<=10.6;tz+=3.5){CH0.push([[-13,RT,tz],[13,RT,tz]],[[-13,RB,tz],[13,RB,tz]]);for(var tx=-13;tx<13;tx+=1){WEB.push([[tx,RB,tz],[tx+.5,RT,tz]],[[tx+.5,RT,tz],[tx+1,RB,tz]])}}
+  for(var cx=-12;cx<=12.1;cx+=4){CH0.push([[cx,RT+.1,-13],[cx,RT+.1,13]]);for(var cz=-13;cz<13;cz+=1)WEB.push([[cx,RT+.1,cz],[cx,RT-.4,cz+.5]],[[cx,RT-.4,cz+.5],[cx,RT+.1,cz+1]]);for(var dz=-10.5;dz<=10.6;dz+=3.5)if(((cx+dz*2)&3)===0||Math.abs(cx)<5)DL.push([cx,RB-.15,dz])}
+  /* the lighting rig hanging over the stage: a square box truss with spotlights aimed at the field */
+  var RG=[],SPOT=[],RY=5.3,RA=3.7,RW=.18;[[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]].forEach(function(e){for(var a=-1;a<=1;a+=2)for(var b=-1;b<=1;b+=2){var o=RA+a*RW;RG.push([[e[0]*o,RY+b*RW,e[1]*o],[e[2]*o,RY+b*RW,e[3]*o]])}
+   for(var k=0;k<5;k++){var t=(k+.5)/5,px=(e[0]+(e[2]-e[0])*t)*RA,pz=(e[1]+(e[3]-e[1])*t)*RA;SPOT.push({p:[px,RY-RW-.18,pz],t:[px*.28,0,pz*.28]})}});
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(c){RG.push([[c[0]*RA,RY+RW,c[1]*RA],[c[0]*RA*1.1,RB,c[1]*RA*1.1]])});/* the chain hoists up to the roof */
+  ARN={crowd:crowd,shirts:shirts,skins:skins,off:off,ox:off.getContext('2d'),sco:sco,sx:sco.getContext('2d'),rib:rib,rx:rib.getContext('2d'),nm:nm,CH0:CH0,WEB:WEB,DL:DL,RG:RG,SPOT:SPOT,
+   lights:[[-6,7.6,6,'rgba(40,90,255,'],[6,7.6,6,'rgba(50,110,255,'],[0,7.6,10,'rgba(70,90,255,'],[0,7.6,-10,'rgba(60,100,255,'],[-10,7.6,-3,'rgba(40,80,230,'],[10,7.6,-3,'rgba(60,110,255,']]}}
  function aq(pts){var o=[],t=[0,0,0];for(var i=0;i<pts.length;i++){pj(pts[i][0],pts[i][1],pts[i][2],t);if(t[0]<NEAR)return null;o.push([t[1],t[2]])}return o}
  function fillQ(o,fs){tc.beginPath();tc.moveTo(o[0][0],o[0][1]);for(var i=1;i<o.length;i++)tc.lineTo(o[i][0],o[i][1]);tc.closePath();tc.fillStyle=fs;tc.fill()}
  function quadStrips(a,b,c,d,n,fs){for(var i=0;i<n;i++){var t0=i/n,t1=(i+1)/n;function L(p,q,t){return[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t]}var o=aq([L(a,b,t0),L(a,b,t1),L(d,c,t1),L(d,c,t0)]);if(o)fillQ(o,fs)}}
@@ -1036,23 +1047,64 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
  function arenaScreens(){var A=ARN,ox=A.ox;/* left screen: the broadcast picture (the last frame of the game itself) */ox.fillStyle='rgba(0,0,0,.55)';ox.fillRect(0,236,480,34);ox.fillStyle='#fff';ox.font='700 18px Arial,sans-serif';ox.textAlign='left';ox.fillText('LIVE \u00b7 Bubblotics Field',12,259);ox.fillStyle='#e0242a';ox.beginPath();ox.arc(470,253,6,0,6.2832);ox.fill();
   var sx=A.sx,s=arenaScore();sx.fillStyle='#0b0f26';sx.fillRect(0,0,480,270);sx.fillStyle='#000';sx.fillRect(0,0,480,46);sx.fillStyle='#fff';sx.font='900 30px Arial,sans-serif';sx.textAlign='center';sx.fillText('BIOBUZZ',240,34);sx.fillStyle='#e0242a';sx.fillRect(14,64,196,150);sx.fillStyle='#1d5fd8';sx.fillRect(270,64,196,150);sx.fillStyle='#fff';sx.fillRect(214,84,52,110);sx.font='900 96px Arial,sans-serif';sx.fillText(String(s[0]),112,176);sx.fillText(String(s[1]),368,176);sx.fillStyle='#000';sx.font='900 26px Arial,sans-serif';sx.fillText(clockTxt(),240,148);sx.fillStyle='#9fb2ff';sx.font='700 18px Arial,sans-serif';sx.fillText('FIRST TECH CHALLENGE',240,250);
   var rx=A.rx,t=(performance.now()/40)%256;rx.fillStyle='#b8141c';rx.fillRect(0,0,1024,48);for(var k=-1;k<5;k++){var x0=k*256-t;rx.fillStyle='#fff';rx.font='900 30px Arial,sans-serif';rx.textAlign='left';rx.fillText('BIOBUZZ',x0+14,35);rx.fillStyle='#ffd84a';rx.fillRect(x0+180,10,56,28)}}
- function drawArena(sc){if(window.BB_NOBG)return;/* Settings: hide the arena background */arenaInit();var S=2.75,Y0=-.75,g=tc.createLinearGradient(0,0,0,h);g.addColorStop(0,'#07060f');g.addColorStop(.6,'#0d0b1c');g.addColorStop(1,'#05050a');arenaScreens();tc.fillStyle=g;tc.fillRect(0,0,w,h);
-  ARN.lights.forEach(function(L){var q=[0,0,0];pj(L[0],L[1],L[2],q);if(q[0]<NEAR)return;var rr=Math.min(w*.6,7*CH.fp*sc*KZ/q[0]),gg=tc.createRadialGradient(q[1],q[2],0,q[1],q[2],rr);gg.addColorStop(0,L[3]+'.5)');gg.addColorStop(.25,L[3]+'.16)');gg.addColorStop(1,L[3]+'0)');tc.fillStyle=gg;tc.fillRect(q[1]-rr,q[2]-rr,rr*2,rr*2)});
-  quadStrips([-14,Y0,-14],[14,Y0,-14],[14,Y0,14],[-14,Y0,14],12,'#0b0b12');
-  for(var sd=0;sd<4;sd++){/* stands rising up and away from the hall floor */quadStrips(SP(sd,-9.6,.2,9.6),SP(sd,9.6,.2,9.6),SP(sd,9.6,4,11.6),SP(sd,-9.6,4,11.6),8,'#140f20')}
-  var q=[0,0,0];ARN.crowd.forEach(function(p){pj(p.x,p.y,p.z,q);if(q[0]<NEAR||q[1]<-20||q[1]>w+20||q[2]<-20||q[2]>h+20)return;var r=Math.max(.6,.075*CH.fp*sc*KZ/q[0]);tc.fillStyle=p.c;tc.globalAlpha=.4;tc.beginPath();tc.arc(q[1],q[2],r,0,6.2832);tc.fill()});tc.globalAlpha=1;
-  var JY=2.55,JH=2.1,JW=3.8,JZ=9.2,GAP=.25;
-  for(var s2=0;s2<4;s2++){/* LED ribbon boards along the front of the stands */texQuad(ARN.rib,SP(s2,-9.6,.55,9.58),SP(s2,9.6,.55,9.58),SP(s2,-9.6,.2,9.58),SP(s2,9.6,.2,9.58),12,1);
-   /* a jumbotron pair over every stand, in a black frame with red banners at the sides */
-   quadStrips(SP(s2,-JW-GAP/2-.9,JY-.2,JZ+.06),SP(s2,JW+GAP/2+.9,JY-.2,JZ+.06),SP(s2,JW+GAP/2+.9,JY+JH+.2,JZ+.06),SP(s2,-JW-GAP/2-.9,JY+JH+.2,JZ+.06),3,'#0a0a0e');
-   quadStrips(SP(s2,-JW-GAP/2-.85,JY-.1,JZ+.03),SP(s2,-JW-GAP/2-.1,JY-.1,JZ+.03),SP(s2,-JW-GAP/2-.1,JY+JH+.1,JZ+.03),SP(s2,-JW-GAP/2-.85,JY+JH+.1,JZ+.03),2,'#c4141c');quadStrips(SP(s2,JW+GAP/2+.1,JY-.1,JZ+.03),SP(s2,JW+GAP/2+.85,JY-.1,JZ+.03),SP(s2,JW+GAP/2+.85,JY+JH+.1,JZ+.03),SP(s2,JW+GAP/2+.1,JY+JH+.1,JZ+.03),2,'#c4141c');
-   texQuad(ARN.sco,SP(s2,-JW-GAP/2,JY+JH,JZ),SP(s2,-GAP/2,JY+JH,JZ),SP(s2,-JW-GAP/2,JY,JZ),SP(s2,-GAP/2,JY,JZ),6,4);texQuad(ARN.off,SP(s2,GAP/2,JY+JH,JZ),SP(s2,JW+GAP/2,JY+JH,JZ),SP(s2,GAP/2,JY,JZ),SP(s2,JW+GAP/2,JY,JZ),6,4)}
-  /* the elevated stage under the field */
-  quadStrips([-S,-.004,-S],[S,-.004,-S],[S,-.004,S],[-S,-.004,S],8,'#15151c');
-  var faces=[[[-S,0,-S],[S,0,-S],'z-'],[[S,0,-S],[S,0,S],'x+'],[[S,0,S],[-S,0,S],'z+'],[[-S,0,S],[-S,0,-S],'x-']];
-  faces.forEach(function(F){var a=F[0],b=F[1];quadStrips([a[0],0,a[2]],[b[0],0,b[2]],[b[0],Y0,b[2]],[a[0],Y0,a[2]],6,'#08080b');
-   var mid=[(a[0]+b[0])/2,0,(a[2]+b[2])/2];[[a,mid],[mid,b]].forEach(function(hh,k){var blue=F[2]==='x+'||(F[2]==='z-'&&k===1)||(F[2]==='z+'&&k===0);quadStrips([hh[0][0],-.30,hh[0][2]],[hh[1][0],-.30,hh[1][2]],[hh[1][0],-.40,hh[1][2]],[hh[0][0],-.40,hh[0][2]],4,blue?'rgba(40,110,255,.9)':'rgba(235,40,50,.9)')});
-   quadStrips([a[0],-.02,a[2]],[b[0],-.02,b[2]],[b[0],-.06,b[2]],[a[0],-.06,a[2]],6,'rgba(255,190,90,.95)')})}
+ /* depth of a point in front of the camera, and a 3D line added to the current path, cut off where it goes behind the camera */
+ function adep(p){var f=CAMW.k0;return f[0]*p[0]+f[1]*p[1]+f[2]*p[2]+f[3]}
+ var ATA=[0,0,0],ATB=[0,0,0];
+ function aseg(a,b){var N=NEAR+.02,da=adep(a),db=adep(b);if(da<N&&db<N)return;if(da<N){var t=(N-da)/(db-da);a=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}else if(db<N){var t2=(N-db)/(da-db);b=[b[0]+(a[0]-b[0])*t2,b[1]+(a[1]-b[1])*t2,b[2]+(a[2]-b[2])*t2]}pj(a[0],a[1],a[2],ATA);pj(b[0],b[1],b[2],ATB);tc.moveTo(ATA[1],ATA[2]);tc.lineTo(ATB[1],ATB[2])}
+ function strokeSegs(L,col,lw){tc.beginPath();for(var i=0;i<L.length;i++)aseg(L[i][0],L[i][1]);tc.strokeStyle=col;tc.lineWidth=lw;tc.stroke()}
+ /* a bright light seen straight on: a soft halo and a four-point star, like a camera sees a stage light */
+ function aglare(q,r,col,star){var g=tc.createRadialGradient(q[1],q[2],0,q[1],q[2],r);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.12,col+'.6)');g.addColorStop(.4,col+'.14)');g.addColorStop(1,col+'0)');tc.fillStyle=g;tc.fillRect(q[1]-r,q[2]-r,r*2,r*2);
+  if(star){tc.strokeStyle=col+'.35)';tc.lineWidth=1;tc.beginPath();tc.moveTo(q[1]-r*2.2,q[2]);tc.lineTo(q[1]+r*2.2,q[2]);tc.moveTo(q[1],q[2]-r*2.2);tc.lineTo(q[1],q[2]+r*2.2);tc.moveTo(q[1]-r,q[2]-r);tc.lineTo(q[1]+r,q[2]+r);tc.moveTo(q[1]-r,q[2]+r);tc.lineTo(q[1]+r,q[2]-r);tc.stroke()}}
+ /* ARENA, after the FTC World Championship: a dark hall under blue-lit steel roof trusses with rows of downlights, a lighting rig over the stage throwing beams onto the field,
+    jumbotrons hung from the roof over tiered stands full of people, and the field on a raised black stage with a yellow and black edge and amber LED lines that reflect in the shiny hall floor */
+ function drawArena(sc){if(window.BB_NOBG)return;/* Settings: hide the arena background */arenaInit();var S=2.75,Y0=-.75,A=ARN,lo=QL>=2,q=[0,0,0],PXM=CH.fp*sc*KZ,cam=[CAMW.x,CAMW.y,CAMW.z];
+  var g=tc.createLinearGradient(0,0,0,h);g.addColorStop(0,'#050a1e');g.addColorStop(.45,'#070a18');g.addColorStop(1,'#040406');arenaScreens();tc.fillStyle=g;tc.fillRect(0,0,w,h);
+  /* the roof deck, washed with blue from the lights under it */
+  quadStrips([-14,8.3,-14],[14,8.3,-14],[14,8.3,14],[-14,8.3,14],10,'#060b22');
+  tc.globalCompositeOperation='lighter';A.lights.forEach(function(L){pj(L[0],L[1],L[2],q);if(q[0]<NEAR)return;var rr=Math.min(w*.7,9*PXM/q[0]),gg=tc.createRadialGradient(q[1],q[2],0,q[1],q[2],rr);gg.addColorStop(0,L[3]+'.30)');gg.addColorStop(.35,L[3]+'.10)');gg.addColorStop(1,L[3]+'0)');tc.fillStyle=gg;tc.fillRect(q[1]-rr,q[2]-rr,rr*2,rr*2)});tc.globalCompositeOperation='source-over';
+  /* roof trusses */
+  if(!lo)strokeSegs(A.WEB,'rgba(60,100,235,.42)',1);strokeSegs(A.CH0,'rgba(85,130,255,.75)',2);
+  /* the hall floor: dark and a little shiny */
+  quadStrips([-14,Y0,-14],[14,Y0,-14],[14,Y0,14],[-14,Y0,14],12,'#0b0b10');
+  var JY=4.25,JH=2.3,JW=4.1,JZ=9.1,GAP=.3;
+  for(var sd=0;sd<4;sd++){/* stands rising up and away from the hall floor, with a line along every row */quadStrips(SP(sd,-9.6,.2,9.6),SP(sd,9.6,.2,9.6),SP(sd,9.6,4.1,11.7),SP(sd,-9.6,4.1,11.7),8,'#0d0c15');
+   if(!lo){tc.beginPath();for(var rw=0;rw<15;rw++){var u=rw/14;aseg(SP(sd,-9.6,.32+u*3.5,9.66+u*1.85),SP(sd,9.6,.32+u*3.5,9.66+u*1.85))}tc.strokeStyle='rgba(60,60,85,.5)';tc.lineWidth=1;tc.stroke()}}
+  /* the crowd: one fill per shirt colour and one per skin tone */
+  var G=A.shirts.map(function(){return[]}),Hd=A.skins.map(function(){return[]});A.crowd.forEach(function(p){pj(p.x,p.y,p.z,q);if(q[0]<NEAR||q[1]<-20||q[1]>w+20||q[2]<-20||q[2]>h+20)return;var r=Math.max(.6,.17*PXM/q[0]);G[p.c].push(q[1],q[2],r);Hd[p.s].push(q[1],q[2],r)});
+  tc.globalAlpha=.55;G.forEach(function(L,ci){if(!L.length)return;tc.beginPath();for(var i=0;i<L.length;i+=3){var r=L[i+2];if(r<1.6){tc.rect(L[i]-r*.5,L[i+1]-r*.5,r,r)}else tc.rect(L[i]-r*.42,L[i+1]-r*.3,r*.84,r*1.1)}tc.fillStyle=A.shirts[ci];tc.fill()});
+  Hd.forEach(function(L,ci){if(!L.length)return;tc.beginPath();for(var i=0;i<L.length;i+=3){var r=L[i+2];if(r<1.6)continue;tc.moveTo(L[i]+r*.24,L[i+1]-r*.55);tc.arc(L[i],L[i+1]-r*.55,r*.24,0,6.2832)}tc.fillStyle=A.skins[ci];tc.fill()});tc.globalAlpha=1;
+  for(var s2=0;s2<4;s2++){/* LED ribbon boards along the front of the stands */texQuad(A.rib,SP(s2,-9.6,.55,9.58),SP(s2,9.6,.55,9.58),SP(s2,-9.6,.2,9.58),SP(s2,9.6,.2,9.58),12,1);
+   /* a pair of jumbotrons over every stand, hung from the roof in a thin black frame */
+   tc.beginPath();[-JW-GAP/2,-GAP/2-.2,GAP/2+.2,JW+GAP/2].forEach(function(x){aseg(SP(s2,x,JY+JH+.1,JZ),SP(s2,x,7.6,JZ))});tc.strokeStyle='rgba(120,130,160,.5)';tc.lineWidth=1;tc.stroke();
+   quadStrips(SP(s2,-JW-GAP/2-.12,JY-.12,JZ+.04),SP(s2,JW+GAP/2+.12,JY-.12,JZ+.04),SP(s2,JW+GAP/2+.12,JY+JH+.12,JZ+.04),SP(s2,-JW-GAP/2-.12,JY+JH+.12,JZ+.04),3,'#050507');
+   texQuad(A.sco,SP(s2,-JW-GAP/2,JY+JH,JZ),SP(s2,-GAP/2,JY+JH,JZ),SP(s2,-JW-GAP/2,JY,JZ),SP(s2,-GAP/2,JY,JZ),6,4);texQuad(A.off,SP(s2,GAP/2,JY+JH,JZ),SP(s2,JW+GAP/2,JY+JH,JZ),SP(s2,GAP/2,JY,JZ),SP(s2,JW+GAP/2,JY,JZ),6,4)}
+  /* downlights in the roof */
+  tc.globalCompositeOperation='lighter';A.DL.forEach(function(p){pj(p[0],p[1],p[2],q);if(q[0]<NEAR)return;aglare(q,Math.max(2,.55*PXM/q[0]),'rgba(200,215,255,',false)});tc.globalCompositeOperation='source-over';
+  /* the lighting rig and its spotlights */
+  strokeSegs(A.RG,'rgba(40,44,58,.95)',1.6);
+  A.SPOT.forEach(function(s){pj(s.p[0],s.p[1],s.p[2],q);if(q[0]<NEAR)return;var r=Math.max(1.5,.13*PXM/q[0]);tc.fillStyle='#0b0c10';tc.beginPath();tc.arc(q[1],q[2],r,0,6.2832);tc.fill()});
+  /* the stage: four black sides (only the ones facing the camera), each with the amber LED lines and the glowing name, and their reflection in the floor */
+  var faces=[[[-S,0,-S],[S,0,-S],[0,0,-1]],[[S,0,-S],[S,0,S],[1,0,0]],[[S,0,S],[-S,0,S],[0,0,1]],[[-S,0,S],[-S,0,-S],[-1,0,0]]],
+   LN=[[.02,-.70,.36,-.14],[.05,-.70,.37,-.27],[.09,-.70,.37,-.40],[.14,-.70,.37,-.53],[.98,-.70,.64,-.14],[.95,-.70,.63,-.27],[.91,-.70,.63,-.40],[.86,-.70,.63,-.53],[.37,-.58,.63,-.58]];
+  function fp(F,u,y){var a=F[0],b=F[1];return[a[0]+(b[0]-a[0])*u+F[2][0]*.004,y,a[2]+(b[2]-a[2])*u+F[2][2]*.004]}
+  var vis=faces.filter(function(F){return(cam[0]-F[0][0])*F[2][0]+(cam[2]-F[0][2])*F[2][2]>0});
+  tc.globalCompositeOperation='lighter';/* the glow of the stage edge on the floor */
+  vis.forEach(function(F){var a=F[0],b=F[1],n=F[2];[.25,.6,1.1].forEach(function(o){quadStrips([a[0],Y0+.002,a[2]],[b[0],Y0+.002,b[2]],[b[0]+n[0]*o,Y0+.002,b[2]+n[2]*o],[a[0]+n[0]*o,Y0+.002,a[2]+n[2]*o],4,'rgba(255,150,60,.045)')})});
+  if(!lo){tc.beginPath();vis.forEach(function(F){LN.forEach(function(l){aseg(fp(F,l[0],2*Y0-l[1]),fp(F,l[2],2*Y0-l[3]))})});tc.strokeStyle='rgba(255,160,70,.10)';tc.lineWidth=5;tc.stroke();tc.strokeStyle='rgba(255,190,110,.22)';tc.lineWidth=1.5;tc.stroke()}
+  tc.globalCompositeOperation='source-over';
+  vis.forEach(function(F){var a=F[0],b=F[1];quadStrips([a[0],0,a[2]],[b[0],0,b[2]],[b[0],Y0,b[2]],[a[0],Y0,a[2]],6,'#060608')});
+  tc.globalCompositeOperation='lighter';
+  tc.beginPath();vis.forEach(function(F){LN.forEach(function(l){aseg(fp(F,l[0],l[1]),fp(F,l[2],l[3]))});aseg(fp(F,0,-.05),fp(F,1,-.05))});
+  if(!lo){tc.strokeStyle='rgba(255,140,40,.10)';tc.lineWidth=8;tc.stroke();tc.strokeStyle='rgba(255,170,70,.30)';tc.lineWidth=3.5;tc.stroke()}tc.strokeStyle='rgba(255,225,170,.95)';tc.lineWidth=1.4;tc.stroke();
+  vis.forEach(function(F){texQuad(A.nm,fp(F,.37,-.15),fp(F,.63,-.15),fp(F,.37,-.52),fp(F,.63,-.52),4,1)});
+  tc.globalCompositeOperation='source-over';
+  /* the top of the stage, with a yellow and black safety stripe round its edge */
+  quadStrips([-S,-.004,-S],[S,-.004,-S],[S,-.004,S],[-S,-.004,S],8,'#17181d');
+  var I=S-.1,ys=-.002;tc.beginPath();faces.forEach(function(F){var a=F[0],b=F[1],n=F[2];for(var k=0;k<36;k+=2){var u0=k/36,u1=(k+1)/36,o=aq([[a[0]+(b[0]-a[0])*u0,ys,a[2]+(b[2]-a[2])*u0],[a[0]+(b[0]-a[0])*u1,ys,a[2]+(b[2]-a[2])*u1],[a[0]+(b[0]-a[0])*u1-n[0]*.1,ys,a[2]+(b[2]-a[2])*u1-n[2]*.1],[a[0]+(b[0]-a[0])*u0-n[0]*.1,ys,a[2]+(b[2]-a[2])*u0-n[2]*.1]]);if(o){tc.moveTo(o[0][0],o[0][1]);for(var m=1;m<4;m++)tc.lineTo(o[m][0],o[m][1]);tc.closePath()}}});tc.fillStyle='#e8b81a';tc.fill();
+  /* light beams from the rig down onto the field, and the glare of each spotlight */
+  if(!lo){tc.globalCompositeOperation='lighter';A.SPOT.forEach(function(s){var p0=[0,0,0],p1=[0,0,0];pj(s.p[0],s.p[1],s.p[2],p0);pj(s.t[0],s.t[1],s.t[2],p1);if(p0[0]<NEAR||p1[0]<NEAR||p0[1]<-w*.1||p0[1]>w*1.1||p0[2]<-h*.1||p0[2]>h)return;var R=.75*PXM/p1[0],dx=p1[1]-p0[1],dy=p1[2]-p0[2],l=Math.hypot(dx,dy)||1,nx=-dy/l*R,ny=dx/l*R,bg=tc.createLinearGradient(p0[1],p0[2],p1[1],p1[2]);bg.addColorStop(0,'rgba(190,210,255,.075)');bg.addColorStop(1,'rgba(190,210,255,.01)');tc.fillStyle=bg;tc.beginPath();tc.moveTo(p0[1],p0[2]);tc.lineTo(p1[1]+nx,p1[2]+ny);tc.lineTo(p1[1]-nx,p1[2]-ny);tc.closePath();tc.fill()});
+   A.SPOT.forEach(function(s){pj(s.p[0],s.p[1]-.05,s.p[2],q);if(q[0]<NEAR)return;aglare(q,Math.max(3,.7*PXM/q[0]),'rgba(220,230,255,',true)});
+   /* a little haze up in the roof */var hz=tc.createLinearGradient(0,0,0,h*.55);hz.addColorStop(0,'rgba(40,70,170,.07)');hz.addColorStop(1,'rgba(40,70,170,0)');tc.fillStyle=hz;tc.fillRect(0,0,w,h*.55);tc.globalCompositeOperation='source-over'}}
 
  /* FIELD BARRIER: the clear perimeter wall (about 31 cm tall) around the 3.66 m field, as 24 panels on aluminium rails, drawn in depth order with everything else */
  var WALLP=[],WH=.31,WE=1.83;(function(){for(var sd=0;sd<4;sd++)for(var k=0;k<6;k++){var u0=-WE+k*.61,u1=u0+.61,a,b;if(sd===0){a=[WE,u0];b=[WE,u1]}else if(sd===1){a=[-WE,u0];b=[-WE,u1]}else if(sd===2){a=[u0,WE];b=[u1,WE]}else{a=[u0,-WE];b=[u1,-WE]}WALLP.push({a:a,b:b,c:[(a[0]+b[0])/2,WH/2,(a[1]+b[1])/2]})}})();
