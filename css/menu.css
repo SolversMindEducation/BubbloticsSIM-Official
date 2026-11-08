@@ -189,3 +189,23 @@ body.rec-nohud #sb2{display:none!important}body.bb-shade #simstage2 canvas{filte
 .lbaskbtns button{padding:10px 18px;border-radius:10px;border:1px solid rgba(120,180,240,.35);background:none;color:#eaf6ff;font:700 16px Fredoka,"Trebuchet MS",system-ui,sans-serif;cursor:pointer}
 .lbaskbtns button[type=submit]{background:#1d5fd8;border-color:#1d5fd8}.lbaskbtns button:disabled{opacity:.6;cursor:default}
 .lbaskbtns button:focus-visible{outline:2px solid #6fd3ff;outline-offset:2px}
+/* MODIFIERS screen: toggles, and stat bars with arrows (yellow = lower than normal, green = higher, white tick = normal) */
+.mdnote{margin:0 0 18px;color:var(--dim);font-size:15px;max-width:720px}
+.mdsec,.mdstats{display:grid;gap:14px;padding:18px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);margin-bottom:14px}
+.mdstats[hidden]{display:none}
+.mdrow{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.mdl{font-size:16px;font-weight:700;color:var(--fg)}.mdl small,.mdhead small{display:block;font-size:13px;font-weight:400;color:var(--dim)}
+.mdhead{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:16px;color:var(--fg)}
+.mdrev{font:700 15px Fredoka,"Trebuchet MS",system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--fg);background:none;border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
+.mdbt{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;font:700 13px Fredoka,"Trebuchet MS",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.mdbt b{font-size:14px;color:var(--fg);letter-spacing:.02em;text-transform:none}
+.mdbar.up .mdbt b{color:#6fd18a}.mdbar.down .mdbt b{color:#e3bf55}
+.mdbr{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:8px;align-items:stretch}
+.mda{font:700 20px/1 system-ui,sans-serif;color:var(--fg);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;cursor:pointer;padding:0;min-height:32px}
+.mda:hover{border-color:var(--aqua)}
+.mdtrack{position:relative;height:32px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.25);cursor:pointer;touch-action:none;overflow:hidden}
+.mdfill{position:absolute;left:0;top:0;bottom:0;background:var(--aqua2);border-radius:7px 0 0 7px}
+.mdbar.up .mdfill{background:#4fae67}.mdbar.down .mdfill{background:#d6ae45}
+.mddef{position:absolute;top:3px;bottom:3px;width:3px;margin-left:-1px;background:#fff;border-radius:2px;opacity:.85}
+.mdtrack:focus-visible,.mda:focus-visible,.mdrev:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+@media (max-width:640px){.mdrow,.mdhead{flex-direction:column;align-items:flex-start}}
