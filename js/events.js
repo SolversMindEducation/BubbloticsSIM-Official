@@ -96,7 +96,7 @@
   LIVE=info;try{localStorage.setItem('bb_model',String(mt.model))}catch(x){}
   if(window.bbApplyAuto)bbApplyAuto(mt.model);BBSIM.setModel(mt.model);var o={};o[mode]=slots.map(function(s){return team(ids[s]).model});BBSIM.setAIModels(o);BBSIM.setAILevels(slots.map(function(s){return team(ids[s]).lvl}));BBSIM.setAINames(slots.map(function(s){return tn(ids[s])}));if(mt.yc)CC[0]='Y';slots.forEach(function(s,k){var t=team(ids[s]);if(t&&t.yc)CC[k+1]='Y'});BBSIM.setCarryCards(info.kind==='q'?CC:{});LIVE.ids=[me].concat(slots.map(function(s){return ids[s]}));LIVE.slots=slots;
   var cm=document.getElementById('cfgMode');cm.value=mode;cm.dispatchEvent(new Event('change'));BBSIM.setLabels({b1:mt.num,b2:ids.b2!=null?tn(ids.b2):'',r1:ids.r1!=null?tn(ids.r1):'',r2:ids.r2!=null?tn(ids.r2):''});
-  var sp=window.bbStartPose?bbStartPose():{x:.6,z:-1.587,psi:-Math.PI/2};BBSIM.setStart(sp.x,sp.z,sp.psi);BBSIM.restart();
+  var sp=window.bbStartPose?bbStartPose():{x:.6,z:-1.587,psi:-Math.PI/2};BBSIM.setStart(sp.x,sp.z,sp.psi);window.BB_RANKED=false;/* event matches are not on the leaderboard */BBSIM.restart();
   O.hidden=true;if(window.bbMenu){bbMenu.st.inGame=true;bbMenu.close()}}
  var origRes=window.bbShowResults;window.bbShowResults=function(d){if(LIVE&&LIVE.kind==='q'&&E&&E.quals[LIVE.i]){try{var mq=E.quals[LIVE.i],keep=mq.res,meRed=mq.red.some(function(id){return team(id).me}),br=d.br||{b:{},r:{}},S2=function(t,tips){var x=br[t]||{};return{leave:x.leave||0,park:x.park||0,tips:tips}};
    var my={nf:d.blue-(br.b.foul||0),tips:d.bt,auto:br.b.leave||0,end:br.b.park||0,rp:rp(d.blue,d.red,S2('b',d.bt))},op={nf:d.red-(br.r.foul||0),tips:d.rt,auto:br.r.leave||0,end:br.r.park||0,rp:rp(d.red,d.blue,S2('r',d.rt))};

@@ -12,19 +12,21 @@
  var SUPABASE_URL='';  /* e.g. 'https://abcdefghijklmnop.supabase.co' */
  var SUPABASE_KEY='';  /* the anon public key (starts with 'eyJ') or the publishable key (starts with 'sb_publishable_') */
  var box=document.getElementById('bbStats'),G=document.getElementById('bbStatGames'),P=document.getElementById('bbStatPlayers'),val={games:null,players:null};
- if(!box||!window.fetch)return;
  var BASE,H;
  function show(){if(val.games==null||val.players==null)return;G.textContent=val.games.toLocaleString();P.textContent=val.players.toLocaleString();box.hidden=false}
  /* read both counts */
  function load(){return fetch(BASE+'/play_counts?select=name,value',{headers:H,cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(rows){rows.forEach(function(x){if(x.name in val)val[x.name]=+x.value});show()}).catch(function(){})}
  /* add 1 to a count; the answer is the new value */
  function bump(name){return fetch(BASE+'/rpc/bump_counter',{method:'POST',headers:H,body:JSON.stringify({counter_name:name})}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(v){v=+v;if(isFinite(v)){val[name]=v;show()}return v})}
- function start(url,key){BASE=url.replace(/\/+$/,'')+'/rest/v1';H={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'};
+/* the counter itself */
+ function start(url,key){if(!box)return;BASE=url.replace(/\/+$/,'')+'/rest/v1';H={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'};
   var counted=false;try{counted=localStorage.getItem('bb_counted')==='1'}catch(x){}
   load().then(function(){if(!counted)bump('players').then(function(){try{localStorage.setItem('bb_counted','1')}catch(x){}}).catch(function(){})});
   addEventListener('bb-match-start',function(){bump('games').catch(function(){})});
   /* refresh the numbers whenever the main menu comes back into view */
   if(window.MutationObserver){var scr=box.closest('.bbscr');if(scr)new MutationObserver(function(){if(scr.classList.contains('on'))load()}).observe(scr,{attributes:true,attributeFilter:['class']})}}
- if(SUPABASE_URL&&SUPABASE_KEY)start(SUPABASE_URL,SUPABASE_KEY);
- else if(/^https?:$/.test(location.protocol))fetch('/api/supabase-config',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(c){if(c&&c.url&&c.key)start(c.url,c.key)}).catch(function(){});
+ /* where to find Supabase, shared with the leaderboard (js/leaderboard.js): a promise of {url, key} */
+ var cfg=!window.fetch?Promise.reject(new Error('no fetch')):SUPABASE_URL&&SUPABASE_KEY?Promise.resolve({url:SUPABASE_URL,key:SUPABASE_KEY}):
+  /^https?:$/.test(location.protocol)?fetch('/api/supabase-config',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(c){if(!c||!c.url||!c.key)throw new Error('not set up');return c}):Promise.reject(new Error('opened as a file'));
+ window.bbSupabase=cfg;cfg.then(function(c){start(c.url,c.key)}).catch(function(){});
 })();

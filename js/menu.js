@@ -9,7 +9,7 @@
  /* ---------- screens and the selected item ---------- */
  function items(){return [].slice.call(M.querySelectorAll('.bbscr.on .bbitem'))}
  function select(el,focus){items().forEach(function(b){b.classList.toggle('sel',b===el)});if(el&&focus)try{el.focus({preventScroll:false})}catch(x){}}
- function show(name){st.screen=name;M.classList.toggle('cfgmode',name==='config');M.classList.toggle('setmode',name==='settings');hb(name);[].slice.call(M.querySelectorAll('.bbscr')).forEach(function(s){s.classList.toggle('on',s.getAttribute('data-s')===name)});select(items()[0],true);M.querySelector('.bbleft').scrollTop=0}
+ function show(name){st.screen=name;M.classList.toggle('cfgmode',name==='config');M.classList.toggle('setmode',name==='settings'||name==='leaderboard');hb(name);[].slice.call(M.querySelectorAll('.bbscr')).forEach(function(s){s.classList.toggle('on',s.getAttribute('data-s')===name)});select(items()[0],true);M.querySelector('.bbleft').scrollTop=0}
  M.addEventListener('mouseover',function(e){var b=e.target.closest('.bbitem');if(b&&!b.classList.contains('sel'))select(b,false)});
  M.addEventListener('focusin',function(e){var b=e.target.closest('.bbitem');if(b)select(b,false)});
  function open(name){M.hidden=false;window.BBMENU_OPEN=true;if(window.BBSIM){BBSIM.clearKeys();if(!window.BBNET_ON)BBSIM.pause(true)}show(name);viewer.start()}
@@ -35,7 +35,7 @@
  FS.addEventListener('pointerdown',function(e){dragging=true;try{FS.setPointerCapture(e.pointerId)}catch(x){}var q=mapAt(e),p=nearest(q.x,q.y);if(p)setPose(p);try{BOT.focus({preventScroll:true})}catch(x){}e.preventDefault()});
  FS.addEventListener('pointermove',function(e){if(!dragging)return;var q=mapAt(e),p=nearest(q.x,q.y);if(p)setPose(p)});
  ['pointerup','pointercancel'].forEach(function(n){FS.addEventListener(n,function(){if(dragging){dragging=false;setPose(CUR,true)}})});
- BOT.addEventListener('keydown',function(e){var d=(e.key==='ArrowUp'||e.key==='ArrowRight')?1:(e.key==='ArrowDown'||e.key==='ArrowLeft')?-1:0;if(!d||!CUR)return;e.preventDefault();e.stopPropagation();var st2=(e.shiftKey?20:5),p=CUR.w==='T'?poseOf('T',Math.max(R0,Math.min(360-R0,CUR.X+d*st2))):poseOf(CUR.w,Math.max(R0,Math.min(180-R0,CUR.Y-d*st2)));if(okPose(p))setPose(p,true)});
+ BOT.addEventListener('keydown',function(e){if(window.BB_LBASK)return;/* typing a name for the leaderboard */var d=(e.key==='ArrowUp'||e.key==='ArrowRight')?1:(e.key==='ArrowDown'||e.key==='ArrowLeft')?-1:0;if(!d||!CUR)return;e.preventDefault();e.stopPropagation();var st2=(e.shiftKey?20:5),p=CUR.w==='T'?poseOf('T',Math.max(R0,Math.min(360-R0,CUR.X+d*st2))):poseOf(CUR.w,Math.max(R0,Math.min(180-R0,CUR.Y-d*st2)));if(okPose(p))setPose(p,true)});
  (function(){var f=null;try{f=JSON.parse(localStorage.getItem('bb_start3')||'null')}catch(x){}if(f&&typeof f.off==='number')OFF=((f.off%360)+360)%360;setPose(fromField(f)||poseOf('L',120))})();
  /* J and L turn the robot 90° left or right on its spot (it stays against the wall, it's square) */
  function turnBot(d){OFF=(OFF+d*90+360)%360;if(CUR)setPose(CUR,true)}
@@ -80,7 +80,7 @@
   if(window.BBSIM){var sp=bbStartPose();BBSIM.setStart(sp.x,sp.z,sp.psi)}
   setSel('cfgD',D.value,'input');setSel('cfgT',T.value,'input');
   var LV=$('bbLeg').checked?1000:+$('bbLvl').value;setSel('cfgDif',LV>=97?'impossible':LV>=70?'hard':LV>=35?'normal':'easy','change');if(window.BBSIM&&BBSIM.setAILevels){BBSIM.setLabels(null);BBSIM.setAINames(null);BBSIM.setAILevels([LV,LV,LV])}setSel('cfgMode',st.play==='solo'?'solo':$('bbMode').value,'change');
-  if(window.BBSIM)BBSIM.restart();st.inGame=true;chip();close()}
+  if(window.BBSIM)BBSIM.restart();window.BB_RANKED=true;/* a singleplayer match from the menu: its score can go on the leaderboard */st.inGame=true;chip();close()}
 
  /* ---------- navigation ---------- */
  M.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(b){if(b.getAttribute('data-go')==='settings')st.setFrom=b.getAttribute('data-from')||'main';show(b.getAttribute('data-go'));return}
@@ -96,8 +96,8 @@
  var mb=$('simmenu');if(mb)mb.addEventListener('click',function(){mb.blur();openPause()});
  function openPause(){try{if(document.fullscreenElement)document.exitFullscreen()}catch(x){}open('pause')}
  function hb(n){var b=$('bbHeadBack');if(!b)return;b.hidden=(n==='main'&&!st.inGame);b.innerHTML=n==='main'?'&larr; Back to match':(n==='pause'?'&larr; Back to match':'&larr; Back')}
- function back(){var c=st.screen;if(c==='pause')close();else if(c==='settings')show(st.setFrom);else if(c==='config')show('single');else if(c==='single'||c==='online'||c==='credits')show('main');else if(c==='ocreate'||c==='obrowse'||c==='otours')show('online');else if(c==='otour')show('otours');else if(c==='main'&&st.inGame)close()}
- addEventListener('keydown',function(e){
+ function back(){var c=st.screen;if(c==='pause')close();else if(c==='settings')show(st.setFrom);else if(c==='config')show('single');else if(c==='single'||c==='online'||c==='credits'||c==='leaderboard')show('main');else if(c==='ocreate'||c==='obrowse'||c==='otours')show('online');else if(c==='otour')show('otours');else if(c==='main'&&st.inGame)close()}
+ addEventListener('keydown',function(e){if(window.BB_LBASK)return;/* typing a name for the leaderboard */
   if(M.hidden){if(e.key==='Escape'&&!document.fullscreenElement){e.preventDefault();openPause()}return}
   if(e.key==='Escape'){e.preventDefault();back();return}
   if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!(document.activeElement&&/^(SELECT|INPUT)$/.test(document.activeElement.tagName))&&document.activeElement!==$('bbbot')&&st.screen!=='settings'){e.preventDefault();setModel(st.model+(e.key==='ArrowRight'?1:-1),true);return}
@@ -145,7 +145,8 @@
    var f=nz(sub(T,eye)),s=nz(cr(f,[0,1,0])),u=cr(s,f);
    var V=new Float32Array([s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],u[2],-f[2],0,-dot(s,eye),-dot(u,eye),dot(f,eye),1]);
    var asp=W/Hh,fov=26*Math.PI/180,fy=1/Math.tan(fov/2),n=.1,fa=20;if(asp<1.15)fy*=asp/1.15;var fx=fy/asp;
-   var P=new Float32Array([fx,0,0,0,0,fy,0,0,0,.02,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);MV=mul(P,V);
+   var MN=document.getElementById('bbmenu'),LS=MN&&(MN.classList.contains('cfgmode')||MN.classList.contains('setmode'))?0:.17;/* on the main menu the robot and its bubble sit a little left of the middle; on match settings they stay centred */
+   var P=new Float32Array([fx,0,0,0,0,fy,0,0,LS,.02,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);MV=mul(P,V);
    /* the robot floats in a big soap bubble: a soft shadow on the floor, the bubble's body behind the robot, its shine in front */
    function pr(p){var q=[0,0,0,0];for(var r=0;r<4;r++)q[r]=MV[r]*p[0]+MV[4+r]*p[1]+MV[8+r]*p[2]+MV[12+r];return[(q[0]/q[3]*.5+.5)*c2.width,(.5-q[1]/q[3]*.5)*c2.height]}
    var bob=Math.sin(tt*1.3)*.012,BC=[T[0],(CURM===2?.3:CURM?.2:.27)+bob,0],ctr=pr(BC),edge=pr([BC[0]+s[0]*.49,BC[1]+s[1]*.49,BC[2]+s[2]*.49]),BR=Math.hypot(edge[0]-ctr[0],edge[1]-ctr[1]),cx=ctr[0],cy=ctr[1];

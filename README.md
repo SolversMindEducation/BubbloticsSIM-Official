@@ -31,6 +31,7 @@ Open `index.html` in a browser to play (or use the GitHub Pages link).
 | `assets/` | Images (logos, robot pictures) |
 | `server/` | The online lobby server (Node.js, runs on Render) |
 | `js/stats.js`, `supabase/play-counter.sql` | Games-played / players counter on the main menu, stored in Supabase |
+| `js/leaderboard.js`, `supabase/leaderboard.sql` | Top-10 leaderboard per match mode and robot, stored in Supabase |
 
 The scripts are plain JavaScript loaded in order by `index.html`, so it works by just opening the file, with no build step.
 
@@ -42,3 +43,16 @@ The main menu shows how many games have been played and how many people have pla
 2. Connect Supabase to the Vercel project (Supabase → Integrations → Vercel). That puts the project URL and public key into Vercel's environment variables, and `api/supabase-config.js` hands them to the game. Redeploy after connecting.
 
 Not on Vercel? Fill in `SUPABASE_URL` and `SUPABASE_KEY` at the top of `js/stats.js` instead (Project URL and the anon / publishable key). The anon key is meant to be public: visitors can only read the two counts and add 1 to them. Until it is set up, the counter simply doesn't show.
+
+## Leaderboard (Supabase)
+
+Main menu → **Leaderboard** shows the top 10 singleplayer scores for each match mode (Solo, 1v1, 1v2, 2v1, 2v2) and robot.
+After a singleplayer match started from the menu, if your alliance's score makes that top 10 the game asks for your name.
+Each name appears once per board with its best score; a lower score never replaces a higher one. Event, season and online matches don't count.
+
+Set it up: in Supabase open **SQL Editor → New query**, paste `supabase/leaderboard.sql` and press **Run** (safe to run again after an update). It uses the same Supabase connection as the play counter.
+
+**Name filter:** names with rude words are refused, and any already on the board are removed. It sees through tricks like `sh1t`, `f.u.c.k` and `fuuuck`.
+To block another word, run in the SQL Editor: `insert into public.banned_words (word, whole_word) values ('word', false);`
+(`whole_word` true = only when it is a word on its own, for short words hidden inside normal ones). Names already on the board with that word are removed at once.
+The game has a copy of the list in `js/leaderboard.js` (`BADC`, `BADW`) for an instant message; add the word there too if you like.

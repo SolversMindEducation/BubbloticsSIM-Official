@@ -151,3 +151,41 @@ body.rec-nohud #sb2{display:none!important}body.bb-shade #simstage2 canvas{filte
 .kbnote{margin:10px 0 0;min-height:1.2em;font-size:14px;color:#ffd27a}
 /* play counter on the main menu */
 .bbstats{display:flex;flex-wrap:wrap;gap:8px 22px;margin:22px 0 0;font-size:15px;color:var(--fg);opacity:.85}.bbstats b{color:var(--aqua);font-weight:800;margin-right:5px;font-variant-numeric:tabular-nums}
+/* LEADERBOARD screen */
+.lbtabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);margin:4px 0 12px}
+.lbtabs button{font:700 15px Fredoka,"Trebuchet MS",system-ui,sans-serif;color:var(--mut);background:none;border:0;border-radius:9px;padding:8px 16px;cursor:pointer}
+.lbtabs button[aria-pressed="true"]{background:var(--fg);color:#06203d}
+.lbbots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 20px}
+.lbbots button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);color:var(--fg);cursor:pointer}
+.lbbots button b{font:700 20px Fredoka,"Trebuchet MS",system-ui,sans-serif}.lbbots button span{font-size:12px;color:var(--dim)}
+.lbbots button[aria-pressed="true"]{background:var(--fg);border-color:var(--fg)}.lbbots button[aria-pressed="true"] b,.lbbots button[aria-pressed="true"] span{color:#06203d}
+.lbtabs button:focus-visible,.lbbots button:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+.lbhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 12px;font-size:14px;color:var(--dim)}.lbhead #lbTitle{font:700 16px Fredoka,"Trebuchet MS",system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--aqua)}
+.lbpod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end;margin-bottom:18px}
+.lbcard{position:relative;display:flex;flex-direction:column;gap:6px;min-height:150px;padding:18px 18px 16px;border:1px solid var(--line);border-top:4px solid #c9d1db;border-radius:14px;background:rgba(255,255,255,.04)}
+.lbcard.p1{min-height:180px;border-top-color:#f2c94c}.lbcard.p3{border-top-color:#d08a50}
+.lbplace{font:700 44px/1 Fredoka,"Trebuchet MS",system-ui,sans-serif;color:#c9d1db}.lbplace sup{font-size:14px;margin-left:2px}.p1 .lbplace{color:#f2c94c}.p3 .lbplace{color:#d08a50}
+.lbname{margin-top:auto;font-size:17px;font-weight:700;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbscore{font:700 30px/1 Fredoka,"Trebuchet MS",system-ui,sans-serif;color:var(--fg)}
+.lbcard.me,.lbrows li.me{box-shadow:0 0 0 2px var(--aqua) inset}
+.lbcols,.lbrows li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center}
+.lbcols{padding:0 18px 6px;font-size:13px;color:var(--mut)}.lbcols span:last-child{text-align:right}.lbcols[hidden]{display:none}
+.lbrows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lbrows li{padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
+.lbrows .n{font:700 17px Fredoka,"Trebuchet MS",system-ui,sans-serif;color:var(--mut)}.lbrows .d{font-weight:700;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbrows .s{font:700 20px Fredoka,"Trebuchet MS",system-ui,sans-serif;color:var(--fg);text-align:right}
+.lbnote{margin:14px 0 0;min-height:1.2em;color:var(--dim);font-size:15px}
+@media (max-width:640px){.lbbots{grid-template-columns:repeat(2,minmax(0,1fr))}.lbpod{gap:8px}.lbcard{padding:12px;min-height:120px}.lbcard.p1{min-height:140px}.lbplace{font-size:32px}.lbscore{font-size:22px}.lbtabs{flex-wrap:wrap}}
+/* the name box after a high score (shown over the results) */
+.lbask{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:16px;background:rgba(3,8,20,.62)}.lbask[hidden]{display:none}
+.lbaskbox{width:min(420px,100%);padding:24px;border:1px solid rgba(120,180,240,.3);border-radius:18px;background:#0b1a33;color:#eaf6ff;font-family:Nunito,system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.lbaskk{margin:0;font:700 13px Fredoka,"Trebuchet MS",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#f2c94c}
+.lbaskbox h3{margin:4px 0 2px;font:600 22px Fredoka,"Trebuchet MS",system-ui,sans-serif}.lbaskbox h3 b{font-size:40px;font-weight:700}
+.lbasksub{margin:0 0 16px;color:#9bb6da}
+.lbaskbox label{display:block;margin-bottom:6px;font-size:14px;color:#9bb6da}
+.lbaskbox input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid rgba(120,180,240,.35);border-radius:10px;background:#06101f;color:#eaf6ff;font:600 18px Nunito,system-ui,sans-serif}
+.lbaskbox input:focus{outline:2px solid #6fd3ff;outline-offset:1px}
+.lbaskerr{min-height:1.3em;margin:8px 0 0;font-size:14px;color:#ffd27a}
+.lbaskbtns{display:flex;justify-content:flex-end;gap:10px;margin-top:10px}
+.lbaskbtns button{padding:10px 18px;border-radius:10px;border:1px solid rgba(120,180,240,.35);background:none;color:#eaf6ff;font:700 16px Fredoka,"Trebuchet MS",system-ui,sans-serif;cursor:pointer}
+.lbaskbtns button[type=submit]{background:#1d5fd8;border-color:#1d5fd8}.lbaskbtns button:disabled{opacity:.6;cursor:default}
+.lbaskbtns button:focus-visible{outline:2px solid #6fd3ff;outline-offset:2px}
