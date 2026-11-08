@@ -5,4 +5,6 @@ html,body{overflow:hidden!important}
 .simgame-wrap{max-width:none!important}
 /* a compact scoreboard floating at the top centre, like a broadcast overlay */
 #sb2{left:50%!important;right:auto!important;top:8px!important;width:min(900px,58vw)!important;transform:translateX(-50%);border-radius:8px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.35)}
-#simstage2 canvas{top:0!important}
+/* the game picture always fills the whole window; the scoreboard floats over it */
+#simstage2 canvas{top:0!important;height:100%!important}
+#simstage2::after{inset:0!important}
