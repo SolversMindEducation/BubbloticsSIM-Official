@@ -1,2 +1,3 @@
 # The lobby server runs on Render (see server/README.md), not on Vercel.
 server/
+tools/
