@@ -209,3 +209,13 @@ body.rec-nohud #sb2{display:none!important}body.bb-shade #simstage2 canvas{filte
 .mddef{position:absolute;top:3px;bottom:3px;width:3px;margin-left:-1px;background:#fff;border-radius:2px;opacity:.85}
 .mdtrack:focus-visible,.mda:focus-visible,.mdrev:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
 @media (max-width:640px){.mdrow,.mdhead{flex-direction:column;align-items:flex-start}}
+/* GAMES screen: a wide picture banner for each game, darkened, with its name in the middle */
+.gmlist{display:grid;gap:16px}
+#bbmenu .bbitem.gmcard{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;aspect-ratio:16/3.6;min-height:120px;padding:0;border-radius:16px;overflow:hidden;background-size:cover;background-position:center;border:1px solid var(--line);text-align:center;isolation:isolate}
+#bbmenu .bbitem.gmcard::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,16,31,.55),rgba(10,26,53,.25),rgba(6,16,31,.55));transition:background .2s}
+#bbmenu .bbitem.gmcard::before{display:none}
+#bbmenu .bbitem.gmcard:hover::after,#bbmenu .bbitem.gmcard.sel::after{background:linear-gradient(90deg,rgba(6,16,31,.25),rgba(10,26,53,.05),rgba(6,16,31,.25))}
+#bbmenu .bbitem.gmcard.sel{padding-left:0;box-shadow:0 0 0 3px var(--aqua)}
+.gmname{font:700 clamp(30px,4.4vw,58px)/1 Fredoka,"Trebuchet MS",system-ui,sans-serif;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+.gmsub{font:700 14px Nunito,system-ui,sans-serif;letter-spacing:.06em;color:#dbe8ff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+

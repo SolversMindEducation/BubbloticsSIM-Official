@@ -181,7 +181,8 @@ function step(dt){
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
 }
 
-function hud(){const P=points(),left=Math.max(0,150-T);$('score').textContent=P.tot;
+function hud(){const P=points(),left=Math.max(0,150-T);$('score').textContent=P.tot;$('rBk').textContent=P.b.bLow+P.b.bHigh;$('rCh').textContent=P.b.cLow+P.b.cHigh;$('rAs').textContent=R.asc?'L'+R.asc:'0';
+  $('per').setAttribute('fill',T>=120?'#c4141c':'#1f6fd6');
   $('clock').textContent=Math.floor(Math.ceil(left)/60)+':'+String(Math.ceil(left)%60).padStart(2,'0');
   $('per').textContent=over?'FINAL':!running?'READY':T<30?'AUTO':T<120?'TELEOP':'END GAME';
   const h=R.held?(R.held.spec?'Red specimen':R.held.color==='y'?'Yellow sample':'Red sample'):'nothing';
