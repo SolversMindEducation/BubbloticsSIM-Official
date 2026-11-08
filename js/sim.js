@@ -1084,27 +1084,35 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
  var ARN=null;
  /* a point on one side of the hall: x along that side, y up, d out from the middle (side 0 = far end, 1 = right, 2 = near end, 3 = left) */
  function SP(side,x,y,d){return side===0?[x,y,d]:side===2?[-x,y,-d]:side===1?[d,y,-x]:[-d,y,x]}
+ /* THE HALL, after the FTC World Championship: a long stage (STG half-sizes) with the field in the middle, one tiered grandstand behind it (GS),
+    the floor in front for standing fans, black curtains and the hall walls at the sides */
+ var STG={x:4.4,z:3.0,y0:-.75},GS={w:11.5,z0:5.0,z1:11.5,y0:-.75,h:5.2,aisles:[-6,0,6]},HALL={x:15,z0:-12,z1:12.5};
  function arenaInit(){if(ARN)return;var crowd=[],shirts=['#7a2a2e','#2c4a86','#8a7a3a','#2f6a3a','#5a3a7a','#8a8a92','#7a5030','#2f6f70','#9a3a3a','#3a5a9a','#c8c8cc','#1e1e26'],skins=['#c99a7a','#a8765a','#7a5038','#e0b898'];
-  /* the crowd sits in rows on the tiered stands: shirt colour and skin tone for each person, grouped by colour so a whole group is one fill */
-  for(var sd=0;sd<4;sd++)for(var row=0;row<15;row++){var u=row/14,y=.42+u*3.5,d=9.75+u*1.85;for(var x=-9.3;x<9.3;x+=.34+Math.random()*.2){if(Math.random()<.08)continue;var p=SP(sd,x+Math.random()*.15,y,d);crowd.push({x:p[0],y:p[1],z:p[2],c:Math.floor(Math.random()*shirts.length),s:Math.floor(Math.random()*skins.length)})}}
-  var off=document.createElement('canvas');off.width=480;off.height=270;var sco=document.createElement('canvas');sco.width=1000;sco.height=200;var rib=document.createElement('canvas');rib.width=1024;rib.height=48;
+  /* THE CROWD, like the championship: a big tiered grandstand behind the field (far side, +z) and people on the hall floor in front of the stage (-z).
+     Shirt colour and skin tone for each person, grouped by colour so a whole group is one fill */
+  for(var row=0;row<16;row++){var u=row/15,y=GS.y0+.42+u*GS.h,z=GS.z0+.25+u*(GS.z1-GS.z0-.5);for(var x=-GS.w+.3;x<GS.w-.3;x+=.36+Math.random()*.18){if(Math.random()<.07)continue;if(GS.aisles.some(function(a){return Math.abs(x-a)<.55}))continue;crowd.push({x:x+Math.random()*.12,y:y,z:z,c:Math.floor(Math.random()*shirts.length),s:Math.floor(Math.random()*skins.length)})}}
+  for(var fz=-STG.z-1.4;fz>-11;fz-=.55)for(var fx=-9.5;fx<9.5;fx+=.42+Math.random()*.2){if(Math.random()<.12)continue;crowd.push({x:fx+Math.random()*.15,y:-.75+1.05+Math.random()*.15,z:fz+Math.random()*.2,c:Math.floor(Math.random()*shirts.length),s:Math.floor(Math.random()*skins.length)})}
+  var off=document.createElement('canvas');off.width=480;off.height=270;var sco=document.createElement('canvas');sco.width=1000;sco.height=200;var brk=document.createElement('canvas');brk.width=480;brk.height=270;var rib=document.createElement('canvas');rib.width=1024;rib.height=48;
   /* the glowing name on the front of the stage */
   var nm=document.createElement('canvas');nm.width=512;nm.height=96;var nx=nm.getContext('2d');nx.font='800 58px "Barlow Condensed","Arial Narrow",Arial,sans-serif';nx.textAlign='center';nx.textBaseline='middle';nx.shadowColor='rgba(255,215,160,1)';nx.shadowBlur=22;nx.fillStyle='#fff6e8';nx.fillText('BUBBLOTICS',256,50);nx.shadowBlur=8;nx.fillText('BUBBLOTICS',256,50);
   /* the roof: steel trusses (lit blue from below) running both ways across the hall, with a downlight under every other joint */
   var CH0=[],WEB=[],DL=[],RT=7.9,RB=7.2;
-  for(var tz=-10.5;tz<=10.6;tz+=3.5){CH0.push([[-13,RT,tz],[13,RT,tz]],[[-13,RB,tz],[13,RB,tz]]);for(var tx=-13;tx<13;tx+=1){WEB.push([[tx,RB,tz],[tx+.5,RT,tz]],[[tx+.5,RT,tz],[tx+1,RB,tz]])}}
-  for(var cx=-12;cx<=12.1;cx+=4){CH0.push([[cx,RT+.1,-13],[cx,RT+.1,13]]);for(var cz=-13;cz<13;cz+=1)WEB.push([[cx,RT+.1,cz],[cx,RT-.4,cz+.5]],[[cx,RT-.4,cz+.5],[cx,RT+.1,cz+1]]);for(var dz=-10.5;dz<=10.6;dz+=3.5)if(((cx+dz*2)&3)===0||Math.abs(cx)<5)DL.push([cx,RB-.15,dz])}
+  for(var tz=-10.5;tz<=10.6;tz+=3.5){CH0.push([[-14,RT,tz],[14,RT,tz]],[[-14,RB,tz],[14,RB,tz]]);for(var tx=-14;tx<14;tx+=1){WEB.push([[tx,RB,tz],[tx+.5,RT,tz]],[[tx+.5,RT,tz],[tx+1,RB,tz]])}}
+  for(var cx=-14;cx<=14.1;cx+=4){CH0.push([[cx,RT+.1,-13],[cx,RT+.1,13]]);for(var cz=-13;cz<13;cz+=1)WEB.push([[cx,RT+.1,cz],[cx,RT-.4,cz+.5]],[[cx,RT-.4,cz+.5],[cx,RT+.1,cz+1]]);for(var dz=-10.5;dz<=10.6;dz+=3.5)if(((cx+dz*2)&3)===0||Math.abs(cx)<5)DL.push([cx,RB-.15,dz])}
   /* the lighting rig hanging over the stage: a square box truss with spotlights aimed at the field */
   var RG=[],SPOT=[],RY=5.3,RA=3.7,RW=.18;[[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]].forEach(function(e){for(var a=-1;a<=1;a+=2)for(var b=-1;b<=1;b+=2){var o=RA+a*RW;RG.push([[e[0]*o,RY+b*RW,e[1]*o],[e[2]*o,RY+b*RW,e[3]*o]])}
    for(var k=0;k<5;k++){var t=(k+.5)/5,px=(e[0]+(e[2]-e[0])*t)*RA,pz=(e[1]+(e[3]-e[1])*t)*RA;SPOT.push({p:[px,RY-RW-.18,pz],t:[px*.28,0,pz*.28]})}});
   [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(c){RG.push([[c[0]*RA,RY+RW,c[1]*RA],[c[0]*RA*1.1,RB,c[1]*RA*1.1]])});/* the chain hoists up to the roof */
-  ARN={crowd:crowd,shirts:shirts,skins:skins,off:off,ox:off.getContext('2d'),sco:sco,sx:sco.getContext('2d'),rib:rib,rx:rib.getContext('2d'),nm:nm,CH0:CH0,WEB:WEB,DL:DL,RG:RG,SPOT:SPOT,
+  ARN={crowd:crowd,shirts:shirts,skins:skins,off:off,ox:off.getContext('2d'),sco:sco,sx:sco.getContext('2d'),brk:brk,bx:brk.getContext('2d'),capN:0,scoKey:'',brkKey:'',rib:rib,rx:rib.getContext('2d'),nm:nm,CH0:CH0,WEB:WEB,DL:DL,RG:RG,SPOT:SPOT,
    lights:[[-6,7.6,6,'rgba(40,90,255,'],[6,7.6,6,'rgba(50,110,255,'],[0,7.6,10,'rgba(70,90,255,'],[0,7.6,-10,'rgba(60,100,255,'],[-10,7.6,-3,'rgba(40,80,230,'],[10,7.6,-3,'rgba(60,110,255,']]}}
  function aq(pts){var o=[],t=[0,0,0];for(var i=0;i<pts.length;i++){pj(pts[i][0],pts[i][1],pts[i][2],t);if(t[0]<NEAR)return null;o.push([t[1],t[2]])}return o}
  function fillQ(o,fs){tc.beginPath();tc.moveTo(o[0][0],o[0][1]);for(var i=1;i<o.length;i++)tc.lineTo(o[i][0],o[i][1]);tc.closePath();tc.fillStyle=fs;tc.fill()}
  function quadStrips(a,b,c,d,n,fs){for(var i=0;i<n;i++){var t0=i/n,t1=(i+1)/n;function L(p,q,t){return[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t]}var o=aq([L(a,b,t0),L(a,b,t1),L(d,c,t1),L(d,c,t0)]);if(o)fillQ(o,fs)}}
  /* a picture mapped onto a 3D rectangle with real perspective: the rectangle is cut into small cells and each cell is drawn on its own, so nothing gets stretched or skewed */
  function texQuad(img,TL,TR,BL,BR,nx,ny){var a=aq([TL,TR]);if(!a)return;if(a[1][0]<a[0][0]){var t=TL;TL=TR;TR=t;t=BL;BL=BR;BR=t}var W=img.width,H=img.height,G=[],q=[0,0,0];
+  /* speed: cut the picture into only as many pieces as its size on screen and its perspective need (each piece is a clipped draw), and skip it when it is off screen */
+  var c4=aq([TL,TR,BL,BR]);if(c4){var mnx=Math.min(c4[0][0],c4[1][0],c4[2][0],c4[3][0]),mxx=Math.max(c4[0][0],c4[1][0],c4[2][0],c4[3][0]),mny=Math.min(c4[0][1],c4[1][1],c4[2][1],c4[3][1]),mxy=Math.max(c4[0][1],c4[1][1],c4[2][1],c4[3][1]);if(mxx<0||mnx>w||mxy<0||mny>h)return;
+   var dl=adep(TL),dr=adep(TR),pr=Math.max(dl,dr)/Math.max(.2,Math.min(dl,dr)),db=adep(BL),pv=Math.max(dl,db)/Math.max(.2,Math.min(dl,db));nx=Math.max(1,Math.min(nx,Math.ceil((mxx-mnx)/200*pr)));ny=Math.max(1,Math.min(ny,Math.ceil((mxy-mny)/200*pv)))}
   for(var j=0;j<=ny;j++){G.push([]);for(var i=0;i<=nx;i++){var u=i/nx,v=j/ny,x=(TL[0]*(1-u)+TR[0]*u)*(1-v)+(BL[0]*(1-u)+BR[0]*u)*v,y=(TL[1]*(1-u)+TR[1]*u)*(1-v)+(BL[1]*(1-u)+BR[1]*u)*v,z=(TL[2]*(1-u)+TR[2]*u)*(1-v)+(BL[2]*(1-u)+BR[2]*u)*v;pj(x,y,z,q);G[j].push(q[0]<NEAR?null:[q[1],q[2]])}}
   function tri(p0,p1,p2,s0,s1,s2){if(!p0||!p1||!p2)return;var den=s0[0]*(s1[1]-s2[1])+s1[0]*(s2[1]-s0[1])+s2[0]*(s0[1]-s1[1]);if(!den)return;
    var a=(p0[0]*(s1[1]-s2[1])+p1[0]*(s2[1]-s0[1])+p2[0]*(s0[1]-s1[1]))/den,b=(p0[1]*(s1[1]-s2[1])+p1[1]*(s2[1]-s0[1])+p2[1]*(s0[1]-s1[1]))/den,c=(p0[0]*(s2[0]-s1[0])+p1[0]*(s0[0]-s2[0])+p2[0]*(s1[0]-s0[0]))/den,d=(p0[1]*(s2[0]-s1[0])+p1[1]*(s0[0]-s2[0])+p2[1]*(s1[0]-s0[0]))/den,
@@ -1112,7 +1120,17 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
    var cx=(p0[0]+p1[0]+p2[0])/3,cy=(p0[1]+p1[1]+p2[1])/3;function gx(p){var dx=p[0]-cx,dy=p[1]-cy,l=Math.hypot(dx,dy)||1;return[p[0]+dx/l*1.4,p[1]+dy/l*1.4]}var e0=gx(p0),e1=gx(p1),e2=gx(p2);tc.save();tc.beginPath();tc.moveTo(e0[0],e0[1]);tc.lineTo(e1[0],e1[1]);tc.lineTo(e2[0],e2[1]);tc.closePath();tc.clip();tc.setTransform(a*dpr,b*dpr,c*dpr,d*dpr,e*dpr,f*dpr);tc.drawImage(img,0,0);tc.restore()}
   for(var j2=0;j2<ny;j2++)for(var i2=0;i2<nx;i2++){var s00=[i2*W/nx,j2*H/ny],s10=[(i2+1)*W/nx,j2*H/ny],s01=[i2*W/nx,(j2+1)*H/ny],s11=[(i2+1)*W/nx,(j2+1)*H/ny];tri(G[j2][i2],G[j2][i2+1],G[j2+1][i2],s00,s10,s01);tri(G[j2][i2+1],G[j2+1][i2+1],G[j2+1][i2],s10,s11,s01)}}
  /* the broadcast picture: a close-up of the middle of the finished frame, grabbed at the end of each frame (the canvas is cleared before the next one starts) */
- function arenaCapture(){if(!ARN)return;var ox=ARN.ox;try{var CW=tc.canvas.width,CHh=tc.canvas.height;ox.fillStyle='#1a2040';ox.fillRect(0,0,480,270);ox.drawImage(tc.canvas,CW*.18,CHh*.3,CW*.64,CHh*.62,0,0,480,270);ox.fillStyle='rgba(255,255,255,.08)';ox.fillRect(0,0,480,270)}catch(x){}}
+ function arenaCapture(){if(!ARN)return;if((ARN.capN++)%3)return;/* speed: the live screens update about 20 times a second, not every frame */var ox=ARN.ox;try{var CW=tc.canvas.width,CHh=tc.canvas.height;ox.fillStyle='#1a2040';ox.fillRect(0,0,480,270);ox.drawImage(tc.canvas,CW*.18,CHh*.3,CW*.64,CHh*.62,0,0,480,270);ox.fillStyle='rgba(255,255,255,.08)';ox.fillRect(0,0,480,270)}catch(x){}}
+ /* the middle screen over the grandstand: the playoff bracket, like the championship's (drawn again only when the teams change) */
+ function arenaBracket(bl,rd,qt){var A=ARN,k=bl.join(',')+'|'+rd.join(',')+'|'+qt;if(k===A.brkKey)return;A.brkKey=k;var x=A.bx;
+  x.fillStyle='#14204a';x.fillRect(0,0,480,270);var g=x.createLinearGradient(0,0,480,270);g.addColorStop(0,'rgba(60,120,255,.35)');g.addColorStop(1,'rgba(20,30,80,0)');x.fillStyle=g;x.fillRect(0,0,480,270);
+  x.fillStyle='#fff';x.font='900 20px Arial,sans-serif';x.textAlign='center';x.fillText('PLAYOFF BRACKET',240,28);x.font='700 12px Arial,sans-serif';x.fillStyle='#9fb2ff';x.fillText((qt||'').toUpperCase(),240,46);
+  function box(cx,cy,a,b){x.fillStyle='#e3262d';x.fillRect(cx,cy,92,18);x.fillStyle='#1f6fd6';x.fillRect(cx,cy+20,92,18);x.fillStyle='#fff';x.font='700 12px Arial,sans-serif';x.textAlign='left';x.fillText(a,cx+6,cy+13);x.fillText(b,cx+6,cy+33)}
+  function ln(x0,y0,x1,y1){x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=2;x.beginPath();x.moveTo(x0,y0);x.lineTo((x0+x1)/2,y0);x.lineTo((x0+x1)/2,y1);x.lineTo(x1,y1);x.stroke()}
+  var R=(rd.filter(Boolean).join(' ')||'RED'),Bl=(bl.filter(Boolean).join(' ')||'BLUE');
+  [[18,64,R,Bl],[18,112,'ALLIANCE 3','ALLIANCE 6'],[18,160,'ALLIANCE 2','ALLIANCE 7'],[18,208,'ALLIANCE 4','ALLIANCE 5']].forEach(function(m){box(m[0],m[1],m[2],m[3])});
+  [[194,88,'W M1','W M2'],[194,184,'W M3','W M4']].forEach(function(m){box(m[0],m[1],m[2],m[3])});box(370,136,'FINALS','');
+  ln(110,83,194,107);ln(110,131,194,107);ln(110,179,194,203);ln(110,227,194,203);ln(286,107,370,155);ln(286,203,370,155)}
  function arenaScore(){var r=0,b=0;try{var B=SB.br;['leave','park','hive','cell','flower','garden','foul'].forEach(function(k){r+=B.r[k]||0;b+=B.b[k]||0})}catch(x){}return[r,b]}
  function clockTxt(){var t=SB&&SB.t!=null?SB.t:0,left=t<30?30-t:t<33?0:153-t;left=Math.max(0,Math.ceil(left));return Math.floor(left/60)+':'+('0'+left%60).slice(-2)}
  function arenaScreens(){var A=ARN,ox=A.ox;/* left screen: the broadcast picture (the last frame of the game itself) */ox.fillStyle='rgba(0,0,0,.55)';ox.fillRect(0,236,480,34);ox.fillStyle='#fff';ox.font='700 18px Arial,sans-serif';ox.textAlign='left';ox.fillText('LIVE \u00b7 Bubblotics Field',12,259);ox.fillStyle='#e0242a';ox.beginPath();ox.arc(470,253,6,0,6.2832);ox.fill();
@@ -1124,10 +1142,13 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
    sx.fillStyle='#fff';sx.font='900 76px "Barlow Condensed","Arial Narrow",Arial,sans-serif';sx.textAlign='center';sx.fillText(String(score),dir>0?x0+345:x0+55,148);
    var tx0=dir>0?x0+12:x0+122;sx.textAlign='left';teams.forEach(function(tm,k){sx.fillStyle='rgba(255,255,255,.92)';sx.fillRect(tx0,54+k*50,104,40);sx.fillStyle=dark;sx.font='800 30px "Barlow Condensed","Arial Narrow",Arial,sans-serif';sx.textAlign='center';sx.fillText(tm||'----',tx0+52,85+k*50)});
    [['HIVE',br.hive],['FLWR',br.flower],['GRDN',br.garden],['PARK',br.park]].forEach(function(it,k){var cx=(dir>0?x0+126:x0+236)+(k%2)*80,cy=54+(k>>1)*50;sx.fillStyle='rgba(0,0,0,.28)';sx.fillRect(cx,cy,74,40);sx.fillStyle='rgba(255,255,255,.75)';sx.font='700 13px Arial,sans-serif';sx.textAlign='left';sx.fillText(it[0],cx+5,cy+15);sx.fillStyle='#fff';sx.font='800 22px Arial,sans-serif';sx.textAlign='right';sx.fillText(String(it[1]||0),cx+69,cy+35)})}
+  var key=[s[0],s[1],clockTxt(),per,Math.floor(t0/2),tx('sbteam'),tx('sbteam2'),tx('sbteamR1'),tx('sbteamR2'),tx('sbQT'),JSON.stringify(B)].join('|');
+  if(key!==A.scoKey){A.scoKey=key;/* speed: the score bar is only redrawn when something on it changes */
   sx.fillStyle='#0a0c14';sx.fillRect(0,0,1000,200);sx.fillStyle='#e9edf5';sx.fillRect(0,0,1000,40);
   sx.fillStyle='#111';sx.font='italic 900 20px Arial,sans-serif';sx.textAlign='left';sx.fillText('FIRST TECH CHALLENGE',14,28);sx.textAlign='right';sx.font='800 20px Arial,sans-serif';sx.fillText((tx('sbQT')||'Qualification').toUpperCase(),986,28);sx.textAlign='center';sx.font='900 24px Arial,sans-serif';sx.fillText('BIOBUZZ',500,29);
   side(0,1,'#1f6fd6','#0b3f8f',[tx('sbteam'),tx('sbteam2')],s[1],B.b||{});side(600,-1,'#e3262d','#8e1015',[tx('sbteamR1'),tx('sbteamR2')],s[0],B.r||{});
-  sx.fillStyle='#fff';sx.fillRect(404,44,192,152);sx.fillStyle='#111';sx.font='900 72px "Barlow Condensed","Arial Narrow",Arial,sans-serif';sx.textAlign='center';sx.fillText(clockTxt(),500,150);sx.fillStyle=per==='AUTO'?'#1f6fd6':per==='END GAME'?'#c4141c':'#333';sx.font='800 18px Arial,sans-serif';sx.fillText(per,500,74);sx.fillStyle='#ddd';sx.fillRect(404,176,192,20);sx.fillStyle='#e8b81a';sx.fillRect(404,176,192*Math.max(0,Math.min(1,t0/153)),20);
+  sx.fillStyle='#fff';sx.fillRect(404,44,192,152);sx.fillStyle='#111';sx.font='900 72px "Barlow Condensed","Arial Narrow",Arial,sans-serif';sx.textAlign='center';sx.fillText(clockTxt(),500,150);sx.fillStyle=per==='AUTO'?'#1f6fd6':per==='END GAME'?'#c4141c':'#333';sx.font='800 18px Arial,sans-serif';sx.fillText(per,500,74);sx.fillStyle='#ddd';sx.fillRect(404,176,192,20);sx.fillStyle='#e8b81a';sx.fillRect(404,176,192*Math.max(0,Math.min(1,t0/153)),20)}
+  arenaBracket([tx('sbteam'),tx('sbteam2')],[tx('sbteamR1'),tx('sbteamR2')],tx('sbQT'));
   var rx=A.rx,t=(performance.now()/40)%256;rx.fillStyle='#b8141c';rx.fillRect(0,0,1024,48);for(var k=-1;k<5;k++){var x0=k*256-t;rx.fillStyle='#fff';rx.font='900 30px Arial,sans-serif';rx.textAlign='left';rx.fillText('BIOBUZZ',x0+14,35);rx.fillStyle='#ffd84a';rx.fillRect(x0+180,10,56,28)}}
  /* SHADOW of a robot drawn from pictures: its chassis and its tower as two boxes, slid down along the light onto the floor, filled as one soft blurred shape */
  function hull2(P){P.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});function cr(o,a,b){return(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])}var L=[],U=[],i;for(i=0;i<P.length;i++){while(L.length>=2&&cr(L[L.length-2],L[L.length-1],P[i])<=0)L.pop();L.push(P[i])}for(i=P.length-1;i>=0;i--){while(U.length>=2&&cr(U[U.length-2],U[U.length-1],P[i])<=0)U.pop();U.push(P[i])}U.pop();L.pop();return L.concat(U)}
@@ -1160,41 +1181,53 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
  /* a bright light seen straight on: a soft halo and a four-point star, like a camera sees a stage light */
  function aglare(q,r,col,star){var g=tc.createRadialGradient(q[1],q[2],0,q[1],q[2],r);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.12,col+'.6)');g.addColorStop(.4,col+'.14)');g.addColorStop(1,col+'0)');tc.fillStyle=g;tc.fillRect(q[1]-r,q[2]-r,r*2,r*2);
   if(star){tc.strokeStyle=col+'.35)';tc.lineWidth=1;tc.beginPath();tc.moveTo(q[1]-r*2.2,q[2]);tc.lineTo(q[1]+r*2.2,q[2]);tc.moveTo(q[1],q[2]-r*2.2);tc.lineTo(q[1],q[2]+r*2.2);tc.moveTo(q[1]-r,q[2]-r);tc.lineTo(q[1]+r,q[2]+r);tc.moveTo(q[1]-r,q[2]+r);tc.lineTo(q[1]+r,q[2]-r);tc.stroke()}}
- /* ARENA, after the FTC World Championship: a dark hall under blue-lit steel roof trusses with rows of downlights, a lighting rig over the stage throwing beams onto the field,
-    jumbotrons hung from the roof over tiered stands full of people, and the field on a raised black stage with a yellow and black edge and amber LED lines that reflect in the shiny hall floor */
- function drawArena(sc){if(window.BB_NOBG)return;/* Settings: hide the arena background */arenaInit();var S=2.75,Y0=-.75,A=ARN,lo=QL>=2,q=[0,0,0],PXM=CH.fp*sc*KZ,cam=[CAMW.x,CAMW.y,CAMW.z];
+ /* ARENA, after the FTC World Championship: a dark hall under blue-lit steel roof trusses with rows of downlights; one tiered grandstand behind the field
+    with white aisle stairs and an LED rail, and three big screens hung above it (live picture, playoff bracket, live picture); fans standing on the floor
+    in front of the stage; black curtains and the hall walls (red panels on one side) at the sides; a lighting rig over the stage throwing beams;
+    and the field in the middle of a long black stage with a yellow and black edge, LED score screens along its front and back and amber LED lines
+    that reflect in the shiny hall floor */
+ function drawArena(sc){if(window.BB_NOBG)return;/* Settings: hide the arena background */arenaInit();var Y0=STG.y0,SX=STG.x,SZ=STG.z,A=ARN,lo=QL>=2,q=[0,0,0],PXM=CH.fp*sc*KZ,cam=[CAMW.x,CAMW.y,CAMW.z],HX=HALL.x,HZ0=HALL.z0,HZ1=HALL.z1;
   var g=tc.createLinearGradient(0,0,0,h);g.addColorStop(0,'#050a1e');g.addColorStop(.45,'#070a18');g.addColorStop(1,'#040406');arenaScreens();tc.fillStyle=g;tc.fillRect(0,0,w,h);
-  /* the roof deck, washed with blue from the lights under it */
-  quadStrips([-14,8.3,-14],[14,8.3,-14],[14,8.3,14],[-14,8.3,14],10,'#060b22');
+  /* the roof deck, washed with blue from the lights under it, and the trusses */
+  quadStrips([-HX,8.3,HZ0],[HX,8.3,HZ0],[HX,8.3,HZ1],[-HX,8.3,HZ1],10,'#060b22');
   tc.globalCompositeOperation='lighter';A.lights.forEach(function(L){pj(L[0],L[1],L[2],q);if(q[0]<NEAR)return;var rr=Math.min(w*.7,9*PXM/q[0]),gg=tc.createRadialGradient(q[1],q[2],0,q[1],q[2],rr);gg.addColorStop(0,L[3]+'.30)');gg.addColorStop(.35,L[3]+'.10)');gg.addColorStop(1,L[3]+'0)');tc.fillStyle=gg;tc.fillRect(q[1]-rr,q[2]-rr,rr*2,rr*2)});tc.globalCompositeOperation='source-over';
-  /* roof trusses */
   if(!lo)strokeSegs(A.WEB,'rgba(60,100,235,.42)',1);strokeSegs(A.CH0,'rgba(85,130,255,.75)',2);
+  /* the hall's walls: dark, with red panels low on the right-hand wall; the back wall behind the grandstand */
+  quadStrips([-HX,8.3,HZ1],[HX,8.3,HZ1],[HX,Y0,HZ1],[-HX,Y0,HZ1],6,'#0a0c16');quadStrips([-HX,8.3,HZ0],[HX,8.3,HZ0],[HX,Y0,HZ0],[-HX,Y0,HZ0],6,'#0a0c16');
+  [-1,1].forEach(function(sd){var x=sd*HX;quadStrips([x,8.3,HZ0],[x,8.3,HZ1],[x,Y0,HZ1],[x,Y0,HZ0],8,'#0c0e18');if(sd>0)quadStrips([x-.02,Y0+3.6,HZ0+1],[x-.02,Y0+3.6,GS.z0-.5],[x-.02,Y0+.2,GS.z0-.5],[x-.02,Y0+.2,HZ0+1],6,'#5a1216')});
   /* the hall floor: dark and a little shiny */
-  quadStrips([-14,Y0,-14],[14,Y0,-14],[14,Y0,14],[-14,Y0,14],12,'#0b0b10');
-  var JY=4.25,JH=2.3,JW=4.1,JZ=9.1,GAP=.3;
-  for(var sd=0;sd<4;sd++){/* stands rising up and away from the hall floor, with a line along every row */quadStrips(SP(sd,-9.6,.2,9.6),SP(sd,9.6,.2,9.6),SP(sd,9.6,4.1,11.7),SP(sd,-9.6,4.1,11.7),8,'#0d0c15');
-   if(!lo){tc.beginPath();for(var rw=0;rw<15;rw++){var u=rw/14;aseg(SP(sd,-9.6,.32+u*3.5,9.66+u*1.85),SP(sd,9.6,.32+u*3.5,9.66+u*1.85))}tc.strokeStyle='rgba(60,60,85,.5)';tc.lineWidth=1;tc.stroke()}}
+  quadStrips([-HX,Y0,HZ0],[HX,Y0,HZ0],[HX,Y0,HZ1],[-HX,Y0,HZ1],12,'#0b0b10');
+  /* black pipe-and-drape curtains along both sides of the floor */
+  [-1,1].forEach(function(sd){var x=sd*(HX-2.5);quadStrips([x,Y0+2.6,HZ0+1],[x,Y0+2.6,GS.z0-.4],[x,Y0,GS.z0-.4],[x,Y0,HZ0+1],8,'#07070a');if(!lo){tc.beginPath();for(var zz=HZ0+1.5;zz<GS.z0-.4;zz+=.6)aseg([x,Y0+2.6,zz],[x,Y0,zz]);tc.strokeStyle='rgba(30,30,40,.6)';tc.lineWidth=1;tc.stroke()}});
+  /* THE GRANDSTAND: a slope of seat rows, with a line along every row, three white aisle stairs and an LED rail along its front */
+  var gy0=GS.y0+.3,gy1=GS.y0+.3+GS.h;quadStrips([-GS.w,gy0,GS.z0],[GS.w,gy0,GS.z0],[GS.w,gy1,GS.z1],[-GS.w,gy1,GS.z1],8,'#0d0c15');
+  quadStrips([-GS.w,gy0,GS.z0],[GS.w,gy0,GS.z0],[GS.w,Y0,GS.z0],[-GS.w,Y0,GS.z0],4,'#08080c');
+  [-1,1].forEach(function(sd){var x=sd*GS.w;quadStrips([x,gy0,GS.z0],[x,gy1,GS.z1],[x,Y0,GS.z1],[x,Y0,GS.z0],4,'#0a0a12')});
+  if(!lo){tc.beginPath();for(var rw=0;rw<16;rw++){var u=rw/15,yy=gy0+u*GS.h+.12,zz=GS.z0+.1+u*(GS.z1-GS.z0-.2);aseg([-GS.w,yy,zz],[GS.w,yy,zz])}tc.strokeStyle='rgba(60,60,85,.5)';tc.lineWidth=1;tc.stroke()}
+  GS.aisles.forEach(function(ax){quadStrips([ax-.45,gy0+.02,GS.z0],[ax+.45,gy0+.02,GS.z0],[ax+.45,gy1+.02,GS.z1],[ax-.45,gy1+.02,GS.z1],6,'#5d6270')});
+  texQuad(A.rib,[-GS.w,gy0+.45,GS.z0-.02],[GS.w,gy0+.45,GS.z0-.02],[-GS.w,gy0-.05,GS.z0-.02],[GS.w,gy0-.05,GS.z0-.02],12,1);
   /* the crowd: one fill per shirt colour and one per skin tone */
   var G=A.shirts.map(function(){return[]}),Hd=A.skins.map(function(){return[]});A.crowd.forEach(function(p){pj(p.x,p.y,p.z,q);if(q[0]<NEAR||q[1]<-20||q[1]>w+20||q[2]<-20||q[2]>h+20)return;var r=Math.max(.6,.17*PXM/q[0]);G[p.c].push(q[1],q[2],r);Hd[p.s].push(q[1],q[2],r)});
   tc.globalAlpha=.55;G.forEach(function(L,ci){if(!L.length)return;tc.beginPath();for(var i=0;i<L.length;i+=3){var r=L[i+2];if(r<1.6){tc.rect(L[i]-r*.5,L[i+1]-r*.5,r,r)}else tc.rect(L[i]-r*.42,L[i+1]-r*.3,r*.84,r*1.1)}tc.fillStyle=A.shirts[ci];tc.fill()});
   Hd.forEach(function(L,ci){if(!L.length)return;tc.beginPath();for(var i=0;i<L.length;i+=3){var r=L[i+2];if(r<1.6)continue;tc.moveTo(L[i]+r*.24,L[i+1]-r*.55);tc.arc(L[i],L[i+1]-r*.55,r*.24,0,6.2832)}tc.fillStyle=A.skins[ci];tc.fill()});tc.globalAlpha=1;
-  for(var s2=0;s2<4;s2++){/* LED ribbon boards along the front of the stands */texQuad(A.rib,SP(s2,-9.6,.55,9.58),SP(s2,9.6,.55,9.58),SP(s2,-9.6,.2,9.58),SP(s2,9.6,.2,9.58),12,1);
-   /* a live screen over every stand, and the wide score bar hung under it, both on cables from the roof */
-   var LW=2.35,LY=4.65,LH=2.45,BW=3.6,BY=3.05,BH=1.44;
-   tc.beginPath();[-LW+.2,LW-.2].forEach(function(x){aseg(SP(s2,x,LY+LH+.1,JZ),SP(s2,x,7.6,JZ))});[-BW+.3,BW-.3].forEach(function(x){aseg(SP(s2,x,BY+BH+.06,JZ+.02),SP(s2,x,7.6,JZ+.02))});tc.strokeStyle='rgba(120,130,160,.5)';tc.lineWidth=1;tc.stroke();
-   quadStrips(SP(s2,-LW-.12,LY-.12,JZ+.04),SP(s2,LW+.12,LY-.12,JZ+.04),SP(s2,LW+.12,LY+LH+.12,JZ+.04),SP(s2,-LW-.12,LY+LH+.12,JZ+.04),3,'#050507');texQuad(A.off,SP(s2,-LW,LY+LH,JZ),SP(s2,LW,LY+LH,JZ),SP(s2,-LW,LY,JZ),SP(s2,LW,LY,JZ),6,4);
-   quadStrips(SP(s2,-BW-.08,BY-.08,JZ+.04),SP(s2,BW+.08,BY-.08,JZ+.04),SP(s2,BW+.08,BY+BH+.08,JZ+.04),SP(s2,-BW-.08,BY+BH+.08,JZ+.04),4,'#050507');texQuad(A.sco,SP(s2,-BW,BY+BH,JZ),SP(s2,BW,BY+BH,JZ),SP(s2,-BW,BY,JZ),SP(s2,BW,BY,JZ),10,2)}
+  /* THREE SCREENS above the grandstand, hung from the roof: live picture, playoff bracket, live picture */
+  var SY=Y0+4.9,SH=2.7,SZc=GS.z0+1.6;[[-8.6,5.2,'off'],[0,4.6,'brk'],[8.6,5.2,'off']].forEach(function(S){var x0=S[0]-S[1]/2,x1=S[0]+S[1]/2;
+   tc.beginPath();aseg([x0+.4,SY+SH+.1,SZc],[x0+.4,7.6,SZc]);aseg([x1-.4,SY+SH+.1,SZc],[x1-.4,7.6,SZc]);tc.strokeStyle='rgba(120,130,160,.5)';tc.lineWidth=1;tc.stroke();
+   quadStrips([x0-.14,SY-.14,SZc+.04],[x1+.14,SY-.14,SZc+.04],[x1+.14,SY+SH+.14,SZc+.04],[x0-.14,SY+SH+.14,SZc+.04],3,'#050507');
+   texQuad(S[2]==='off'?A.off:A.brk,[x0,SY+SH,SZc],[x1,SY+SH,SZc],[x0,SY,SZc],[x1,SY,SZc],6,4)});
   /* downlights in the roof */
   tc.globalCompositeOperation='lighter';A.DL.forEach(function(p){pj(p[0],p[1],p[2],q);if(q[0]<NEAR)return;aglare(q,Math.min(30,Math.max(2,.55*PXM/q[0])),'rgba(200,215,255,',false)});tc.globalCompositeOperation='source-over';
   /* the lighting rig and its spotlights */
   strokeSegs(A.RG,'rgba(40,44,58,.95)',1.6);
   A.SPOT.forEach(function(s){pj(s.p[0],s.p[1],s.p[2],q);if(q[0]<NEAR)return;var r=Math.max(1.5,.13*PXM/q[0]);tc.fillStyle='#0b0c10';tc.beginPath();tc.arc(q[1],q[2],r,0,6.2832);tc.fill()});
-  /* the stage: four black sides (only the ones facing the camera), each with the amber LED lines and the glowing name, and their reflection in the floor */
-  var faces=[[[-S,0,-S],[S,0,-S],[0,0,-1]],[[S,0,-S],[S,0,S],[1,0,0]],[[S,0,S],[-S,0,S],[0,0,1]],[[-S,0,S],[-S,0,-S],[-1,0,0]]],
-   LN=[[.02,-.70,.36,-.14],[.05,-.70,.37,-.27],[.09,-.70,.37,-.40],[.14,-.70,.37,-.53],[.98,-.70,.64,-.14],[.95,-.70,.63,-.27],[.91,-.70,.63,-.40],[.86,-.70,.63,-.53],[.37,-.58,.63,-.58]];
+  /* THE STAGE: four black sides (only the ones facing the camera). The long front and back sides carry an LED score screen with amber LED lines running into it;
+     the ends have the lines and the glowing name. Everything reflects in the floor */
+  var faces=[[[-SX,0,-SZ],[SX,0,-SZ],[0,0,-1],1],[[SX,0,-SZ],[SX,0,SZ],[1,0,0],0],[[SX,0,SZ],[-SX,0,SZ],[0,0,1],1],[[-SX,0,SZ],[-SX,0,-SZ],[-1,0,0],0]],
+   LN=[[.02,-.70,.36,-.14],[.05,-.70,.37,-.27],[.09,-.70,.37,-.40],[.14,-.70,.37,-.53],[.98,-.70,.64,-.14],[.95,-.70,.63,-.27],[.91,-.70,.63,-.40],[.86,-.70,.63,-.53]];
   function fp(F,u,y){var a=F[0],b=F[1];return[a[0]+(b[0]-a[0])*u+F[2][0]*.004,y,a[2]+(b[2]-a[2])*u+F[2][2]*.004]}
+  function flen(F){return Math.hypot(F[1][0]-F[0][0],F[1][2]-F[0][2])}
   var vis=faces.filter(function(F){return(cam[0]-F[0][0])*F[2][0]+(cam[2]-F[0][2])*F[2][2]>0});
-  tc.globalCompositeOperation='lighter';/* the glow of the stage edge on the floor */
+  tc.globalCompositeOperation='lighter';
   vis.forEach(function(F){var a=F[0],b=F[1],n=F[2];[.25,.6,1.1].forEach(function(o){quadStrips([a[0],Y0+.002,a[2]],[b[0],Y0+.002,b[2]],[b[0]+n[0]*o,Y0+.002,b[2]+n[2]*o],[a[0]+n[0]*o,Y0+.002,a[2]+n[2]*o],4,'rgba(255,150,60,.045)')})});
   if(!lo){tc.beginPath();vis.forEach(function(F){LN.forEach(function(l){aseg(fp(F,l[0],2*Y0-l[1]),fp(F,l[2],2*Y0-l[3]))})});tc.strokeStyle='rgba(255,160,70,.10)';tc.lineWidth=5;tc.stroke();tc.strokeStyle='rgba(255,190,110,.22)';tc.lineWidth=1.5;tc.stroke()}
   tc.globalCompositeOperation='source-over';
@@ -1202,11 +1235,13 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
   tc.globalCompositeOperation='lighter';
   tc.beginPath();vis.forEach(function(F){LN.forEach(function(l){aseg(fp(F,l[0],l[1]),fp(F,l[2],l[3]))});aseg(fp(F,0,-.05),fp(F,1,-.05))});
   if(!lo){tc.strokeStyle='rgba(255,140,40,.10)';tc.lineWidth=8;tc.stroke();tc.strokeStyle='rgba(255,170,70,.30)';tc.lineWidth=3.5;tc.stroke()}tc.strokeStyle='rgba(255,225,170,.95)';tc.lineWidth=1.4;tc.stroke();
-  vis.forEach(function(F){texQuad(A.nm,fp(F,.37,-.15),fp(F,.63,-.15),fp(F,.37,-.52),fp(F,.63,-.52),4,1)});
+  vis.forEach(function(F){if(!F[3])texQuad(A.nm,fp(F,.37,-.15),fp(F,.63,-.15),fp(F,.37,-.52),fp(F,.63,-.52),4,1)});
   tc.globalCompositeOperation='source-over';
+  /* the LED score screens on the long sides of the stage (a 5:1 band, centred) */
+  vis.forEach(function(F){if(!F[3])return;var L=flen(F),bw=2.6/L,u0=.5-bw/2,u1=.5+bw/2;quadStrips(fp(F,u0-.008,-.1),fp(F,u1+.008,-.1),fp(F,u1+.008,-.64),fp(F,u0-.008,-.64),2,'#020203');texQuad(A.sco,fp(F,u0,-.12),fp(F,u1,-.12),fp(F,u0,-.62),fp(F,u1,-.62),6,1)});
   /* the top of the stage, with a yellow and black safety stripe round its edge */
-  quadStrips([-S,-.004,-S],[S,-.004,-S],[S,-.004,S],[-S,-.004,S],8,'#17181d');
-  var I=S-.1,ys=-.002;tc.beginPath();faces.forEach(function(F){var a=F[0],b=F[1],n=F[2];for(var k=0;k<36;k+=2){var u0=k/36,u1=(k+1)/36,o=aq([[a[0]+(b[0]-a[0])*u0,ys,a[2]+(b[2]-a[2])*u0],[a[0]+(b[0]-a[0])*u1,ys,a[2]+(b[2]-a[2])*u1],[a[0]+(b[0]-a[0])*u1-n[0]*.1,ys,a[2]+(b[2]-a[2])*u1-n[2]*.1],[a[0]+(b[0]-a[0])*u0-n[0]*.1,ys,a[2]+(b[2]-a[2])*u0-n[2]*.1]]);if(o){tc.moveTo(o[0][0],o[0][1]);for(var m=1;m<4;m++)tc.lineTo(o[m][0],o[m][1]);tc.closePath()}}});tc.fillStyle='#e8b81a';tc.fill();
+  quadStrips([-SX,-.004,-SZ],[SX,-.004,-SZ],[SX,-.004,SZ],[-SX,-.004,SZ],8,'#17181d');
+  var ys=-.002;tc.beginPath();faces.forEach(function(F){var a=F[0],b=F[1],n=F[2],N=Math.round(flen(F)/.15)*2;for(var k=0;k<N;k+=2){var u0=k/N,u1=(k+1)/N,o=aq([[a[0]+(b[0]-a[0])*u0,ys,a[2]+(b[2]-a[2])*u0],[a[0]+(b[0]-a[0])*u1,ys,a[2]+(b[2]-a[2])*u1],[a[0]+(b[0]-a[0])*u1-n[0]*.1,ys,a[2]+(b[2]-a[2])*u1-n[2]*.1],[a[0]+(b[0]-a[0])*u0-n[0]*.1,ys,a[2]+(b[2]-a[2])*u0-n[2]*.1]]);if(o){tc.moveTo(o[0][0],o[0][1]);for(var m=1;m<4;m++)tc.lineTo(o[m][0],o[m][1]);tc.closePath()}}});tc.fillStyle='#e8b81a';tc.fill();
   /* light beams from the rig down onto the field, and the glare of each spotlight */
   if(!lo){tc.globalCompositeOperation='lighter';A.SPOT.forEach(function(s){var p0=[0,0,0],p1=[0,0,0];pj(s.p[0],s.p[1],s.p[2],p0);pj(s.t[0],s.t[1],s.t[2],p1);if(p0[0]<2.2||p1[0]<NEAR||p0[1]<-w*.1||p0[1]>w*1.1||p0[2]<-h*.1||p0[2]>h)return;var R=.75*PXM/p1[0],dx=p1[1]-p0[1],dy=p1[2]-p0[2],l=Math.hypot(dx,dy)||1,nx=-dy/l*R,ny=dx/l*R,bg=tc.createLinearGradient(p0[1],p0[2],p1[1],p1[2]);bg.addColorStop(0,'rgba(190,210,255,.075)');bg.addColorStop(1,'rgba(190,210,255,.01)');tc.fillStyle=bg;tc.beginPath();tc.moveTo(p0[1],p0[2]);tc.lineTo(p1[1]+nx,p1[2]+ny);tc.lineTo(p1[1]-nx,p1[2]-ny);tc.closePath();tc.fill()});
    A.SPOT.forEach(function(s){pj(s.p[0],s.p[1]-.05,s.p[2],q);if(q[0]<NEAR)return;aglare(q,Math.min(40,Math.max(3,.7*PXM/q[0])),'rgba(220,230,255,',true)});
@@ -1254,17 +1289,23 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
  function fogC(rgb,sh,d){var f=CAMI===2?0:Math.max(0,Math.min(.75,(d-3.5)/7));var r=rgb[0]*sh,g=rgb[1]*sh,b=rgb[2]*sh;r=r+(26-r)*f;g=g+(31-g)*f;b=b+(52-b)*f;return'rgb('+(r|0)+','+(g|0)+','+(b|0)+')'}
  /* the robot nearest to a point (within a distance), used to order long field parts against robots */
  function nearBot(x,z,R){var best=null,bd=R;[ROB0?ROB0.KS:KS].concat(AIEN?AIR.map(function(r){return r.KS}):[]).forEach(function(K){if(!K)return;var d=Math.hypot(K.x-x,K.z-z);if(d<bd){bd=d;best=K}});return best}
- function drawBox(i,sc){var o=i*12,cx=FB[o],cy=FB[o+1],cz=FB[o+2],col=[FCOLS[i*3],FCOLS[i*3+1],FCOLS[i*3+2]];
-  var P=[];
-  for(var m=0;m<8;m++){var sx=(m&1)?1:-1,sy=(m&2)?1:-1,sz=(m&4)?1:-1;var x=cx+sx*FB[o+3]+sy*FB[o+6]+sz*FB[o+9],y=cy+sx*FB[o+4]+sy*FB[o+7]+sz*FB[o+10],z=cz+sx*FB[o+5]+sy*FB[o+8]+sz*FB[o+11];var q=[0,0,0];pj(x,y,z,q);P.push(q)}
-  var tx=CAMW.x-cx,ty=CAMW.y-cy,tz=CAMW.z-cz,u=i*9;
-  for(var ax=0;ax<3;ax++){var t=BU[u+ax*3]*tx+BU[u+ax*3+1]*ty+BU[u+ax*3+2]*tz,h=BH[i*3+ax];
-   for(var sg=-1;sg<=1;sg+=2){if(sg*t<=h)continue;
-    var bit=(ax===0?1:ax===1?2:4),oa=(ax+1)%3,ob=(ax+2)%3,ba=oa===0?1:oa===1?2:4,bb=ob===0?1:ob===1?2:4,ord=[];
-    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(sa){for(var mm=0;mm<8;mm++){if(((mm&bit)?1:-1)===sg&&((mm&ba)?1:-1)===sa[0]&&((mm&bb)?1:-1)===sa[1]){ord.push(mm);break}}});
-    var ok=true;for(var e=0;e<4;e++)if(P[ord[e]][0]<NEAR){ok=false;break}if(!ok)continue;
+ /* the corners of each face of a box, in drawing order, for each axis and side: worked out once (they never change) */
+ var BXF=(function(){var T=[];for(var ax=0;ax<3;ax++){var bit=(ax===0?1:ax===1?2:4),oa=(ax+1)%3,ob=(ax+2)%3,ba=oa===0?1:oa===1?2:4,bb=ob===0?1:ob===1?2:4;
+  [-1,1].forEach(function(sg){var ord=[];[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(sa){for(var mm=0;mm<8;mm++){if(((mm&bit)?1:-1)===sg&&((mm&ba)?1:-1)===sa[0]&&((mm&bb)?1:-1)===sa[1]){ord.push(mm);break}}});T.push(ord)})}return T})(),
+  BXP=[0,1,2,3,4,5,6,7].map(function(){return[0,0,0]}),BXC=[0,0,0];
+ /* speed: the same drawing as before, without making new arrays for every box, skipping boxes that are off screen and faces smaller than half a pixel */
+ function drawBox(i,sc){var o=i*12,cx=FB[o],cy=FB[o+1],cz=FB[o+2],col=BXC;col[0]=FCOLS[i*3];col[1]=FCOLS[i*3+1];col[2]=FCOLS[i*3+2];
+  var P=BXP,mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9,behind=false;
+  for(var m=0;m<8;m++){var sx=(m&1)?1:-1,sy=(m&2)?1:-1,sz=(m&4)?1:-1;var x=cx+sx*FB[o+3]+sy*FB[o+6]+sz*FB[o+9],y=cy+sx*FB[o+4]+sy*FB[o+7]+sz*FB[o+10],z=cz+sx*FB[o+5]+sy*FB[o+8]+sz*FB[o+11],q=P[m];pj(x,y,z,q);
+   if(q[0]<NEAR)behind=true;else{if(q[1]<mnx)mnx=q[1];if(q[1]>mxx)mxx=q[1];if(q[2]<mny)mny=q[2];if(q[2]>mxy)mxy=q[2]}}
+  if(!behind&&(mxx<-2||mnx>w+2||mxy<-2||mny>h+2))return;
+  var tx=CAMW.x-cx,ty=CAMW.y-cy,tz=CAMW.z-cz,u=i*9,clr=col[0]===230&&col[1]===230&&col[2]===230&&Math.min(BH[i*3],BH[i*3+1],BH[i*3+2])<.002;/* the barrier's polycarbonate panels are see-through */
+  for(var ax=0;ax<3;ax++){var t=BU[u+ax*3]*tx+BU[u+ax*3+1]*ty+BU[u+ax*3+2]*tz,hh=BH[i*3+ax];
+   for(var sg=-1;sg<=1;sg+=2){if(sg*t<=hh)continue;
+    var ord=BXF[ax*2+(sg>0?1:0)],p0=P[ord[0]],p1=P[ord[1]],p2=P[ord[2]],p3=P[ord[3]];if(p0[0]<NEAR||p1[0]<NEAR||p2[0]<NEAR||p3[0]<NEAR)continue;
+    if(!clr&&Math.abs((p2[1]-p0[1])*(p3[2]-p1[2])-(p3[1]-p1[1])*(p2[2]-p0[2]))<1)continue;/* smaller than half a pixel */
     var nx=sg*BU[u+ax*3],ny=sg*BU[u+ax*3+1],nz=sg*BU[u+ax*3+2],sh=.42+.58*Math.max(0,nx*LDIR[0]+ny*LDIR[1]+nz*LDIR[2]);
-    var clr=col[0]===230&&col[1]===230&&col[2]===230&&Math.min(BH[i*3],BH[i*3+1],BH[i*3+2])<.002;/* the barrier's polycarbonate panels are see-through */if(clr){tc.globalAlpha=.16}tc.fillStyle=clr?'rgb(200,220,250)':fogC(col,sh,P[ord[0]][0]);tc.beginPath();for(var e2=0;e2<4;e2++){var pp=P[ord[e2]];e2?tc.lineTo(pp[1],pp[2]):tc.moveTo(pp[1],pp[2])}tc.closePath();tc.fill();if(clr){tc.globalAlpha=.55;tc.strokeStyle='rgba(225,235,250,1)';tc.lineWidth=1;tc.stroke();tc.globalAlpha=1}}}}
+    if(clr){tc.globalAlpha=.16}tc.fillStyle=clr?'rgb(200,220,250)':fogC(col,sh,p0[0]);tc.beginPath();tc.moveTo(p0[1],p0[2]);tc.lineTo(p1[1],p1[2]);tc.lineTo(p2[1],p2[2]);tc.lineTo(p3[1],p3[2]);tc.closePath();tc.fill();if(clr){tc.globalAlpha=.55;tc.strokeStyle='rgba(225,235,250,1)';tc.lineWidth=1;tc.stroke();tc.globalAlpha=1}}}}
  
  function feedStart(b,cs,sn){var vl=Math.hypot(b.vx,b.vy,b.vz)||1;b.fdF=[b.x-b.vx/vl*.07,b.y-b.vy/vl*.07,b.z-b.vz/vl*.07];b.fdS=performance.now();b.fdD=55}/* the ball comes out of the shooter itself: drawn emerging from just inside the muzzle along its shot line */
  function ballDraw(b,sc){if(b.fdS&&!b._fdIn){var ff=(performance.now()-b.fdS)/b.fdD;if(ff<1&&b.fdF){var e=ff*ff*(3-2*ff),ox=b.x,oy=b.y,oz=b.z;b.x=b.fdF[0]+(ox-b.fdF[0])*e;b.y=b.fdF[1]+(oy-b.fdF[1])*e;b.z=b.fdF[2]+(oz-b.fdF[2])*e;b._fdIn=1;try{ballDraw(b,sc)}finally{b._fdIn=0;b.x=ox;b.y=oy;b.z=oz}return}b.fdS=0}pj(b.x,b.y,b.z,TMP);var d=TMP[0];if(d<NEAR)return;var px=TMP[1],py=TMP[2],r=b.r*CH.fp*sc/d*KZ;
