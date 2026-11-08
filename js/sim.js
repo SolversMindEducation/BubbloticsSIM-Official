@@ -1087,12 +1087,22 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
  /* THE HALL, after the FTC World Championship: a long stage (STG half-sizes) with the field in the middle, one tiered grandstand behind it (GS),
     the floor in front for standing fans, black curtains and the hall walls at the sides */
  var STG={x:4.4,z:3.0,y0:-.75},GS={w:11.5,z0:5.0,z1:11.5,y0:-.75,h:5.2,aisles:[-6,0,6]},HALL={x:15,z0:-12,z1:12.5};
+ /* THE NEON SIGN along the front of the grandstand, like the championship's stage signs: a black panel with glowing blue LED lines
+    running into the glowing name BUBBLOTICS, three times along its length. Drawn once. */
+ function neonSign(){var W=3072,H=94,cv=document.createElement('canvas');cv.width=W;cv.height=H;var x=cv.getContext('2d');x.fillStyle='#030409';x.fillRect(0,0,W,H);
+  var seg=W/3;x.globalCompositeOperation='lighter';x.lineCap='round';
+  function lines(x0){x.beginPath();[[.02,.92,.34,.3],[.05,.92,.35,.46],[.10,.92,.355,.62],[.16,.92,.36,.78],[.00,.62,.33,.5],[.98,.92,.66,.3],[.95,.92,.65,.46],[.90,.92,.645,.62],[.84,.92,.64,.78],[1,.62,.67,.5]].forEach(function(l){x.moveTo(x0+l[0]*seg,l[1]*H);x.lineTo(x0+l[2]*seg,l[3]*H)})}
+  for(var k=0;k<3;k++){var x0=k*seg;lines(x0);x.strokeStyle='rgba(40,120,255,.16)';x.lineWidth=12;x.stroke();x.strokeStyle='rgba(70,160,255,.45)';x.lineWidth=5;x.stroke();x.strokeStyle='rgba(200,235,255,.95)';x.lineWidth=1.8;x.stroke()}
+  x.beginPath();x.moveTo(0,H-3);x.lineTo(W,H-3);x.moveTo(0,3);x.lineTo(W,3);x.strokeStyle='rgba(70,160,255,.6)';x.lineWidth=3;x.stroke();
+  x.globalCompositeOperation='source-over';x.font='800 64px "Barlow Condensed","Arial Narrow",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';
+  for(var k2=0;k2<3;k2++){var cx=k2*seg+seg/2;x.shadowColor='rgba(60,150,255,1)';x.shadowBlur=26;x.fillStyle='#e8f5ff';x.fillText('BUBBLOTICS',cx,H/2+3);x.shadowBlur=10;x.fillText('BUBBLOTICS',cx,H/2+3);x.shadowBlur=0}
+  return cv}
  function arenaInit(){if(ARN)return;var crowd=[],shirts=['#7a2a2e','#2c4a86','#8a7a3a','#2f6a3a','#5a3a7a','#8a8a92','#7a5030','#2f6f70','#9a3a3a','#3a5a9a','#c8c8cc','#1e1e26'],skins=['#c99a7a','#a8765a','#7a5038','#e0b898'];
   /* THE CROWD, like the championship: a big tiered grandstand behind the field (far side, +z) and people on the hall floor in front of the stage (-z).
      Shirt colour and skin tone for each person, grouped by colour so a whole group is one fill */
   for(var row=0;row<16;row++){var u=row/15,y=GS.y0+.42+u*GS.h,z=GS.z0+.25+u*(GS.z1-GS.z0-.5);for(var x=-GS.w+.3;x<GS.w-.3;x+=.36+Math.random()*.18){if(Math.random()<.07)continue;if(GS.aisles.some(function(a){return Math.abs(x-a)<.55}))continue;crowd.push({x:x+Math.random()*.12,y:y,z:z,c:Math.floor(Math.random()*shirts.length),s:Math.floor(Math.random()*skins.length)})}}
   for(var fz=-STG.z-1.4;fz>-11;fz-=.55)for(var fx=-9.5;fx<9.5;fx+=.42+Math.random()*.2){if(Math.random()<.12)continue;crowd.push({x:fx+Math.random()*.15,y:-.75+1.05+Math.random()*.15,z:fz+Math.random()*.2,c:Math.floor(Math.random()*shirts.length),s:Math.floor(Math.random()*skins.length)})}
-  var off=document.createElement('canvas');off.width=480;off.height=270;var sco=document.createElement('canvas');sco.width=1000;sco.height=200;var brk=document.createElement('canvas');brk.width=480;brk.height=270;var rib=document.createElement('canvas');rib.width=1024;rib.height=48;
+  var off=document.createElement('canvas');off.width=480;off.height=270;var sco=document.createElement('canvas');sco.width=1000;sco.height=200;var brk=document.createElement('canvas');brk.width=480;brk.height=270;var rib=neonSign();
   /* the glowing name on the front of the stage */
   var nm=document.createElement('canvas');nm.width=512;nm.height=96;var nx=nm.getContext('2d');nx.font='800 58px "Barlow Condensed","Arial Narrow",Arial,sans-serif';nx.textAlign='center';nx.textBaseline='middle';nx.shadowColor='rgba(255,215,160,1)';nx.shadowBlur=22;nx.fillStyle='#fff6e8';nx.fillText('BUBBLOTICS',256,50);nx.shadowBlur=8;nx.fillText('BUBBLOTICS',256,50);
   /* the roof: steel trusses (lit blue from below) running both ways across the hall, with a downlight under every other joint */
@@ -1149,7 +1159,7 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
   side(0,1,'#1f6fd6','#0b3f8f',[tx('sbteam'),tx('sbteam2')],s[1],B.b||{});side(600,-1,'#e3262d','#8e1015',[tx('sbteamR1'),tx('sbteamR2')],s[0],B.r||{});
   sx.fillStyle='#fff';sx.fillRect(404,44,192,152);sx.fillStyle='#111';sx.font='900 72px "Barlow Condensed","Arial Narrow",Arial,sans-serif';sx.textAlign='center';sx.fillText(clockTxt(),500,150);sx.fillStyle=per==='AUTO'?'#1f6fd6':per==='END GAME'?'#c4141c':'#333';sx.font='800 18px Arial,sans-serif';sx.fillText(per,500,74);sx.fillStyle='#ddd';sx.fillRect(404,176,192,20);sx.fillStyle='#e8b81a';sx.fillRect(404,176,192*Math.max(0,Math.min(1,t0/153)),20)}
   arenaBracket([tx('sbteam'),tx('sbteam2')],[tx('sbteamR1'),tx('sbteamR2')],tx('sbQT'));
-  var rx=A.rx,t=(performance.now()/40)%256;rx.fillStyle='#b8141c';rx.fillRect(0,0,1024,48);for(var k=-1;k<5;k++){var x0=k*256-t;rx.fillStyle='#fff';rx.font='900 30px Arial,sans-serif';rx.textAlign='left';rx.fillText('BIOBUZZ',x0+14,35);rx.fillStyle='#ffd84a';rx.fillRect(x0+180,10,56,28)}}
+}
  /* SHADOW of a robot drawn from pictures: its chassis and its tower as two boxes, slid down along the light onto the floor, filled as one soft blurred shape */
  function hull2(P){P.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});function cr(o,a,b){return(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])}var L=[],U=[],i;for(i=0;i<P.length;i++){while(L.length>=2&&cr(L[L.length-2],L[L.length-1],P[i])<=0)L.pop();L.push(P[i])}for(i=P.length-1;i>=0;i--){while(U.length>=2&&cr(U[U.length-2],U[U.length-1],P[i])<=0)U.pop();U.push(P[i])}U.pop();L.pop();return L.concat(U)}
  function boxShadow(K,sw){var cs=Math.cos(K.psi),sn=Math.sin(K.psi),q=[0,0,0],OFF=10000;tc.save();tc.beginPath();
@@ -1184,7 +1194,7 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
  /* ARENA, after the FTC World Championship: a dark hall under blue-lit steel roof trusses with rows of downlights; one tiered grandstand behind the field
     with white aisle stairs and an LED rail, and three big screens hung above it (live picture, playoff bracket, live picture); fans standing on the floor
     in front of the stage; black curtains and the hall walls (red panels on one side) at the sides; a lighting rig over the stage throwing beams;
-    and the field in the middle of a long black stage with a yellow and black edge, LED score screens along its front and back and amber LED lines
+    and the field in the middle of a long black stage with LED score screens along its front and back and amber LED lines
     that reflect in the shiny hall floor */
  function drawArena(sc){if(window.BB_NOBG)return;/* Settings: hide the arena background */arenaInit();var Y0=STG.y0,SX=STG.x,SZ=STG.z,A=ARN,lo=QL>=2,q=[0,0,0],PXM=CH.fp*sc*KZ,cam=[CAMW.x,CAMW.y,CAMW.z],HX=HALL.x,HZ0=HALL.z0,HZ1=HALL.z1;
   var g=tc.createLinearGradient(0,0,0,h);g.addColorStop(0,'#050a1e');g.addColorStop(.45,'#070a18');g.addColorStop(1,'#040406');arenaScreens();tc.fillStyle=g;tc.fillRect(0,0,w,h);
@@ -1205,11 +1215,12 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
   [-1,1].forEach(function(sd){var x=sd*GS.w;quadStrips([x,gy0,GS.z0],[x,gy1,GS.z1],[x,Y0,GS.z1],[x,Y0,GS.z0],4,'#0a0a12')});
   if(!lo){tc.beginPath();for(var rw=0;rw<16;rw++){var u=rw/15,yy=gy0+u*GS.h+.12,zz=GS.z0+.1+u*(GS.z1-GS.z0-.2);aseg([-GS.w,yy,zz],[GS.w,yy,zz])}tc.strokeStyle='rgba(60,60,85,.5)';tc.lineWidth=1;tc.stroke()}
   GS.aisles.forEach(function(ax){quadStrips([ax-.45,gy0+.02,GS.z0],[ax+.45,gy0+.02,GS.z0],[ax+.45,gy1+.02,GS.z1],[ax-.45,gy1+.02,GS.z1],6,'#5d6270')});
-  texQuad(A.rib,[-GS.w,gy0+.45,GS.z0-.02],[GS.w,gy0+.45,GS.z0-.02],[-GS.w,gy0-.05,GS.z0-.02],[GS.w,gy0-.05,GS.z0-.02],12,1);
   /* the crowd: one fill per shirt colour and one per skin tone */
   var G=A.shirts.map(function(){return[]}),Hd=A.skins.map(function(){return[]});A.crowd.forEach(function(p){pj(p.x,p.y,p.z,q);if(q[0]<NEAR||q[1]<-20||q[1]>w+20||q[2]<-20||q[2]>h+20)return;var r=Math.max(.6,.17*PXM/q[0]);G[p.c].push(q[1],q[2],r);Hd[p.s].push(q[1],q[2],r)});
   tc.globalAlpha=.55;G.forEach(function(L,ci){if(!L.length)return;tc.beginPath();for(var i=0;i<L.length;i+=3){var r=L[i+2];if(r<1.6){tc.rect(L[i]-r*.5,L[i+1]-r*.5,r,r)}else tc.rect(L[i]-r*.42,L[i+1]-r*.3,r*.84,r*1.1)}tc.fillStyle=A.shirts[ci];tc.fill()});
   Hd.forEach(function(L,ci){if(!L.length)return;tc.beginPath();for(var i=0;i<L.length;i+=3){var r=L[i+2];if(r<1.6)continue;tc.moveTo(L[i]+r*.24,L[i+1]-r*.55);tc.arc(L[i],L[i+1]-r*.55,r*.24,0,6.2832)}tc.fillStyle=A.skins[ci];tc.fill()});tc.globalAlpha=1;
+  /* the neon BUBBLOTICS sign along the front of the grandstand (after the crowd, so it hides the people sitting behind it) */
+  texQuad(A.rib,[-GS.w,gy0+.6,GS.z0-.02],[GS.w,gy0+.6,GS.z0-.02],[-GS.w,gy0-.1,GS.z0-.02],[GS.w,gy0-.1,GS.z0-.02],12,1);
   /* THREE SCREENS above the grandstand, hung from the roof: live picture, playoff bracket, live picture */
   var SY=Y0+4.9,SH=2.7,SZc=GS.z0+1.6;[[-8.6,5.2,'off'],[0,4.6,'brk'],[8.6,5.2,'off']].forEach(function(S){var x0=S[0]-S[1]/2,x1=S[0]+S[1]/2;
    tc.beginPath();aseg([x0+.4,SY+SH+.1,SZc],[x0+.4,7.6,SZc]);aseg([x1-.4,SY+SH+.1,SZc],[x1-.4,7.6,SZc]);tc.strokeStyle='rgba(120,130,160,.5)';tc.lineWidth=1;tc.stroke();
@@ -1239,9 +1250,8 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
   tc.globalCompositeOperation='source-over';
   /* the LED score screens on the long sides of the stage (a 5:1 band, centred) */
   vis.forEach(function(F){if(!F[3])return;var L=flen(F),bw=2.6/L,u0=.5-bw/2,u1=.5+bw/2;quadStrips(fp(F,u0-.008,-.1),fp(F,u1+.008,-.1),fp(F,u1+.008,-.64),fp(F,u0-.008,-.64),2,'#020203');texQuad(A.sco,fp(F,u0,-.12),fp(F,u1,-.12),fp(F,u0,-.62),fp(F,u1,-.62),6,1)});
-  /* the top of the stage, with a yellow and black safety stripe round its edge */
+  /* the top of the stage */
   quadStrips([-SX,-.004,-SZ],[SX,-.004,-SZ],[SX,-.004,SZ],[-SX,-.004,SZ],8,'#17181d');
-  var ys=-.002;tc.beginPath();faces.forEach(function(F){var a=F[0],b=F[1],n=F[2],N=Math.round(flen(F)/.15)*2;for(var k=0;k<N;k+=2){var u0=k/N,u1=(k+1)/N,o=aq([[a[0]+(b[0]-a[0])*u0,ys,a[2]+(b[2]-a[2])*u0],[a[0]+(b[0]-a[0])*u1,ys,a[2]+(b[2]-a[2])*u1],[a[0]+(b[0]-a[0])*u1-n[0]*.1,ys,a[2]+(b[2]-a[2])*u1-n[2]*.1],[a[0]+(b[0]-a[0])*u0-n[0]*.1,ys,a[2]+(b[2]-a[2])*u0-n[2]*.1]]);if(o){tc.moveTo(o[0][0],o[0][1]);for(var m=1;m<4;m++)tc.lineTo(o[m][0],o[m][1]);tc.closePath()}}});tc.fillStyle='#e8b81a';tc.fill();
   /* light beams from the rig down onto the field, and the glare of each spotlight */
   if(!lo){tc.globalCompositeOperation='lighter';A.SPOT.forEach(function(s){var p0=[0,0,0],p1=[0,0,0];pj(s.p[0],s.p[1],s.p[2],p0);pj(s.t[0],s.t[1],s.t[2],p1);if(p0[0]<2.2||p1[0]<NEAR||p0[1]<-w*.1||p0[1]>w*1.1||p0[2]<-h*.1||p0[2]>h)return;var R=.75*PXM/p1[0],dx=p1[1]-p0[1],dy=p1[2]-p0[2],l=Math.hypot(dx,dy)||1,nx=-dy/l*R,ny=dx/l*R,bg=tc.createLinearGradient(p0[1],p0[2],p1[1],p1[2]);bg.addColorStop(0,'rgba(190,210,255,.075)');bg.addColorStop(1,'rgba(190,210,255,.01)');tc.fillStyle=bg;tc.beginPath();tc.moveTo(p0[1],p0[2]);tc.lineTo(p1[1]+nx,p1[2]+ny);tc.lineTo(p1[1]-nx,p1[2]-ny);tc.closePath();tc.fill()});
    A.SPOT.forEach(function(s){pj(s.p[0],s.p[1]-.05,s.p[2],q);if(q[0]<NEAR)return;aglare(q,Math.min(40,Math.max(3,.7*PXM/q[0])),'rgba(220,230,255,',true)});
