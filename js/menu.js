@@ -145,7 +145,8 @@
    var f=nz(sub(T,eye)),s=nz(cr(f,[0,1,0])),u=cr(s,f);
    var V=new Float32Array([s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],u[2],-f[2],0,-dot(s,eye),-dot(u,eye),dot(f,eye),1]);
    var asp=W/Hh,fov=26*Math.PI/180,fy=1/Math.tan(fov/2),n=.1,fa=20;if(asp<1.15)fy*=asp/1.15;var fx=fy/asp;
-   var P=new Float32Array([fx,0,0,0,0,fy,0,0,0,.02,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);MV=mul(P,V);
+   var MN=document.getElementById('bbmenu'),LS=MN&&(MN.classList.contains('cfgmode')||MN.classList.contains('setmode'))?0:.17;/* on the main menu the robot and its bubble sit a little left of the middle; on match settings they stay centred */
+   var P=new Float32Array([fx,0,0,0,0,fy,0,0,LS,.02,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);MV=mul(P,V);
    /* the robot floats in a big soap bubble: a soft shadow on the floor, the bubble's body behind the robot, its shine in front */
    function pr(p){var q=[0,0,0,0];for(var r=0;r<4;r++)q[r]=MV[r]*p[0]+MV[4+r]*p[1]+MV[8+r]*p[2]+MV[12+r];return[(q[0]/q[3]*.5+.5)*c2.width,(.5-q[1]/q[3]*.5)*c2.height]}
    var bob=Math.sin(tt*1.3)*.012,BC=[T[0],(CURM===2?.3:CURM?.2:.27)+bob,0],ctr=pr(BC),edge=pr([BC[0]+s[0]*.49,BC[1]+s[1]*.49,BC[2]+s[2]*.49]),BR=Math.hypot(edge[0]-ctr[0],edge[1]-ctr[1]),cx=ctr[0],cy=ctr[1];
