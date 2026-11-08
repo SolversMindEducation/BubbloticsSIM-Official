@@ -9,7 +9,7 @@
  function rp(el,trophies,tips,swarm){var h='';for(var i=0;i<3;i++)h+='<span class="'+(i<trophies?'on':'')+'">'+TROPHY+'</span>';h+='<span class="'+(swarm?'on':'')+'">'+ROBOT+'</span><span class="'+(tips>=4?'on':'')+'">'+HIVE(1)+'</span><span class="'+(tips>=7?'on':'')+'">'+HIVE(2)+'</span>';el.innerHTML=h}
  function txt(id){var e=$(id);return e?e.textContent.trim():''}
  window.bbShowResults=function(d){
-  var imgs=document.querySelectorAll('#sb2 svg image');if(imgs[0])$('rsL').src=imgs[0].getAttribute('href');if(imgs[1])$('rsR').src=imgs[1].getAttribute('href');
+  /* the logos at the top are drawn in index.html (the same artwork as the scoreboard) */
   var SL0=d.slots||{b:[],r:[]},CD0=d.cards||{},dqR=!window.bbQualDQ&&SL0.r.some(function(i){return CD0[i]==='R'}),dqB=!window.bbQualDQ&&SL0.b.some(function(i){return CD0[i]==='R'}),fR=dqR?0:d.red,fB=dqB?0:d.blue;
   /* a RED CARD disqualifies: the alliance's final score is 0 (its points still show in the table) and it gets no ranking points */
   $('rsRed').innerHTML=fR+(dqR?'<small class="dq">DISQUALIFIED</small>':'');$('rsBlue').innerHTML=fB+(dqB?'<small class="dq">DISQUALIFIED</small>':'');
