@@ -30,5 +30,16 @@ Open `index.html` in a browser to play (or use the GitHub Pages link).
 | `js/config.js` | Page settings |
 | `assets/` | Images (logos, robot pictures) |
 | `server/` | The online lobby server (Node.js, runs on Render) |
+| `js/stats.js`, `supabase/play-counter.sql` | Games-played / players counter on the main menu, stored in Supabase |
 
 The scripts are plain JavaScript loaded in order by `index.html`, so it works by just opening the file, with no build step.
+
+## Play counter (Supabase)
+
+The main menu can show how many games have been played and how many people have played.
+
+1. In your Supabase project open **SQL Editor → New query**, paste `supabase/play-counter.sql` and press **Run**.
+2. In **Project Settings → API** copy the **Project URL** and the **anon / publishable** key.
+3. Put them in `SUPABASE_URL` and `SUPABASE_KEY` at the top of `js/stats.js`.
+
+The anon key is meant to be public: visitors can only read the two counts and add 1 to them. Until it is set up, the counter simply doesn't show.

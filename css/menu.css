@@ -149,3 +149,5 @@ body.rec-nohud #sb2{display:none!important}body.bb-shade #simstage2 canvas{filte
 /* keybind groups and the conflict note */
 .bbkeys li.kgh{grid-column:1/-1;border-bottom:none;padding:16px 0 4px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--aqua)}.bbkeys li.kgh:first-child{padding-top:2px}
 .kbnote{margin:10px 0 0;min-height:1.2em;font-size:14px;color:#ffd27a}
+/* play counter on the main menu */
+.bbstats{display:flex;flex-wrap:wrap;gap:8px 22px;margin:22px 0 0;font-size:15px;color:var(--fg);opacity:.85}.bbstats b{color:var(--aqua);font-weight:800;margin-right:5px;font-variant-numeric:tabular-nums}
