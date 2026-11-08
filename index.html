@@ -20,6 +20,7 @@
     <div class="bblist">
      <button type="button" class="bbitem" data-go="single">Singleplayer</button>
      <button type="button" class="bbitem" data-go="online">Online</button>
+     <button type="button" class="bbitem" data-go="leaderboard">Leaderboard</button>
      <button type="button" class="bbitem" data-go="settings">Settings</button>
      <button type="button" class="bbitem" data-go="credits">Credits</button>
     </div>
@@ -185,6 +186,19 @@
     </div>
    </div>
 
+   <div class="bbscr bbsubs" data-s="leaderboard">
+    <p class="bbeyebrow">Best singleplayer scores</p>
+    <h2 class="bbtitle">Leaderboard</h2>
+    <div class="lbtabs" id="lbModes" role="group" aria-label="Match mode"><button type="button" data-m="solo">Solo</button><button type="button" data-m="1v1">1v1</button><button type="button" data-m="1v2">1v2</button><button type="button" data-m="2v1">2v1</button><button type="button" data-m="2v2">2v2</button></div>
+    <div class="lbbots" id="lbBots" role="group" aria-label="Robot"><button type="button" data-r="35858"><b>35858</b><span>Bubblebee</span></button><button type="button" data-r="35857"><b>35857</b><span>Bubbleworks</span></button><button type="button" data-r="118"><b>118</b><span>Everybot</span></button><button type="button" data-r="36077"><b>36077</b><span>Supernova</span></button></div>
+    <div class="lbhead"><span id="lbTitle">Solo</span><span id="lbSub">35858 Bubblebee</span></div>
+    <div class="lbpod" id="lbPod"></div>
+    <div class="lbcols" id="lbCols"><span>#</span><span>Driver</span><span>Score</span></div>
+    <ol class="lbrows" id="lbRows"></ol>
+    <p class="lbnote" id="lbNote" role="status"></p>
+    <div class="bblist" style="margin-top:14px"><button type="button" class="bbitem" data-go="main">Back</button></div>
+   </div>
+
    <div class="bbscr bbsubs" data-s="credits">
     <p class="bbeyebrow">Bubblotics Sim</p>
     <h2 class="bbtitle">Credits</h2>
@@ -256,6 +270,7 @@
 <script src="js/menu.js"></script>
 
 <link rel="stylesheet" href="css/results.css">
+<div id="lbAsk" class="lbask" hidden role="dialog" aria-modal="true" aria-labelledby="lbAskT"><form class="lbaskbox" id="lbAskF" novalidate><p class="lbaskk">New high score</p><h3 id="lbAskT"><b id="lbAskS">0</b> points</h3><p class="lbasksub" id="lbAskSub"></p><label for="lbAskN">Your name on the leaderboard</label><input id="lbAskN" maxlength="20" autocomplete="nickname" spellcheck="false" placeholder="Name"><p class="lbaskerr" id="lbAskE" role="alert"></p><div class="lbaskbtns"><button type="button" id="lbAskSkip">Skip</button><button type="submit" id="lbAskOk">Save</button></div></form></div>
 <div id="bbres" hidden role="dialog" aria-modal="true" aria-label="Match results">
  <div class="rsb">
   <div class="lhalf"></div><div class="rhalf"></div><div class="rtop"></div><div class="btop"></div><div class="lband"></div><div class="rband"></div>
@@ -322,5 +337,5 @@
 
 <script src="js/robot-cards.js"></script>
 <script src="js/settings.js"></script><script src="js/settings-range.js"></script>
-<script src="js/match-stats.js"></script><script src="js/stats.js"></script>
+<script src="js/match-stats.js"></script><script src="js/stats.js"></script><script src="js/leaderboard.js"></script>
 </body></html>

@@ -114,7 +114,7 @@
   window.BBNET_ON=true;
   if(L.owner===ME.id){if(BBSIM.setAILevels){BBSIM.setAILevels(null);BBSIM.setAINames(null);BBSIM.setLabels(null)}BBSIM.setModel(models.b1);var o={};o[L.mode]=ord.slice(1).map(function(s){return models[s]});BBSIM.setAIModels(o);setSel('cfgDif',L.dif,'change');setSel('cfgMode',L.mode,'change');
    var rem={};ord.slice(1).forEach(function(s){if(names[s])rem[s]=names[s]});BBSIM.net.host({mode:L.mode,remote:rem,name:myName()});
-   var sp=window.bbStartPose?bbStartPose():{x:.6,z:-1.587,psi:-Math.PI/2};BBSIM.setStart(sp.x,sp.z,sp.psi);BBSIM.restart();BBSIM.setT(.001);
+   var sp=window.bbStartPose?bbStartPose():{x:.6,z:-1.587,psi:-Math.PI/2};BBSIM.setStart(sp.x,sp.z,sp.psi);window.BB_RANKED=false;/* online matches are not on the leaderboard */BBSIM.restart();BBSIM.setT(.001);
    clearInterval(N.snapT);N.snapT=setInterval(function(){if(WS&&WS.bufferedAmount>24000)return;sendWS({t:'st',s:BBSIM.net.make()})},50)}
   else if(!me){BBSIM.net.view({mode:L.mode,slot:null,models:models,names:names});specHelp(true)}
   else{BBSIM.net.view({mode:L.mode,slot:me,models:models,names:names});BBSIM.net.setAct(function(a){sendWS({t:'act',a:a})});clearInterval(N.inT);N.inT=setInterval(sendInput,33)}

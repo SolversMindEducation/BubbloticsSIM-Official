@@ -11,7 +11,7 @@
  var cam=document.getElementById('bbCamSel');if(cam){try{cam.value=localStorage.getItem('bb_cam')||'0'}catch(x){}cam.addEventListener('change',function(){try{localStorage.setItem('bb_cam',cam.value)}catch(x){}})}
  var sp=document.getElementById('bbSpawnBtn'),cf=document.getElementById('bbCfg');if(sp&&cf)sp.addEventListener('click',function(){var on=cf.classList.toggle('showmap');sp.classList.toggle('on',on);sp.textContent=on?'Done':'Customize';if(!on&&window.bbFieldReset)bbFieldReset()});
  var MN=document.getElementById('bbmenu'),pvKey='';function pvSync(force){if(!window.BBSIM||!BBSIM.preview)return;var rs=document.getElementById('bbRobot'),mdl=rs?+rs.value||0:0,sx=.6;try{var sv=JSON.parse(localStorage.getItem('bb_start3')||'null');if(sv&&typeof sv.x==='number')sx=sv.x}catch(x){}var cv2=cam?+cam.value||0:0,key=mdl+':'+sx+':'+cv2;
-   if(force||key!==pvKey){pvKey=key;BBSIM.setModel(mdl);BBSIM.setStart(sx,-1.587,-Math.PI/2);BBSIM.restart();BBSIM.cam(cv2)}BBSIM.preview(1,0)}
+   if(force||key!==pvKey){pvKey=key;BBSIM.setModel(mdl);BBSIM.setStart(sx,-1.587,-Math.PI/2);window.BB_RANKED=false;BBSIM.restart();BBSIM.cam(cv2)}BBSIM.preview(1,0)}
  /* (the live game picture is no longer used here: the Match Settings view shows the robot in its bubble) */
  var stb=document.getElementById('bbStart');if(stb)stb.addEventListener('click',function(){setTimeout(function(){if(window.BBSIM&&BBSIM.cam&&cam)BBSIM.cam(+cam.value||0)},300)});
 })();
