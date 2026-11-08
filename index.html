@@ -20,6 +20,7 @@
     <div class="bblist">
      <button type="button" class="bbitem" data-go="single">Singleplayer</button>
      <button type="button" class="bbitem" data-go="online">Online</button>
+     <button type="button" class="bbitem" data-go="games">Games</button>
      <button type="button" class="bbitem" data-go="leaderboard">Leaderboard</button>
      <button type="button" class="bbitem" data-go="settings">Settings</button>
      <button type="button" class="bbitem" data-go="credits">Credits</button>
@@ -35,7 +36,6 @@
      <button type="button" class="bbitem" data-play="solo">Solo<small>Just you and the field.</small></button>
      <button type="button" class="bbitem" id="bbEvents">Events<small>A single competition against AI teams.</small></button>
      <button type="button" class="bbitem" id="bbSeason">Season<small>The Ontario season: qualifiers, Provincials, Worlds.</small></button>
-     <button type="button" class="bbitem" id="bbItd" onclick="location.href='itd/'">Into the Deep<small>The 2024&ndash;25 FTC game: samples, specimens and ascent.</small></button>
      <button type="button" class="bbitem" data-go="main">Back</button>
     </div>
    </div>
@@ -187,6 +187,15 @@
      <button type="button" class="bbitem" id="olJoinSpot">Take an open spot</button>
      <button type="button" class="bbitem" id="olLeave">Leave lobby</button>
     </div>
+   </div>
+
+   <div class="bbscr bbsubs" data-s="games">
+    <h2 class="bbtitle">Games</h2>
+    <div class="gmlist">
+     <button type="button" class="bbitem gmcard" data-go="single" style="background-image:url(assets/game-biobuzz.webp)"><span class="gmname">BIOBUZZ</span><span class="gmsub">2025&ndash;26 &middot; FIRST CANOPY</span></button>
+     <button type="button" class="bbitem gmcard" onclick="location.href='itd/'" style="background-image:url(assets/game-itd.webp)"><span class="gmname">Into the Deep</span><span class="gmsub">2024&ndash;25 &middot; FIRST DIVE</span></button>
+    </div>
+    <div class="bblist" style="margin-top:14px"><button type="button" class="bbitem" data-go="main">Back</button></div>
    </div>
 
    <div class="bbscr bbsubs" data-s="leaderboard">

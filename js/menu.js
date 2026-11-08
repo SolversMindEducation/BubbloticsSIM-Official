@@ -9,7 +9,7 @@
  /* ---------- screens and the selected item ---------- */
  function items(){return [].slice.call(M.querySelectorAll('.bbscr.on .bbitem'))}
  function select(el,focus){items().forEach(function(b){b.classList.toggle('sel',b===el)});if(el&&focus)try{el.focus({preventScroll:false})}catch(x){}}
- function show(name){st.screen=name;M.classList.toggle('cfgmode',name==='config');M.classList.toggle('setmode',name==='settings'||name==='leaderboard'||name==='mods');hb(name);[].slice.call(M.querySelectorAll('.bbscr')).forEach(function(s){s.classList.toggle('on',s.getAttribute('data-s')===name)});select(items()[0],true);M.querySelector('.bbleft').scrollTop=0}
+ function show(name){st.screen=name;M.classList.toggle('cfgmode',name==='config');M.classList.toggle('setmode',name==='settings'||name==='leaderboard'||name==='mods'||name==='games');hb(name);[].slice.call(M.querySelectorAll('.bbscr')).forEach(function(s){s.classList.toggle('on',s.getAttribute('data-s')===name)});select(items()[0],true);M.querySelector('.bbleft').scrollTop=0}
  M.addEventListener('mouseover',function(e){var b=e.target.closest('.bbitem');if(b&&!b.classList.contains('sel'))select(b,false)});
  M.addEventListener('focusin',function(e){var b=e.target.closest('.bbitem');if(b)select(b,false)});
  function open(name){M.hidden=false;window.BBMENU_OPEN=true;if(window.BBSIM){BBSIM.clearKeys();if(!window.BBNET_ON)BBSIM.pause(true)}show(name);viewer.start()}
@@ -96,11 +96,11 @@
  var mb=$('simmenu');if(mb)mb.addEventListener('click',function(){mb.blur();openPause()});
  function openPause(){try{if(document.fullscreenElement)document.exitFullscreen()}catch(x){}open('pause')}
  function hb(n){var b=$('bbHeadBack');if(!b)return;b.hidden=(n==='main'&&!st.inGame);b.innerHTML=n==='main'?'&larr; Back to match':(n==='pause'?'&larr; Back to match':'&larr; Back')}
- function back(){var c=st.screen;if(c==='pause')close();else if(c==='settings')show(st.setFrom);else if(c==='config')show('single');else if(c==='single'||c==='online'||c==='credits'||c==='leaderboard')show('main');else if(c==='mods')show(st.modFrom||'config');else if(c==='ocreate'||c==='obrowse'||c==='otours')show('online');else if(c==='otour')show('otours');else if(c==='main'&&st.inGame)close()}
+ function back(){var c=st.screen;if(c==='pause')close();else if(c==='settings')show(st.setFrom);else if(c==='config')show('single');else if(c==='single'||c==='online'||c==='credits'||c==='leaderboard'||c==='games')show('main');else if(c==='mods')show(st.modFrom||'config');else if(c==='ocreate'||c==='obrowse'||c==='otours')show('online');else if(c==='otour')show('otours');else if(c==='main'&&st.inGame)close()}
  addEventListener('keydown',function(e){if(window.BB_LBASK)return;/* typing a name for the leaderboard */
   if(M.hidden){if(e.key==='Escape'&&!document.fullscreenElement){e.preventDefault();openPause()}return}
   if(e.key==='Escape'){e.preventDefault();back();return}
-  if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!(document.activeElement&&/^(SELECT|INPUT)$/.test(document.activeElement.tagName))&&document.activeElement!==$('bbbot')&&!/^(settings|leaderboard|mods)$/.test(st.screen)){e.preventDefault();setModel(st.model+(e.key==='ArrowRight'?1:-1),true);return}
+  if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!(document.activeElement&&/^(SELECT|INPUT)$/.test(document.activeElement.tagName))&&document.activeElement!==$('bbbot')&&!/^(settings|leaderboard|mods|games)$/.test(st.screen)){e.preventDefault();setModel(st.model+(e.key==='ArrowRight'?1:-1),true);return}
   if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
   var a=document.activeElement;if(a&&/^(SELECT|INPUT)$/.test(a.tagName))return;
   var L=items();if(!L.length)return;e.preventDefault();var i=L.indexOf(M.querySelector('.bbscr.on .bbitem.sel'));
