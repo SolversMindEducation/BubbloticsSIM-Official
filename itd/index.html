@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Into the Deep</title>
+<style>
+  :root{--bg:#1d2027;--panel:rgba(14,18,28,.82);--line:rgba(255,255,255,.14);--fg:#f2f4f8;--dim:#aab3c5;--red:#e3262d;--blue:#1f6fd6;--gold:#f2c94c}
+  html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--fg);font-family:"Segoe UI",Arial,sans-serif}
+  canvas{display:block}
+  #loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:20;font-size:15px;text-align:center;padding:0 24px}
+  #sb{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:5;display:flex;align-items:stretch;border-radius:10px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.4);font-weight:700;pointer-events:none}
+  #sb .t{background:#fff;color:#111;padding:6px 14px;text-align:center;min-width:92px}
+  #sb .t b{display:block;font-size:30px;line-height:1}#sb .t small{font-size:11px;letter-spacing:.08em}
+  #sb .s{background:var(--red);padding:6px 16px;font-size:34px;line-height:1.25;min-width:70px;text-align:center}
+  #sb .n{background:#000;color:#fff;padding:6px 12px;font-size:13px;display:flex;align-items:center;letter-spacing:.06em}
+  #hold{position:fixed;left:16px;bottom:16px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.6;pointer-events:none}
+  #hold b{color:var(--gold)}
+  #keys{position:fixed;right:16px;bottom:16px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:12px;line-height:1.7;color:var(--dim);pointer-events:none}
+  #keys kbd{display:inline-block;min-width:16px;padding:0 5px;margin-right:3px;border:1px solid var(--line);border-radius:4px;color:var(--fg);font:600 11px/16px system-ui;text-align:center}
+  #toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 14px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+  #toast.on{opacity:1}
+  #back{position:fixed;left:16px;top:14px;z-index:7;color:var(--fg);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px}
+  #res{position:fixed;inset:0;z-index:15;display:grid;place-items:center;background:rgba(5,8,14,.6)}
+  #res[hidden]{display:none}
+  #res .box{width:min(420px,calc(100% - 32px));background:#121826;border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+  #res h2{margin:0 0 4px;font-size:15px;letter-spacing:.1em;color:var(--dim)}#res .big{font-size:56px;font-weight:800;color:#fff}
+  #res table{width:100%;border-collapse:collapse;margin:10px 0 16px;font-size:14px}#res td{padding:5px 0;border-bottom:1px solid var(--line)}#res td:last-child{text-align:right;font-weight:700}
+  #res .btns{display:flex;gap:10px}#res button,#res a{flex:1;text-align:center;font:700 15px system-ui;padding:11px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--fg);cursor:pointer;text-decoration:none}
+  #res button{background:var(--red);border-color:var(--red)}
+  @media (max-width:700px){#keys{display:none}#sb .n{display:none}}
+</style>
+</head>
+<body>
+<div id="loading">Loading the field and robot…</div>
+<a id="back" href="../">&larr; Menu</a>
+<div id="sb" aria-live="polite"><div class="n">INTO THE DEEP</div><div class="t"><small id="per">AUTO</small><b id="clock">2:30</b></div><div class="s" id="score">0</div></div>
+<div id="hold"></div>
+<div id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>drive &nbsp;<kbd>J</kbd><kbd>L</kbd>turn<br><kbd>Shift</kbd>intake (hold) &nbsp;<kbd>I</kbd>lift low / high<br><kbd>F</kbd>score in basket / chamber &nbsp;<kbd>Q</kbd>drop<br><kbd>C</kbd>ascend (hold, at a rung) &nbsp;<kbd>V</kbd>camera &nbsp;<kbd>R</kbd>restart</div>
+<div id="toast"></div>
+<div id="res" hidden role="dialog" aria-modal="true" aria-labelledby="resT"><div class="box"><h2 id="resT">MATCH OVER &middot; RED ALLIANCE</h2><div class="big" id="resTot">0</div><table id="resTbl"></table><div class="btns"><button type="button" id="again">Play again</button><a href="../">Menu</a></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
