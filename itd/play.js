@@ -21,9 +21,9 @@ const STG={x:4.4,z:3,y0:-.75};
 
 /* ---------- keybinds: the same actions and keys as BIOBUZZ (Settings > Keyboard) ---------- */
 const DEF={w:['KeyW','ArrowUp'],s:['KeyS','ArrowDown'],a:['KeyA','ArrowLeft'],d:['KeyD','ArrowRight'],j:['KeyJ'],l:['KeyL'],shift:['ShiftLeft','ShiftRight'],f:['KeyF','Space'],q:['KeyQ'],i:['KeyI'],t:['KeyT'],c:['KeyC'],r:['KeyR'],zin:['Equal','NumpadAdd'],zout:['Minus','NumpadSubtract']};
-let BIND={};try{BIND=JSON.parse(localStorage.getItem('bb_binds')||'{}')||{}}catch(x){}
+let BIND={};try{BIND=JSON.parse(localStorage.getItem('itd_binds')||'{}')||{}}catch(x){}/* Into the Deep's own keys (ITD menu > Settings > Keyboard) */
 const codes=a=>BIND[a]?[BIND[a]]:DEF[a];const actOf=c=>Object.keys(DEF).find(a=>codes(a).indexOf(c)>=0);
-let VIS={slt:1};try{Object.assign(VIS,JSON.parse(localStorage.getItem('bb_vis')||'{}'))}catch(x){}
+let VIS={slt:1,nobg:0};try{Object.assign(VIS,JSON.parse(localStorage.getItem('itd_vis')||'{}'))}catch(x){}/* ITD menu > Settings > Visuals */
 
 /* ---------- three.js ---------- */
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x05070f);scene.fog=new THREE.Fog(0x05070f,14,34);
@@ -111,7 +111,7 @@ NEON=canvasTex(3072,120,(x,W,H)=>{x.fillStyle='#030409';x.fillRect(0,0,W,H);cons
     x.strokeStyle='rgba(40,120,255,.16)';x.lineWidth=12;x.stroke();x.strokeStyle='rgba(70,160,255,.45)';x.lineWidth=5;x.stroke();x.strokeStyle='rgba(200,235,255,.95)';x.lineWidth=1.8;x.stroke()}
   x.globalCompositeOperation='source-over';x.font='800 78px "Barlow Condensed","Arial Narrow",Arial';x.textAlign='center';x.textBaseline='middle';for(let k=0;k<3;k++){x.shadowColor='#3c96ff';x.shadowBlur=26;x.fillStyle='#e8f5ff';x.fillText('BUBBLOTICS',k*seg+seg/2,H/2+3);x.shadowBlur=10;x.fillText('BUBBLOTICS',k*seg+seg/2,H/2+3)}});
 
-buildHall();
+buildHall();if(VIS.nobg){hall.visible=false;scene.fog=null}
 
 /* ---------- moving colour stage lights (Settings > Stage lights) ---------- */
 const SL=[];[[0xff28be,-3.2,-2.2],[0x285aff,3.2,-2.2],[0xff283c,3.2,2.2],[0x8c3cff,-3.2,2.2]].forEach(([c,x,z],i)=>{const s=new THREE.SpotLight(c,.9,0,.2,.45,1);s.position.set(x,5.1,z);scene.add(s,s.target);
@@ -167,7 +167,7 @@ $('again').addEventListener('click',reset);$('toMenu').addEventListener('click',
 /* pause menu (Esc), styled like BIOBUZZ's */
 const PM=$('bbmenu');function pmItems(){return[].slice.call(PM.querySelectorAll('.bbitem'))}function pmSel(b){pmItems().forEach(x=>x.classList.toggle('sel',x===b));b&&b.focus({preventScroll:true})}
 function pause(on){paused=on;PM.hidden=!on;for(const k in K)K[k]=false;if(on)pmSel(pmItems()[0])}
-function pmDo(a){if(a==='resume')pause(false);else if(a==='restart'){pause(false);reset()}else if(a==='settings')location.href='../?go=settings';else if(a==='quit')location.href='./'}
+function pmDo(a){if(a==='resume')pause(false);else if(a==='restart'){pause(false);reset()}else if(a==='settings')location.href='./?go=settings';else if(a==='quit')location.href='./'}
 PM.addEventListener('click',e=>{const b=e.target.closest('.bbitem');if(b)pmDo(b.dataset.act)});PM.addEventListener('mouseover',e=>{const b=e.target.closest('.bbitem');if(b)pmSel(b)});
 function menuKey(e){const L=pmItems(),i=L.indexOf(PM.querySelector('.bbitem.sel'));if(e.key==='Escape'){e.preventDefault();pause(false)}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();pmSel(L[(i+(e.key==='ArrowDown'?1:L.length-1))%L.length])}else if(e.key==='Enter'&&i>=0){e.preventDefault();pmDo(L[i].dataset.act)}}
 
