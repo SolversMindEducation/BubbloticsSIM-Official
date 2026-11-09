@@ -136,6 +136,18 @@ const pieceGeo=(()=>{const W=.0381,L=.089,H=.0381,T=.0028,B=.003,Rr=.006,bv=.000
     return THREE.BufferGeometryUtils.mergeBufferGeometries([bx(.024,.024,.002,0,.007,z0-.0012),/* outside the end wall */bx(.024,.018,.002,0,.01,z0+.0045),/* inside it */
       bx(.024,.003,.008,0,.0205,z0+.0016),/* across the top of the wall */bx(.024,.012,.0022,0,.028,z0-.0006),/* the hook rising above the rim */bx(.024,.0022,.007,0,.0335,z0-.003)/* its lip, to hang on the bar */])})();
 for(const k in COL)pieceMat[k]=new THREE.MeshStandardMaterial({color:COL[k],roughness:.5});
+/* the official CAD models (from the field: 'Sample Scoring Element am-5401' and 'CLIP am-5402'), simplified to about 700 and 500 triangles
+   (tools: glb simplify). They replace the shapes above as soon as pieces.json loads; the clip sits on the sample's end: its legs go
+   down inside the end wall and its hook sticks out past the end, above the rim. */
+/* crease-angle normals: faces within 35 degrees of each other share a smoothed normal (flat walls look flat, corners stay sharp) */
+function creased(P,I,deg){const nv=P.length/3,nf=I.length/3,FN=new Float32Array(nf*3),adj=Array.from({length:nv},()=>[]),cmin=Math.cos(deg*Math.PI/180);
+  for(let f=0;f<nf;f++){const a=I[f*3]*3,b=I[f*3+1]*3,c=I[f*3+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
+    FN[f*3]=uy*vz-uz*vy;FN[f*3+1]=uz*vx-ux*vz;FN[f*3+2]=ux*vy-uy*vx;for(let k=0;k<3;k++)adj[I[f*3+k]].push(f)}
+  const len=f=>Math.hypot(FN[f*3],FN[f*3+1],FN[f*3+2])||1,pos=new Float32Array(nf*9),nor=new Float32Array(nf*9);
+  for(let f=0;f<nf;f++){const lf=len(f);for(let k=0;k<3;k++){const v=I[f*3+k];let x=0,y=0,z=0;for(const g of adj[v]){const lg=len(g);if((FN[f*3]*FN[g*3]+FN[f*3+1]*FN[g*3+1]+FN[f*3+2]*FN[g*3+2])/(lf*lg)>=cmin){x+=FN[g*3];y+=FN[g*3+1];z+=FN[g*3+2]}}
+    const l=Math.hypot(x,y,z)||1,o=(f*3+k)*3;nor[o]=x/l;nor[o+1]=y/l;nor[o+2]=z/l;pos[o]=P[v*3];pos[o+1]=P[v*3+1];pos[o+2]=P[v*3+2]}}return{pos,nor}}
+fetch('pieces.json').then(r=>r.json()).then(d=>{for(const [g,k] of [[pieceGeo,'sample'],[clipGeo,'clip']]){const m=d[k];if(!m)continue;const C=creased(m.p,m.i,35);
+  for(const a of Object.keys(g.attributes))g.deleteAttribute(a);g.setIndex(null);g.setAttribute('position',new THREE.BufferAttribute(C.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(C.nor,3));g.computeBoundingSphere();g.computeBoundingBox()}}).catch(()=>{});
 const clipMat=new THREE.MeshStandardMaterial({color:0xd9dde2,roughness:.45,emissive:0x2a2d31});/* light grey plastic, never lost in shadow */
 function newPiece(color,spec,orig){const g=new THREE.Group(),m=new THREE.Mesh(pieceGeo,pieceMat[color]);g.add(m);if(spec){const c=new THREE.Mesh(clipGeo,clipMat);g.add(c)}scene.add(g);const p={g,color,spec,state:'floor',orig:!!orig};pieces.push(p);return p}
 
@@ -173,7 +185,7 @@ loader.load('field.glb',gltf=>{const floor=new THREE.MeshStandardMaterial({color
    its CAD position, where its back face sits against the holder (the X-Mounted Tray), and the rollers push the sample into the holder.
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
 /* BUILD: shown at the bottom left of the screen, so you can see which version of the game is running */
-const BUILD='Nov 9 · real sample and specimen models';
+const BUILD='Nov 9 · official CAD sample and clip models';
 {const b=document.createElement('div');b.id='build';b.textContent='ITD dev build: '+BUILD;b.style.cssText='position:fixed;left:8px;bottom:6px;font:11px system-ui,sans-serif;color:#fff;opacity:.55;pointer-events:none;z-index:50;text-shadow:0 1px 2px #000';document.body.appendChild(b);console.log('Into the Deep build:',BUILD)}
 const HMAX=.6,/* the lift's full height for samples (three box-tube stages) */CLAW={back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62,a0:-2.45,R0:.26,pz:-.04,py:.43},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,roll:0,claw:1/* claw: 1 open, 0 closed */},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
 let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,rollers=[],fingers=[];
