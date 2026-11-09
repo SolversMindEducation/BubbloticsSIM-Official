@@ -1,11 +1,13 @@
 /* DEV LOCK: this is a development build, so nobody can open any page, game file or API without signing in first.
    It runs on Vercel's servers (Routing Middleware) before anything is sent, so it can't be skipped from the browser.
-   - The username and password are not stored here, only a SHA-256 hash of them (CRED). Signing in sets a cookie
-     holding a token made from them; only the hash of that token (TOKEN) is stored, so the cookie can't be made from this file.
+   - There are two logins (ACCOUNTS): the dev team's and the beta testers'. Either one lets you in.
+   - The usernames and passwords are not stored here, only a SHA-256 hash of each (cred). Signing in sets a cookie holding
+     a token made from them; only the hash of that token (token) is stored, so the cookie can't be made from this file.
    - To turn the lock off for a deployment, set the environment variable DEV_LOCK=off in Vercel and redeploy.
-   - To change the login, put the new hashes here (see the comment at the bottom). */
-const CRED='58383265e57bc56d242b47bead8e7be1d346a87bdf4ad494ba80c595efcf9deb',
-      TOKEN='fa85677311a40b8799a6c4ecbae441c8daec15d02f67b1520300bf932712aea9',
+   - To add or change a login, put its hashes here (see the comment at the bottom). */
+const ACCOUNTS=[
+  {who:'dev',cred:'58383265e57bc56d242b47bead8e7be1d346a87bdf4ad494ba80c595efcf9deb',token:'fa85677311a40b8799a6c4ecbae441c8daec15d02f67b1520300bf932712aea9'},
+  {who:'beta tester',cred:'b26eafc10633cfb38a1d7fe7dd84e21bc29589b973ddc6f2a94ecc819a2e008f',token:'f3a924b3105986b2a90cc430557ae84179cd79244ccf40bb572cdf2abca3da6e'}],
       COOKIE='bb_dev',LOGIN='/__devlogin';
 
 export const config={matcher:'/:path*'};
@@ -21,10 +23,10 @@ export default async function middleware(req){
  if(url.pathname===LOGIN&&req.method==='POST'){
   let f;try{f=await req.formData()}catch(e){f=new FormData()}
   const u=String(f.get('u')||'').trim(),p=String(f.get('p')||''),next=safeNext(String(f.get('next')||'/'));
-  if(await sha(u+':'+p)===CRED){const tok=await sha('bubblotics-dev-lock:'+u+':'+p);
+  const ch=await sha(u+':'+p);if(ACCOUNTS.some(a=>a.cred===ch)){const tok=await sha('bubblotics-dev-lock:'+u+':'+p);
    return new Response(null,{status:303,headers:{Location:next,'Set-Cookie':COOKIE+'='+tok+'; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax','Cache-Control':'no-store'}})}
   return page(next,true)}
- const c=cookie(req,COOKIE);if(c&&await sha(c)===TOKEN)return go();
+ const c=cookie(req,COOKIE);if(c){const th=await sha(c);if(ACCOUNTS.some(a=>a.token===th))return go()}
  if(url.pathname.startsWith('/api/'))return new Response(JSON.stringify({error:'locked'}),{status:401,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  return page(url.pathname+url.search,false)}
 
@@ -43,7 +45,7 @@ button{margin-top:20px;width:100%;padding:12px;border:0;border-radius:10px;backg
 button:hover{background:#2b80ee}.err{margin-top:14px;color:#ff8a8a;font-size:14px;min-height:1em}
 </style></head><body><form class="card" method="post" action="${LOGIN}">
 <div class="lock"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-<h1>Bubblotics Sim</h1><p>This is a development build. Sign in to play.</p>
+<h1>Bubblotics Sim</h1><p>This is a development build. Sign in to play (dev team or beta tester).</p>
 <input type="hidden" name="next" value="${esc(next)}">
 <label for="u">Username</label><input id="u" name="u" autocomplete="username" autocapitalize="off" spellcheck="false" required autofocus>
 <label for="p">Password</label><input id="p" name="p" type="password" autocomplete="current-password" required>
