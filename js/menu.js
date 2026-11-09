@@ -203,4 +203,6 @@
 
 
  open('main');
+ /* a link can open the menu on another screen, e.g. ?go=games (from the Into the Deep menu) */
+ try{var GO=new URLSearchParams(location.search).get('go');if(GO&&M.querySelector('.bbscr[data-s="'+GO.replace(/[^a-z]/g,'')+'"]'))show(GO)}catch(x){}
 })();
