@@ -185,10 +185,10 @@ loader.load('field.glb',gltf=>{const floor=new THREE.MeshStandardMaterial({color
    its CAD position, where its back face sits against the holder (the X-Mounted Tray), and the rollers push the sample into the holder.
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
 /* BUILD: shown at the bottom left of the screen, so you can see which version of the game is running */
-const BUILD='Nov 9 · specimens hang from the bar by their clip';
+const BUILD='Nov 9 · the claw holds pieces by the end';
 {const b=document.createElement('div');b.id='build';b.textContent='ITD dev build: '+BUILD;b.style.cssText='position:fixed;left:8px;bottom:6px;font:11px system-ui,sans-serif;color:#fff;opacity:.55;pointer-events:none;z-index:50;text-shadow:0 1px 2px #000';document.body.appendChild(b);console.log('Into the Deep build:',BUILD)}
 const HMAX=.6,/* the lift's full height for samples (three box-tube stages) */CLAW={back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62,a0:-2.45,R0:.26,pz:-.04,py:.43},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,roll:0,claw:1/* claw: 1 open, 0 closed */},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
-let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,rollers=[],fingers=[];
+let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,holdPt=null,rollers=[],fingers=[];const HPREL={p:new V3(-.3,.6,.3),q:new THREE.Quaternion()};
 function batchMeshes(list,off){const B=new Map();list.forEach(o=>{prepMat(o.material);const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(off)g.translate(-off.x,-off.y,-off.z);g.deleteAttribute('normal');
   const k=o.material.uuid+'|'+Object.keys(g.attributes).sort().join(',')+'|'+(g.index?1:0);if(!B.has(k))B.set(k,{m:o.material,g:[]});B.get(k).g.push(g)});
   const out=new THREE.Group();B.forEach(b=>{const mg=THREE.BufferGeometryUtils.mergeBufferGeometries(b.g,false);if(mg){mg.computeBoundingSphere();out.add(new THREE.Mesh(mg,b.m))}});return out}
@@ -225,24 +225,31 @@ loader.load('robot.glb',gltf=>{const m=gltf.scene;m.updateMatrixWorld(true);let 
   const P=(x,y,z)=>new V3(x,y,z).add(SH),PH=P(0,.109,.132),PA=P(0,.435,-.04);TIPF=P(0,0,.186).z;/* TIPF: how far ahead of the robot's centre the head's mouth (its front tubing rollers) is when it is tipped down *//* PH: the intake head's pivot shaft (with its belt pulley); PA: the arm servo */
   const body=new THREE.Group();body.rotation.y=Math.PI;rig.add(body);body.add(batchMeshes(G.static));
   slideG=new THREE.Group();body.add(slideG);slideG.add(batchMeshes(G.slide));headP=new THREE.Group();headP.position.copy(PH);slideG.add(headP);headP.add(batchMeshes(G.head,PH));headTip=new THREE.Object3D();headTip.position.copy(P(0,.163,.178).sub(PH));headP.add(headTip);headIn=new THREE.Object3D();headIn.position.copy(P(0,.155,.12).sub(PH));headP.add(headIn);
-  /* the sample's place in the holder is where the claw reaches it: ARM.xfer is the arm angle that brings the claw down to it */
-  {const cv=P(0,.235,-.205).sub(PA),tv=P(0,.15,-.005).sub(PA),R0=Math.hypot(cv.y,cv.z),a0=Math.atan2(cv.z,cv.y),a1=Math.atan2(tv.z,tv.y);let d=a1-a0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;ARM.xfer=d;
-   tray=new THREE.Object3D();tray.position.copy(PA).add(new V3(0,Math.cos(a1)*R0,Math.sin(a1)*R0));slideG.add(tray)}
+  /* HOW THE CLAW HOLDS A PIECE: by one end, between its fingers, the piece pointing straight out along the claw (CAD -z at rest), its clip
+     end (for a specimen) away from the claw. HOLD is where the held piece's centre sits in the arm. The sample's place in the holder is
+     where that hold point comes closest to the holder (ARM.xfer is that arm angle), at the claw's angle there, so the claw closes on it
+     without anything jumping. */
+  const HOLD=P(0,.222,-.2825).sub(PA),rotX=(v,a)=>new V3(0,v.y*Math.cos(a)-v.z*Math.sin(a),v.y*Math.sin(a)+v.z*Math.cos(a));
+  {const tv=P(0,.15,-.005).sub(PA);let best=9;for(let a=-1.8;a<=0;a+=.005){const d=rotX(HOLD,a).distanceTo(tv);if(d<best){best=d;ARM.xfer=a}}
+   tray=new THREE.Object3D();tray.position.copy(PA).add(rotX(HOLD,ARM.xfer));tray.quaternion.setFromAxisAngle(new V3(1,0,0),ARM.xfer);slideG.add(tray)}
   /* the arm's other poses, from the CAD: straight back at claw height to take a specimen from the human player (ARM.wall), and over
      the top of the robot to clip a specimen onto the high or low chamber bar in front of it (ARM.cHi, ARM.cLo, with the lift at SPECH
      for the high bar). CLAW tells where the claw is then (distance behind or ahead of the robot's centre, and its height). */
   {const cv=P(0,.235,-.205).sub(PA),R0=Math.hypot(cv.y,cv.z),a0=Math.atan2(cv.z,cv.y),pos=a=>({ahead:PA.z+Math.sin(a)*R0,up:PA.y+Math.cos(a)*R0});
-   ARM.wall=-Math.PI/2-a0;CLAW.back=-pos(-Math.PI/2).ahead;CLAW.h=PA.y;
+   CLAW.h=PA.y;
    CLAW.bb=-pos(a0+ARM.basket).ahead;CLAW.bh=pos(a0+ARM.basket).up;CLAW.a0=a0;CLAW.R0=R0;CLAW.pz=PA.z;CLAW.py=PA.y;/* the claw over a basket: how far behind the robot's centre, and how high (lift down) */
    const fwdA=dy=>Math.acos(Math.max(-1,Math.min(1,dy/R0)));/* angle from straight up to a forward pose with the claw dy above the pivot */
    const aHi=fwdA(CHAMBER.high+.035-FLOOR-PA.y-SPECH),aLo=fwdA(CHAMBER.low+.035-FLOOR-PA.y);
    ARM.cHi=aHi-a0;ARM.cLo=aLo-a0;CLAW.fHi=pos(aHi).ahead;CLAW.fLo=pos(aLo).ahead}
   rollers=RS.filter(r=>r.list.length).map(r=>{const at=P(0,r.y,r.z),g=new THREE.Group();g.position.copy(at.clone().sub(PH));g.add(batchMeshes(r.list,at));g.userData.d=r.d;headP.add(g);return g});
   midG=new THREE.Group();body.add(midG);midG.add(batchMeshes(G.mid));finG=new THREE.Group();body.add(finG);finG.add(batchMeshes(G.fin));
-  armP=new THREE.Group();armP.position.copy(PA);finG.add(armP);armP.add(batchMeshes(G.arm,PA));claw=new THREE.Object3D();claw.position.copy(P(0,.235,-.205).sub(PA));armP.add(claw);
+  armP=new THREE.Group();armP.position.copy(PA);finG.add(armP);armP.add(batchMeshes(G.arm,PA));claw=new THREE.Object3D();claw.position.copy(P(0,.235,-.205).sub(PA));armP.add(claw);holdPt=new THREE.Object3D();holdPt.position.copy(HOLD);armP.add(holdPt);
+  /* the human player's specimen is held up where the claw takes it: the arm swung back with the claw pointing straight up (ARM.wall), so the
+     specimen stands upright with its clip on top; HPREL is that pose relative to the robot */
+  ARM.wall=Math.PI/2;armP.rotation.x=ARM.wall;rig.updateMatrixWorld(true);{const M=new THREE.Matrix4().copy(rig.matrixWorld).invert().multiply(holdPt.matrixWorld),sc=new V3();M.decompose(HPREL.p,HPREL.q,sc)}armP.rotation.x=0;rig.updateMatrixWorld(true);
   /* the claw's two fingers hinge on their vertical bolts (x = +-1.6 cm) and open and close */
   fingers=[['finR',.016,1],['finL',-.016,-1]].filter(([k])=>G[k].length).map(([k,x,d])=>{const at=P(x,.223,-.235),g=new THREE.Group();g.position.copy(at.clone().sub(PA));g.add(batchMeshes(G[k],at));g.userData.d=d;armP.add(g);return g});
-  window.ITD_PARTS={obj:{slideG,headP,headIn,tray,claw,fingers},fingers:[G.finR.length,G.finL.length],ARM,CLAW,armXfer:ARM.xfer,rollers:RS.map(r=>r.list.length),pivot:PH.toArray(),static:G.static.length,slide:G.slide.length,head:G.head.length,mid:G.mid.length,fin:G.fin.length,arm:G.arm.length,loose:loose.length};done()},undefined,fail);
+  window.ITD_PARTS={obj:{slideG,headP,headIn,tray,claw,fingers,holdPt},HPREL,fingers:[G.finR.length,G.finL.length],ARM,CLAW,armXfer:ARM.xfer,rollers:RS.map(r=>r.list.length),pivot:PH.toArray(),static:G.static.length,slide:G.slide.length,head:G.head.length,mid:G.mid.length,fin:G.fin.length,arm:G.arm.length,loose:loose.length};done()},undefined,fail);
 fetch('samples.json').then(r=>r.json()).then(d=>{SBOX=d.box;const off=new V3(...d.box.c);d.s.forEach(e=>{const M=new THREE.Matrix4().fromArray(e.m),p=newPiece(e.c,false,true),pos=new V3(),q=new THREE.Quaternion(),sc=new V3();M.decompose(pos,q,sc);p.g.position.copy(off.clone().applyMatrix4(M));p.g.quaternion.copy(q);p.home={p:p.g.position.clone(),q:q.clone()}});
   [[.65,1,'y'],[.65,-1,'r'],[-.65,1,'b'],[-.65,-1,'y']].forEach(([x,sz,col])=>[1.215,1.468,1.722].forEach(z=>{const p=newPiece(col,false,true);p.g.position.set(x,FLOOR+.019,sz*z);p.g.rotation.y=Math.PI/2;p.home={p:p.g.position.clone(),q:p.g.quaternion.clone()}}));done()}).catch(fail);
 
@@ -254,6 +261,7 @@ function reset(){pieces.slice().forEach(p=>{if(!p.orig){scene.remove(p.g);pieces
   R.seq=null;R.xfer=null;R.grab=null;Object.assign(R,{x:1.45*S,z:-.3*S,yaw:Math.PI/2+(S<0?Math.PI:0),vx:0,vz:0,u:0,v:0,om:0,lift:0,lh:0,held:null,asc:0,cp:0,rise:0});hold(newPiece(OWN,true));
   T=0;running=false;over=false;anims=[];human=[];$('res').hidden=true;toast('Drive to start · score the preloaded specimen on the '+ALLY+' chamber')}
 function hold(p){R.held=p;p.state='held'}
+const holdPose=g=>{rig.updateMatrixWorld(true);holdPt.getWorldPosition(g.position);holdPt.getWorldQuaternion(g.quaternion)};/* a piece in the claw */
 const clawPos=v=>{if(claw){rig.updateMatrixWorld(true);return claw.getWorldPosition(v)}const [x,z]=toWorld(0,HL);return v.set(x,FLOOR+.3,z)};
 const objPos=(o,v)=>{rig.updateMatrixWorld(true);return o.getWorldPosition(v)};
 const tipPos=v=>{if(headTip){rig.updateMatrixWorld(true);return headTip.getWorldPosition(v)}const [x,z]=toWorld(0,-(HL+.05));return v.set(x,FLOOR+.05,z)};
@@ -375,7 +383,7 @@ function step(dt){
   pieceCollide(dt);
   /* intake: hold the intake key to reach out and grab the nearest piece in front */
   /* taking a specimen from the human player: back up to it and press intake; the arm swings straight back and the claw closes on it */
-  let hpSp=null;if(!over&&down('shift')&&!R.held&&!R.xfer&&!R.grab&&R.asc<2){const [cx,cz]=toWorld(0,CLAW.back);hpSp=pieces.find(p=>p.state==='hp'&&Math.hypot(p.g.position.x-cx,p.g.position.z-cz)<.14);
+  let hpSp=null;if(!over&&down('shift')&&!R.held&&!R.xfer&&!R.grab&&R.asc<2){const [cx,cz]=toWorld(HPREL.p.x,HPREL.p.z);hpSp=pieces.find(p=>p.state==='hp'&&Math.hypot(p.g.position.x-cx,p.g.position.z-cz)<.14);
     if(hpSp){R.grab={p:hpSp,t:0,a0:MECH.arm};hpSp.state='transfer'}}
   if(R.grab){const G2=R.grab;G2.t+=dt;if(G2.t>.45&&G2.p.state==='transfer'){hold(G2.p);toast('Got the specimen')}if(G2.t>1)R.grab=null}
   const intake=!over&&down('shift')&&!R.held&&!R.xfer&&!R.grab&&R.asc<2;let extT=0;
@@ -407,20 +415,20 @@ function step(dt){
    const hT=R.xfer||R.grab?0:bH!=null?bH:R.lh*(spec||(R.seq&&R.seq.kind==='chamber')?SPECH:HMAX);MECH.hb=(MECH.hb||0)+(hT-(MECH.hb||0))*Math.min(1,dt*8)}MECH.h=MECH.hb-(R.seq&&R.seq.kind==='chamber'?.05*sm(R.seq.t,.6,.75)*(1-sm(R.seq.t,.85,1)):0);/* the lift comes down for the transfer *//* clipping a specimen: the lift pulls down a little onto the bar */
   if(slideG){slideG.position.z=MECH.ext;headP.rotation.x=MECH.flip;rollers.forEach(r=>r.rotation.x=MECH.roll*r.userData.d);midG.position.y=MECH.h/2;finG.position.y=MECH.h;armP.rotation.x=MECH.arm;fingers.forEach(f=>f.rotation.y=f.userData.d*.6*MECH.claw)}
   /* the human player holds the new specimen up over the wall at the observation zone, at claw height, for the robot to take */
-  human=human.filter(e=>{if((e.t-=dt)>0)return true;const sp=newPiece(OWN,true);sp.state='hp';sp.g.position.set(S*(WALL-.03),FLOOR+CLAW.h,S*Math.min(-1.35,Math.max(-1.62,S*e.z)));sp.g.rotation.set(Math.PI/2,Math.PI/2,0);toast('Specimen ready: back up to the human player and press '+lab('shift'));return false});
+  human=human.filter(e=>{if((e.t-=dt)>0)return true;const sp=newPiece(OWN,true);sp.state='hp';sp.g.position.set(S*(WALL-.06),FLOOR+HPREL.p.y,S*Math.min(-1.35,Math.max(-1.62,S*e.z)));sp.g.quaternion.setFromAxisAngle(new V3(0,1,0),S>0?Math.PI/2:-Math.PI/2).multiply(HPREL.q);/* upright, as the claw will meet it with the robot's back to the wall */toast('Specimen ready: back up to the human player and press '+lab('shift'));return false});
   anims=anims.filter(a=>{a.t+=dt;const u=Math.min(1,a.t/a.dur),e=a.drop?u*u:u*u*(3-2*u);a.p.g.position.lerpVectors(a.from,a.to,e);if(!a.drop)a.p.g.position.y+=Math.sin(u*Math.PI)*.12;a.p.g.quaternion.slerp(a.q,.2);if(u>=1){a.then();return false}return true});
   rig.position.set(R.x,FLOOR+R.rise,R.z);rig.rotation.y=R.yaw;shadow.position.set(R.x,FLOOR+.002,R.z);shadow.rotation.z=R.yaw;shadow.scale.set(HW*2.6,HL*2.6,1);shadow.material.opacity=1-R.rise;
   /* the piece the robot holds rides in the claw; during the transfer it goes from the intake head up into the claw */
-  const pv=new V3();if(R.held&&R.held.state==='held'){clawPos(R.held.g.position);R.held.g.rotation.set(R.held.spec?Math.PI/2:0,R.yaw+Math.PI/2,0)}
-  if(R.grab&&R.grab.p.state==='transfer'&&R.grab.t>.25)R.grab.p.g.position.lerp(clawPos(pv),sm(R.grab.t,.25,.45));/* the claw closes on the human player's specimen */
+  const pv=new V3();if(R.held&&R.held.state==='held'){if(holdPt)holdPose(R.held.g);else clawPos(R.held.g.position)}
+  if(holdPt&&R.grab&&R.grab.p.state==='transfer'&&R.grab.t>.25){const g=R.grab.p.g,k=sm(R.grab.t,.25,.45),T=new THREE.Object3D();holdPose(T);g.position.lerp(T.position,k);g.quaternion.slerp(T.quaternion,k)}/* the claw closes on the human player's specimen */
   if(R.xfer){const X=R.xfer,t=X.t,g=X.p.g;
     if(!headIn){tipPos(pv);g.position.lerpVectors(pv,clawPos(new V3()),sm(t,.3,1))}
     else if(t<.3){if(!X.from)X.from=g.position.clone();g.position.lerpVectors(X.from,objPos(headIn,pv),sm(t,0,.3))}
     else if(t<.75)objPos(headIn,g.position);
-    else if(t<1)g.position.lerpVectors(objPos(headIn,pv),objPos(tray,new V3()),sm(t,.75,.95));
-    else if(t<1.15)g.position.lerpVectors(objPos(tray,pv),clawPos(new V3()),sm(t,1,1.15));/* the claw closes on it */
-    else clawPos(g.position);
-    g.rotation.set(0,R.yaw+Math.PI/2,0)}
+    if(headIn&&t<.75)g.rotation.set(0,R.yaw+Math.PI/2,0);
+    else if(headIn&&t<1){/* out of the head into the holder, settling at the holder's angle */const k=sm(t,.75,.95),q0=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,R.yaw+Math.PI/2,0)),q1=new THREE.Quaternion();
+      g.position.lerpVectors(objPos(headIn,pv),objPos(tray,new V3()),k);tray.getWorldQuaternion(q1);g.quaternion.copy(q0).slerp(q1,k)}
+    else if(headIn)holdPose(g)/* the arm is down at the holder: the claw closes on it and lifts it out */}
   if(toastT>0&&(toastT-=dt)<=0)$('toast').classList.remove('on')}
 
 let barT=0;
