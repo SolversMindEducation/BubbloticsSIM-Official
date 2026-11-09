@@ -142,11 +142,11 @@ fetch('samples.json').then(r=>r.json()).then(d=>{SBOX=d.box;const off=new V3(...
   [[.65,1,'y'],[.65,-1,'r'],[-.65,1,'b'],[-.65,-1,'y']].forEach(([x,sz,col])=>[1.215,1.468,1.722].forEach(z=>{const p=newPiece(col,false,true);p.g.position.set(x,FLOOR+.019,sz*z);p.g.rotation.y=Math.PI/2;p.home={p:p.g.position.clone(),q:p.g.quaternion.clone()}}));done()}).catch(fail);
 
 /* ---------- state ---------- */
-const R={x:0,z:0,yaw:0,vx:0,vz:0,om:0,lift:0,lh:0,held:null,asc:0,cp:0,rise:0};
+const R={x:0,z:0,yaw:0,vx:0,vz:0,u:0,v:0,om:0,lift:0,lh:0,held:null,asc:0,cp:0,rise:0};
 let T=0,running=false,over=false,paused=false,cam=0,zoom=1,grabT=0,anims=[],human=[],toastT=0;
 try{cam=+(localStorage.getItem('itd_cam')||0)%4}catch(x){}
 function reset(){pieces.slice().forEach(p=>{if(!p.orig){scene.remove(p.g);pieces.splice(pieces.indexOf(p),1)}else{p.state='floor';p.g.position.copy(p.home.p);p.g.quaternion.copy(p.home.q)}});
-  Object.assign(R,{x:1.45,z:-.3,yaw:Math.PI/2,vx:0,vz:0,om:0,lift:0,lh:0,held:null,asc:0,cp:0,rise:0});hold(newPiece('r',true));
+  Object.assign(R,{x:1.45,z:-.3,yaw:Math.PI/2,vx:0,vz:0,u:0,v:0,om:0,lift:0,lh:0,held:null,asc:0,cp:0,rise:0});hold(newPiece('r',true));
   T=0;running=false;over=false;anims=[];human=[];$('res').hidden=true;toast('Drive to start · score the preloaded specimen on the red chamber')}
 function hold(p){R.held=p;p.state='held'}
 
@@ -172,6 +172,18 @@ function menuKey(e){const L=pmItems(),i=L.indexOf(PM.querySelector('.bbitem.sel'
 const fwd=y=>[-Math.sin(y),-Math.cos(y)];
 function toLocal(x,z){const dx=x-R.x,dz=z-R.z,c=Math.cos(R.yaw),s=Math.sin(R.yaw);return[dx*c-dz*s,dx*s+dz*c]}
 function toWorld(lx,lz){const c=Math.cos(R.yaw),s=Math.sin(R.yaw);return[R.x+lx*c+lz*s,R.z-lx*s+lz*c]}
+/* BIOBUZZ's drivetrain: wheel positions (m, robot frame: forward, right), roller directions, wheel radius, top wheel speed */
+const WPOS=[[-.1525,-.169],[-.1525,.168],[.1525,-.169],[.1525,.168]],RAT=[1,-1,-1,1],RAD=.052,WMAXR=500*2*Math.PI/60,VMAX=RAD*WMAXR,OMAX=RAD*WMAXR/(.1525+.169);
+function wheelRate(k,u,v,om){return-(u+RAT[k]*v+om*(WPOS[k][1]+RAT[k]*WPOS[k][0]))/RAD}
+let UC={d:1,t:1};try{const sv=JSON.parse(localStorage.getItem('bb_cfg')||'null');if(sv&&sv.d>=.1&&sv.d<=1&&sv.t>=.1&&sv.t<=1)UC=sv}catch(x){}/* the Drive / Turn speed sliders */
+function F0(r){const f=fwd(r.yaw),rt=[Math.cos(r.yaw),-Math.sin(r.yaw)];return{vx:f[0]*r.u+rt[0]*r.v,vz:f[1]*r.u+rt[1]*r.v}}
+/* COLLISIONS like BIOBUZZ: the robot is pushed out of the walls and field parts instead of being stopped dead, so it slides along them */
+function collide(){for(let it=0;it<3;it++){const c=Math.cos(R.yaw),s=Math.sin(R.yaw);
+  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){if(Math.abs(i)<2&&Math.abs(j)<2)continue;const lx=HW*i/2,lz=HL*j/2,px=R.x+lx*c+lz*s,pz=R.z-lx*s+lz*c;
+    if(px>WALL)R.x-=px-WALL;else if(px<-WALL)R.x-=px+WALL;if(pz>WALL)R.z-=pz-WALL;else if(pz<-WALL)R.z-=pz+WALL;
+    for(const o of OBST)if(px>o.x0&&px<o.x1&&pz>o.z0&&pz<o.z1){const d=[px-o.x0,o.x1-px,pz-o.z0,o.z1-pz],m=Math.min(...d);if(m===d[0])R.x-=d[0];else if(m===d[1])R.x+=d[1];else if(m===d[2])R.z-=d[2];else R.z+=d[3]}}
+  for(const o of OBST)for(const [ox,oz] of [[o.x0,o.z0],[o.x1,o.z0],[o.x0,o.z1],[o.x1,o.z1]]){const dx=ox-R.x,dz=oz-R.z,lx=dx*c-dz*s,lz=dx*s+dz*c,px=HW-Math.abs(lx),pz=HL-Math.abs(lz);
+    if(px>0&&pz>0){if(px<pz){const m=-Math.sign(lx)*px;R.x+=m*c;R.z-=m*s}else{const m=-Math.sign(lz)*pz;R.x+=m*s;R.z+=m*c}}}}}
 function blocked(x,z,yaw){const c=Math.cos(yaw),s=Math.sin(yaw);
   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){if(Math.abs(i)<2&&Math.abs(j)<2)continue;const lx=HW*i/2,lz=HL*j/2,px=x+lx*c+lz*s,pz=z-lx*s+lz*c;if(Math.abs(px)>WALL||Math.abs(pz)>WALL)return true;for(const o of OBST)if(px>o.x0&&px<o.x1&&pz>o.z0&&pz<o.z1)return true}
   for(const o of OBST)for(const [ox,oz] of [[o.x0,o.z0],[o.x1,o.z0],[o.x0,o.z1],[o.x1,o.z1]]){const dx=ox-x,dz=oz-z;if(Math.abs(dx*c-dz*s)<HW&&Math.abs(dx*s+dz*c)<HL)return true}return false}
@@ -207,14 +219,22 @@ function step(dt){
     if(R.asc===2&&R.cp>5){if(R.lift===1&&R.lh>.95){R.asc=3;toast('Ascent level 3 +30')}else if(R.cp<5.1)toast('Raise the lift ('+lab('i')+') to reach the high rung for level 3')}}
   else if(R.asc<2)R.cp=Math.min(R.cp,R.asc?.5:0);
   R.rise+=([0,0,.42,.82][R.asc]-R.rise)*Math.min(1,dt*2.5);
-  /* driving: robot-centric in the robot cameras, field-centric (forward = away from the red drivers) in the full-field and driver cameras */
+  /* DRIVING, exactly as BIOBUZZ: mecanum on 500 rpm wheels (104 mm), so 2.72 m/s and 8.47 rad/s flat out, scaled by the Drive / Turn speed
+     sliders (Settings, match settings). No mix of driving, strafing and turning may ask a wheel for more than 500 rpm: the whole command is
+     scaled down together, like a real motor controller. The robot eases toward the command (rate 7/s) and moves in steps of at most 3 cm,
+     each followed by its collisions. Robot-centric in the robot cameras; in the full-field and driver cameras forward is away from the red drivers. */
   const can=!over&&R.asc<2,ax=can?(down('w')-down('s')):0,ay=can?(down('d')-down('a')):0,at=can?(down('j')-down('l')):0;
-  let f=fwd(R.yaw),rt=[Math.cos(R.yaw),-Math.sin(R.yaw)];if(cam>=2){f=[-1,0];rt=[0,-1]}
-  const sp=1.6*(R.lh>.5?.6:1),k=1-Math.exp(-dt*9);R.vx+=((f[0]*ax+rt[0]*ay)*sp-R.vx)*k;R.vz+=((f[1]*ax+rt[1]*ay)*sp-R.vz)*k;R.om+=(at*2.8-R.om)*k;
-  if(Math.abs(R.vx)+Math.abs(R.vz)>.01&&R.asc===1){R.asc=0;R.cp=0}
-  const n=Math.max(1,Math.ceil(Math.hypot(R.vx,R.vz)*dt/.01));
-  for(let i=0;i<n;i++){const h=dt/n;const x=R.x+R.vx*h;if(!blocked(x,R.z,R.yaw))R.x=x;else R.vx*=.2;const z=R.z+R.vz*h;if(!blocked(R.x,z,R.yaw))R.z=z;else R.vz*=.2;
-    const y=R.yaw+R.om*h;if(!blocked(R.x,R.z,y))R.yaw=y;else{let ok=false;for(let d=.004;d<=.016&&!ok;d+=.004)for(let a=0;a<8&&!ok;a++){const nx=R.x+Math.cos(a*Math.PI/4)*d,nz=R.z+Math.sin(a*Math.PI/4)*d;if(!blocked(nx,nz,y)){R.x=nx;R.z=nz;R.yaw=y;ok=true}}if(!ok)R.om=0}}
+  const f=fwd(R.yaw),rt=[Math.cos(R.yaw),-Math.sin(R.yaw)];
+  let uT=ax*VMAX*UC.d,vT=ay*VMAX*UC.d,oT=at*OMAX*UC.t;
+  if(cam===1){uT=-uT;vT=-vT}/* front camera: the controls flip, like BIOBUZZ */
+  if(cam>=2){const wx=-uT,wz=-vT;uT=wx*f[0]+wz*f[1];vT=wx*rt[0]+wz*rt[1]}
+  if(over){uT=vT=oT=0}
+  let wmx=0;for(let k2=0;k2<4;k2++)wmx=Math.max(wmx,Math.abs(wheelRate(k2,uT,vT,oT)));if(wmx>WMAXR){const sc2=WMAXR/wmx;uT*=sc2;vT*=sc2;oT*=sc2}
+  const kk=Math.min(1,dt*7);R.u+=(uT-R.u)*kk;R.v+=(vT-R.v)*kk;R.om+=(oT-R.om)*kk;
+  if(Math.abs(R.u)+Math.abs(R.v)>.01&&R.asc===1){R.asc=0;R.cp=0}
+  const n=Math.max(1,Math.ceil((Math.hypot(R.u,R.v)*dt+Math.abs(R.om)*dt*.3)/.03)),h=dt/n;
+  for(let i=0;i<n;i++){R.yaw+=R.om*h;const F=fwd(R.yaw),RT=[Math.cos(R.yaw),-Math.sin(R.yaw)];R.x+=(F[0]*R.u+RT[0]*R.v)*h;R.z+=(F[1]*R.u+RT[1]*R.v)*h;collide()}
+  R.vx=F0(R).vx;R.vz=F0(R).vz;
   /* pieces on the floor are pushed out of the robot */
   pieces.forEach(p=>{if(p.state!=='floor')return;const g=p.g.position;if(g.y>.15)return;let [lx,lz]=toLocal(g.x,g.z);const mx=HW+.025,mz=HL+.025;if(Math.abs(lx)>=mx||Math.abs(lz)>=mz)return;
     if(mx-Math.abs(lx)<mz-Math.abs(lz))lx=Math.sign(lx||1)*mx;else lz=Math.sign(lz||1)*mz;const w=toWorld(lx,lz);g.x=Math.max(-WALL+.03,Math.min(WALL-.03,w[0]));g.z=Math.max(-WALL+.03,Math.min(WALL-.03,w[1]))});
