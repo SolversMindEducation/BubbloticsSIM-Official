@@ -185,7 +185,7 @@ loader.load('field.glb',gltf=>{const floor=new THREE.MeshStandardMaterial({color
    its CAD position, where its back face sits against the holder (the X-Mounted Tray), and the rollers push the sample into the holder.
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
 /* BUILD: shown at the bottom left of the screen, so you can see which version of the game is running */
-const BUILD='Nov 9 · official CAD sample and clip models';
+const BUILD='Nov 9 · specimens hang from the bar by their clip';
 {const b=document.createElement('div');b.id='build';b.textContent='ITD dev build: '+BUILD;b.style.cssText='position:fixed;left:8px;bottom:6px;font:11px system-ui,sans-serif;color:#fff;opacity:.55;pointer-events:none;z-index:50;text-shadow:0 1px 2px #000';document.body.appendChild(b);console.log('Into the Deep build:',BUILD)}
 const HMAX=.6,/* the lift's full height for samples (three box-tube stages) */CLAW={back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62,a0:-2.45,R0:.26,pz:-.04,py:.43},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,roll:0,claw:1/* claw: 1 open, 0 closed */},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
 let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,rollers=[],fingers=[];
@@ -325,7 +325,12 @@ function release(kind,p){
     pieces.forEach(q=>{if(q!==p&&(q.state===(hi?'bHigh':'bLow')||(q.state==='flying'&&q.bk===(hi?2:1)))&&Math.hypot(q.to?q.to.x-tx:q.g.position.x-tx,q.to?q.to.z-tz:q.g.position.z-tz)<.075)y=Math.max(y,(q.to?q.to.y:q.g.position.y)+.034)});
     p.bk=hi?2:1;p.to=new V3(tx,Math.min(y,bot+.16),tz);
     fly(p,p.to.clone(),new THREE.Quaternion().setFromEuler(new THREE.Euler((Math.random()-.5)*.5,Math.random()*Math.PI*2,(Math.random()-.5)*.5)),.3,()=>{p.state=hi?'bHigh':'bLow'},true);toast((hi?'High':'Low')+' basket +'+(hi?PTS.bHigh:PTS.bLow));return}
-  if(kind==='chamber'){const hi=R.lift===1;R.held=null;p.state='flying';fly(p,new V3(CHAMBER.x+.012*S,(hi?CHAMBER.high:CHAMBER.low)-.05,Math.max(-CHAMBER.z+.03,Math.min(CHAMBER.z-.03,R.z))),new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,0,0)),.35,()=>{p.state=hi?'cHigh':'cLow'});toast((hi?'High':'Low')+' chamber +'+(hi?PTS.cHigh:PTS.cLow));return}}
+  if(kind==='chamber'){const hi=R.lift===1;R.held=null;p.state='flying';
+    /* it hangs from the bar by its clip, like the real thing: the bar (along z) sits in the clip's hook (opening 2.6 cm, from the clip's CAD
+       profile: 3.5 cm from the open side, 5.45 cm past the sample's end), and the sample hangs straight down on the robot's side */
+    const X=new V3(0,0,S),Y=new V3(-S,0,0),Z=new V3(0,-1,0),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)),
+      hook=new V3(0,.035,-.0545).applyQuaternion(q),bar=new V3(CHAMBER.x,hi?CHAMBER.high:CHAMBER.low,Math.max(-CHAMBER.z+.05,Math.min(CHAMBER.z-.05,p.g.position.z)));
+    fly(p,bar.sub(hook),q,.22,()=>{p.state=hi?'cHigh':'cLow'},true);toast((hi?'High':'Low')+' chamber +'+(hi?PTS.cHigh:PTS.cLow));return}}
 function drop(){const p=R.held;if(!p)return;R.held=null;p.wake=1;const [x,z]=toWorld(0,-(HL+.07));p.state='floor';p.g.position.set(Math.max(-WALL+.05,Math.min(WALL-.05,x)),FLOOR+.019,Math.max(-WALL+.05,Math.min(WALL-.05,z)));p.g.quaternion.setFromEuler(new THREE.Euler(0,R.yaw+Math.PI/2,0));
   if(!p.spec&&p.color===OWN&&inObs(p.g.position.x,p.g.position.z)){human.push({t:2,z:p.g.position.z});scene.remove(p.g);pieces.splice(pieces.indexOf(p),1);toast('The human player is clipping it into a specimen…')}else if(!p.spec&&p.color!==OPP&&inNet(p.g.position.x,p.g.position.z))toast('Net zone +'+PTS.net)}
 const LAB={ShiftLeft:'Shift',ShiftRight:'R-Shift',Space:'Space',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'};const lab=a=>{const c=codes(a)[0];return LAB[c]||c.replace(/^Key|^Digit/,'')};
