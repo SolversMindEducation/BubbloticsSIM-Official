@@ -1,13 +1,14 @@
 /* DEV LOCK: this is a development build, so nobody can open any page, game file or API without signing in first.
    It runs on Vercel's servers (Routing Middleware) before anything is sent, so it can't be skipped from the browser.
-   - There are two logins (ACCOUNTS): the dev team's and the beta testers'. Either one lets you in.
+   - There are two logins (ACCOUNTS). The dev team gets the live game. Beta testers get the frozen beta build in /beta/
+     (every page they open is served from there; it only changes when the dev team updates that folder).
    - The usernames and passwords are not stored here, only a SHA-256 hash of each (cred). Signing in sets a cookie holding
      a token made from them; only the hash of that token (token) is stored, so the cookie can't be made from this file.
    - To turn the lock off for a deployment, set the environment variable DEV_LOCK=off in Vercel and redeploy.
    - To add or change a login, put its hashes here (see the comment at the bottom). */
 const ACCOUNTS=[
   {who:'dev',cred:'58383265e57bc56d242b47bead8e7be1d346a87bdf4ad494ba80c595efcf9deb',token:'fa85677311a40b8799a6c4ecbae441c8daec15d02f67b1520300bf932712aea9'},
-  {who:'beta tester',cred:'b26eafc10633cfb38a1d7fe7dd84e21bc29589b973ddc6f2a94ecc819a2e008f',token:'f3a924b3105986b2a90cc430557ae84179cd79244ccf40bb572cdf2abca3da6e'}],
+  {who:'beta tester',build:'/beta',cred:'b26eafc10633cfb38a1d7fe7dd84e21bc29589b973ddc6f2a94ecc819a2e008f',token:'f3a924b3105986b2a90cc430557ae84179cd79244ccf40bb572cdf2abca3da6e'}],
       COOKIE='bb_dev',LOGIN='/__devlogin';
 
 export const config={matcher:'/:path*'};
@@ -26,7 +27,10 @@ export default async function middleware(req){
   const ch=await sha(u+':'+p);if(ACCOUNTS.some(a=>a.cred===ch)){const tok=await sha('bubblotics-dev-lock:'+u+':'+p);
    return new Response(null,{status:303,headers:{Location:next,'Set-Cookie':COOKIE+'='+tok+'; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax','Cache-Control':'no-store'}})}
   return page(next,true)}
- const c=cookie(req,COOKIE);if(c){const th=await sha(c);if(ACCOUNTS.some(a=>a.token===th))return go()}
+ const c=cookie(req,COOKIE);if(c){const th=await sha(c),a=ACCOUNTS.find(a=>a.token===th);if(a){
+   /* beta testers: serve the page from their frozen build (the API is shared) */
+   if(a.build&&!url.pathname.startsWith(a.build+'/')&&url.pathname!==a.build&&!url.pathname.startsWith('/api/'))return new Response(null,{headers:{'x-middleware-rewrite':new URL(a.build+url.pathname+url.search,req.url).toString()}});
+   return go()}}
  if(url.pathname.startsWith('/api/'))return new Response(JSON.stringify({error:'locked'}),{status:401,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  return page(url.pathname+url.search,false)}
 
