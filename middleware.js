@@ -1,0 +1,55 @@
+/* DEV LOCK: this is a development build, so nobody can open any page, game file or API without signing in first.
+   It runs on Vercel's servers (Routing Middleware) before anything is sent, so it can't be skipped from the browser.
+   - The username and password are not stored here, only a SHA-256 hash of them (CRED). Signing in sets a cookie
+     holding a token made from them; only the hash of that token (TOKEN) is stored, so the cookie can't be made from this file.
+   - To turn the lock off for a deployment, set the environment variable DEV_LOCK=off in Vercel and redeploy.
+   - To change the login, put the new hashes here (see the comment at the bottom). */
+const CRED='58383265e57bc56d242b47bead8e7be1d346a87bdf4ad494ba80c595efcf9deb',
+      TOKEN='fa85677311a40b8799a6c4ecbae441c8daec15d02f67b1520300bf932712aea9',
+      COOKIE='bb_dev',LOGIN='/__devlogin';
+
+export const config={matcher:'/:path*'};
+
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function cookie(req,name){const m=(req.headers.get('cookie')||'').match(new RegExp('(?:^|;\\s*)'+name+'=([^;]*)'));return m?decodeURIComponent(m[1]):''}
+const go=()=>new Response(null,{headers:{'x-middleware-next':'1'}});/* let the request through */
+function safeNext(n){return typeof n==='string'&&n.startsWith('/')&&!n.startsWith('//')?n:'/'}
+
+export default async function middleware(req){
+ if((process.env.DEV_LOCK||'').toLowerCase()==='off')return go();
+ const url=new URL(req.url);
+ if(url.pathname===LOGIN&&req.method==='POST'){
+  let f;try{f=await req.formData()}catch(e){f=new FormData()}
+  const u=String(f.get('u')||'').trim(),p=String(f.get('p')||''),next=safeNext(String(f.get('next')||'/'));
+  if(await sha(u+':'+p)===CRED){const tok=await sha('bubblotics-dev-lock:'+u+':'+p);
+   return new Response(null,{status:303,headers:{Location:next,'Set-Cookie':COOKIE+'='+tok+'; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax','Cache-Control':'no-store'}})}
+  return page(next,true)}
+ const c=cookie(req,COOKIE);if(c&&await sha(c)===TOKEN)return go();
+ if(url.pathname.startsWith('/api/'))return new Response(JSON.stringify({error:'locked'}),{status:401,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
+ return page(url.pathname+url.search,false)}
+
+function esc(t){return t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function page(next,bad){return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Bubblotics Sim · Dev build</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:radial-gradient(1200px 700px at 70% 20%,#16336b 0%,#0b1630 45%,#060b18 100%);color:#e8eefc;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.card{width:100%;max-width:380px;background:rgba(14,26,54,.82);border:1px solid rgba(120,170,255,.25);border-radius:18px;padding:28px 24px;box-shadow:0 20px 60px rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+.lock{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#1f6fd6;margin-bottom:14px}
+h1{margin:0 0 4px;font-size:22px}p{margin:0 0 20px;color:#9fb3d9;font-size:14px}
+label{display:block;font-size:13px;color:#b9c8e8;margin:12px 0 6px}
+input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #2c4475;background:#0a1430;color:#fff;font-size:16px;outline:none}
+input:focus{border-color:#4d9bff;box-shadow:0 0 0 3px rgba(77,155,255,.25)}
+button{margin-top:20px;width:100%;padding:12px;border:0;border-radius:10px;background:#1f6fd6;color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+button:hover{background:#2b80ee}.err{margin-top:14px;color:#ff8a8a;font-size:14px;min-height:1em}
+</style></head><body><form class="card" method="post" action="${LOGIN}">
+<div class="lock"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+<h1>Bubblotics Sim</h1><p>This is a development build. Sign in to play.</p>
+<input type="hidden" name="next" value="${esc(next)}">
+<label for="u">Username</label><input id="u" name="u" autocomplete="username" autocapitalize="off" spellcheck="false" required autofocus>
+<label for="p">Password</label><input id="p" name="p" type="password" autocomplete="current-password" required>
+<button type="submit">Sign in</button><div class="err" role="alert">${bad?'Wrong username or password.':''}</div>
+</form></body></html>`,{status:bad?401:200,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})}
+
+/* New login? Run this with node and paste the two values above:
+   const c=require('crypto'),h=s=>c.createHash('sha256').update(s).digest('hex'),u='USER',p='PASS';
+   console.log(h(u+':'+p), h(h('bubblotics-dev-lock:'+u+':'+p))) */
