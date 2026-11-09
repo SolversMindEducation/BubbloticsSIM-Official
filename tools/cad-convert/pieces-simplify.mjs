@@ -1,12 +1,13 @@
 /* Step 2: welds (0.3 mm) and simplifies the parts from parts_raw.json (meshoptimizer: sample ~700, clip ~500 triangles), turns them into
-   the game's frame (open side +y, long axis z; the clip on the -z end, its hook rising straight out past the end) and writes itd/pieces.json. */
+   the game's frame (open side +y, long axis z; the clip on the -z end, its hook rising out past the end and curling toward the open side)
+   and writes itd/pieces.json. */
 import {MeshoptSimplifier} from 'meshoptimizer';import fs from 'fs';
 await MeshoptSimplifier.ready;
 const raw=JSON.parse(fs.readFileSync('parts_raw.json'));
 function weld(P,I,eps){const map=new Map(),NP=[],rem=[];for(let i=0;i<P.length/3;i++){const k=Math.round(P[i*3]/eps)+','+Math.round(P[i*3+1]/eps)+','+Math.round(P[i*3+2]/eps);let j=map.get(k);if(j==null){j=NP.length/3;map.set(k,j);NP.push(P[i*3],P[i*3+1],P[i*3+2])}rem.push(j)}
   const NI=[];for(let k=0;k<I.length;k+=3){const a=rem[I[k]],b=rem[I[k+1]],c=rem[I[k+2]];if(a!==b&&b!==c&&a!==c)NI.push(a,b,c)}return{P:new Float32Array(NP),I:new Uint32Array(NI)}}
 /* part frame -> game frame: sample open side +x, width y, length z 0..0.089  ->  game open side +y, width x, length z centred */
-const toGame={sample:(x,y,z)=>[-y,x,z-.0445],clip:(x,y,z)=>[x-.0185,z-.0127+.005,-.0445-y]/* on the END: the hook rises straight out past the end (clip up = sample -z), its post and leg inside the box against the two side walls */};
+const toGame={sample:(x,y,z)=>[-y,x,z-.0445],clip:(x,y,z)=>[-(z-.0127),x-.0185,-.0445-y]/* on the END: the hook rises straight out past the end (clip up = sample -z) and curls toward the open side; its post and leg inside the box, against the floor and the rim */};
 const out={};
 for(const [key,target] of [['sample',700],['clip',500]]){const w=weld(raw[key].P,raw[key].I,3e-4);
   /* drop tiny separate shells (embossed lettering, logo) that keep the simplifier from reducing the mesh */

@@ -185,7 +185,7 @@ loader.load('field.glb',gltf=>{const floor=new THREE.MeshStandardMaterial({color
    its CAD position, where its back face sits against the holder (the X-Mounted Tray), and the rollers push the sample into the holder.
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
 /* BUILD: shown at the bottom left of the screen, so you can see which version of the game is running */
-const BUILD='Nov 9 · specimens upright, no overlapping on the bar';
+const BUILD='Nov 9 · clip turned 90 degrees';
 {const b=document.createElement('div');b.id='build';b.textContent='ITD dev build: '+BUILD;b.style.cssText='position:fixed;left:8px;bottom:6px;font:11px system-ui,sans-serif;color:#fff;opacity:.55;pointer-events:none;z-index:50;text-shadow:0 1px 2px #000';document.body.appendChild(b);console.log('Into the Deep build:',BUILD)}
 const HMAX=.6,POP=.06,/* POP: how far the lift pops up to catch the bar with the specimen's clip *//* the lift's full height for samples (three box-tube stages) */CLAW={hHi:.2,hLo:0,back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62,a0:-2.45,R0:.26,pz:-.04,py:.43},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,wrist:0,roll:0,claw:1/* claw: 1 open, 0 closed */},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
 let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,holdPt=null,wristG=null,rollers=[],fingers=[];const HPREL={p:new V3(-.3,.6,.3),q:new THREE.Quaternion()};
@@ -248,7 +248,7 @@ loader.load('robot.glb',gltf=>{const m=gltf.scene;m.updateMatrixWorld(true);let 
   /* SPECIMENS, the way ICE scores them: the arm swings over the robot (as level as it can) with the specimen's clip hook just under the bar,
      then the lift pops up POP to catch the bar. For each bar this finds the arm angle and lift height that put the hook's opening (from the
      clip's CAD) POP under the bar, reaching as far forward as possible; CLAW.fHi/fLo is how far ahead of the robot's centre the hook is then. */
-  {const gap=HOLD.clone().add(new V3(-.0315,.005,-.0615));for(const [k,bar] of [['Hi',CHAMBER.high],['Lo',CHAMBER.low]]){let best=null;
+  {const gap=HOLD.clone().add(new V3(0,-.0315,-.0615));for(const [k,bar] of [['Hi',CHAMBER.high],['Lo',CHAMBER.low]]){let best=null;
      for(let a=3;a<=5.2;a+=.005){const g=rotX(gap,a),h=bar-FLOOR-POP-(PA.y+g.y),f=PA.z+g.z;if(h<0||h>HMAX)continue;if(!best||f>best.f)best={a,h,f}}
      if(best){ARM['c'+k]=best.a;CLAW['f'+k]=best.f;CLAW['h'+k]=best.h}}}
   rollers=RS.filter(r=>r.list.length).map(r=>{const at=P(0,r.y,r.z),g=new THREE.Group();g.position.copy(at.clone().sub(PH));g.add(batchMeshes(r.list,at));g.userData.d=r.d;headP.add(g);return g});
@@ -347,9 +347,9 @@ function release(kind,p){
   if(kind==='chamber'){const hi=R.lift===1;R.held=null;p.state='flying';
     /* it hangs from the bar by its clip, like the real thing: the clip's hook rises out of the sample's top end, curls over the bar (along z)
        and down the far side; the bar sits in the hook's 2.6 cm opening (from the clip's CAD profile: 6.15 cm past the sample's end, 3.15 cm
-       to one side) and the sample hangs straight down below it, on the robot's side */
-    const X=new V3(S,0,0),Y=new V3(0,0,S),Z=new V3(0,-1,0),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)),
-      hook=new V3(-.0315,.005,-.0615).applyQuaternion(q),bz=barSpot(hi,p.g.position.z),bar=new V3(CHAMBER.x,hi?CHAMBER.high:CHAMBER.low,bz);p.barHi=hi;p.barZ=bz;
+       toward the open side) and the sample hangs straight down below it, on the robot's side */
+    const X=new V3(0,0,-S),Y=new V3(S,0,0),Z=new V3(0,-1,0),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)),
+      hook=new V3(0,-.0315,-.0615).applyQuaternion(q),bz=barSpot(hi,p.g.position.z),bar=new V3(CHAMBER.x,hi?CHAMBER.high:CHAMBER.low,bz);p.barHi=hi;p.barZ=bz;
     fly(p,bar.sub(hook),q,.22,()=>{p.state=hi?'cHigh':'cLow'},true);toast((hi?'High':'Low')+' chamber +'+(hi?PTS.cHigh:PTS.cLow));return}}
 function drop(){const p=R.held;if(!p)return;R.held=null;p.wake=1;const [x,z]=toWorld(0,-(HL+.07));p.state='floor';p.g.position.set(Math.max(-WALL+.05,Math.min(WALL-.05,x)),FLOOR+.019,Math.max(-WALL+.05,Math.min(WALL-.05,z)));p.g.quaternion.setFromEuler(new THREE.Euler(0,R.yaw+Math.PI/2,0));
   if(!p.spec&&p.color===OWN&&inObs(p.g.position.x,p.g.position.z)){human.push({t:2,z:p.g.position.z});scene.remove(p.g);pieces.splice(pieces.indexOf(p),1);toast('The human player is clipping it into a specimen…')}else if(!p.spec&&p.color!==OPP&&inNet(p.g.position.x,p.g.position.z))toast('Net zone +'+PTS.net)}
