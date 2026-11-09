@@ -1,6 +1,6 @@
 /* INTO THE DEEP (FTC 2024-25), presented like the BIOBUZZ sim: the field on a black stage in a dark hall with a grandstand, hanging screens,
    a neon BUBBLOTICS sign and moving colour stage lights; the broadcast scoreboard; BIOBUZZ's cameras (C) and keybinds (from Settings).
-   You drive team 11329's robot on the RED alliance (the +x side). Units: metres, in the field CAD's frame.
+   You drive team 11329's (ICE) robot on the red alliance (the +x side) or the blue one (everything mirrored), as chosen in match settings. Units: metres, in the field CAD's frame.
    Scoring (game manual): net zone 2, low / high basket 4 / 8, low / high chamber 6 / 10, park in the observation zone 3, ascent 3 / 15 / 30. */
 (() => {
 'use strict';
@@ -11,8 +11,11 @@ const FLOOR=.0145,WALL=1.78;
 const SUB={x0:-.607,x1:.599,z0:-.378,z1:.371};
 const BOATS=[{x0:1.518,x1:1.86,z0:1.512,z1:1.86},{x0:-1.86,x1:-1.518,z0:-1.86,z1:-1.525}];
 const OBST=[SUB,...BOATS];
-const BASKET={x:1.648,z:1.642,low:.6,high:1.04},CHAMBER={x:.586,low:.334,high:.664,z:.33},RUNG={z:.36,x:.55};
-const inNet=(x,z)=>x+z>2.977&&x<WALL&&z<WALL,inObs=(x,z)=>x>1.455&&z<-1.2;
+/* ALLIANCE (match settings): red plays the +x side; blue is everything mirrored through the field centre */
+let CFG={ally:'r'};try{Object.assign(CFG,JSON.parse(localStorage.getItem('itd_cfg')||'{}'))}catch(x){}
+const S=CFG.ally==='b'?-1:1,OWN=S>0?'r':'b',OPP=S>0?'b':'r',ALLY=S>0?'red':'blue',OPPN=S>0?'blue':'red';
+const BASKET={x:1.648*S,z:1.642*S,low:.6,high:1.04},CHAMBER={x:.586*S,low:.334,high:.664,z:.33},RUNG={z:.36,x:.55};
+const inNet=(x,z)=>S*x+S*z>2.977&&S*x<WALL&&S*z<WALL,inObs=(x,z)=>S*x>1.455&&S*z<-1.2;
 const PTS={net:2,bLow:4,bHigh:8,cLow:6,cHigh:10,park:3,asc:[0,3,15,30]};
 const STG={x:4.4,z:3,y0:-.75};
 
@@ -93,7 +96,7 @@ function buildHall(){const Y0=STG.y0;
 var BAR,BRK,NEON;
 function drawBar(P){const x=BAR.x,left=Math.max(0,150-T),clock=Math.floor(Math.ceil(left)/60)+':'+String(Math.ceil(left)%60).padStart(2,'0'),per=over?'FINAL':!running?'READY':T<30?'AUTO':T<120?'TELEOP':'END GAME';
   x.fillStyle='#0a0c14';x.fillRect(0,0,1000,200);x.fillStyle='#e9edf5';x.fillRect(0,0,1000,40);x.fillStyle='#111';x.font='italic 900 20px Arial';x.textAlign='left';x.fillText('FIRST TECH CHALLENGE',14,28);x.textAlign='right';x.font='800 20px Arial';x.fillText('QUALIFICATION 1',986,28);x.textAlign='center';x.font='900 24px Arial';x.fillText('INTO THE DEEP',500,29);
-  [[0,1,'#e3262d','#8e1015','11329',P.tot,P.b],[600,-1,'#1f6fd6','#0b3f8f','----',0,null]].forEach(([x0,d,bg,dk,tm,sc,b])=>{x.fillStyle=bg;x.fillRect(x0,40,400,160);x.fillStyle=dk;x.fillRect(d>0?x0+290:x0,40,110,160);x.fillStyle='#fff';x.font='900 76px Arial Narrow,Arial';x.textAlign='center';x.fillText(String(sc),d>0?x0+345:x0+55,148);
+  [[0,1,'#e3262d','#8e1015',S>0?'11329':'----',S>0?P.tot:0,S>0?P.b:null],[600,-1,'#1f6fd6','#0b3f8f',S<0?'11329':'----',S<0?P.tot:0,S<0?P.b:null]].forEach(([x0,d,bg,dk,tm,sc,b])=>{x.fillStyle=bg;x.fillRect(x0,40,400,160);x.fillStyle=dk;x.fillRect(d>0?x0+290:x0,40,110,160);x.fillStyle='#fff';x.font='900 76px Arial Narrow,Arial';x.textAlign='center';x.fillText(String(sc),d>0?x0+345:x0+55,148);
     const tx=d>0?x0+12:x0+122;x.fillStyle='rgba(255,255,255,.92)';x.fillRect(tx,54,104,40);x.fillStyle=dk;x.font='800 30px Arial Narrow,Arial';x.fillText(tm,tx+52,85);
     [['BSKT',b?b.bLow+b.bHigh:'-'],['CHMB',b?b.cLow+b.cHigh:'-'],['NET',b?b.net:'-'],['ASC',b?(R.asc?'L'+R.asc:0):'-']].forEach((it,k)=>{const cx=(d>0?x0+126:x0+236)+(k%2)*80,cy=54+(k>>1)*50;x.fillStyle='rgba(0,0,0,.28)';x.fillRect(cx,cy,74,40);x.fillStyle='rgba(255,255,255,.75)';x.font='700 13px Arial';x.textAlign='left';x.fillText(it[0],cx+5,cy+15);x.fillStyle='#fff';x.font='800 22px Arial';x.textAlign='right';x.fillText(String(it[1]),cx+69,cy+35)})});
   x.fillStyle='#fff';x.fillRect(404,44,192,152);x.fillStyle='#111';x.font='900 72px Arial Narrow,Arial';x.textAlign='center';x.fillText(clock,500,150);x.fillStyle=T>=120?'#c4141c':'#1f6fd6';x.font='800 18px Arial';x.fillText(per,500,74);x.fillStyle='#ddd';x.fillRect(404,176,192,20);x.fillStyle='#e8b81a';x.fillRect(404,176,192*Math.min(1,T/150),20);BAR.t.needsUpdate=true}
@@ -101,7 +104,7 @@ BAR=canvasTex(1000,200,()=>{});
 BRK=canvasTex(480,270,(x)=>{x.fillStyle='#14204a';x.fillRect(0,0,480,270);x.fillStyle='#fff';x.font='900 20px Arial';x.textAlign='center';x.fillText('PLAYOFF BRACKET',240,28);x.font='700 12px Arial';x.fillStyle='#9fb2ff';x.fillText('INTO THE DEEP',240,46);
   const box=(cx,cy,a,b)=>{x.fillStyle='#e3262d';x.fillRect(cx,cy,92,18);x.fillStyle='#1f6fd6';x.fillRect(cx,cy+20,92,18);x.fillStyle='#fff';x.font='700 12px Arial';x.textAlign='left';x.fillText(a,cx+6,cy+13);x.fillText(b,cx+6,cy+33)};
   const ln=(x0,y0,x1,y1)=>{x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=2;x.beginPath();x.moveTo(x0,y0);x.lineTo((x0+x1)/2,y0);x.lineTo((x0+x1)/2,y1);x.lineTo(x1,y1);x.stroke()};
-  [[18,64,'11329','ALLIANCE 8'],[18,112,'ALLIANCE 3','ALLIANCE 6'],[18,160,'ALLIANCE 2','ALLIANCE 7'],[18,208,'ALLIANCE 4','ALLIANCE 5']].forEach(m=>box(...m));box(194,88,'W M1','W M2');box(194,184,'W M3','W M4');box(370,136,'FINALS','');
+  [[18,64,S>0?'11329':'ALLIANCE 8',S>0?'ALLIANCE 8':'11329'],[18,112,'ALLIANCE 3','ALLIANCE 6'],[18,160,'ALLIANCE 2','ALLIANCE 7'],[18,208,'ALLIANCE 4','ALLIANCE 5']].forEach(m=>box(...m));box(194,88,'W M1','W M2');box(194,184,'W M3','W M4');box(370,136,'FINALS','');
   ln(110,83,194,107);ln(110,131,194,107);ln(110,179,194,203);ln(110,227,194,203);ln(286,107,370,155);ln(286,203,370,155)});
 NEON=canvasTex(3072,120,(x,W,H)=>{x.fillStyle='#030409';x.fillRect(0,0,W,H);const seg=W/3;x.globalCompositeOperation='lighter';x.lineCap='round';
   for(let k=0;k<3;k++){const x0=k*seg;x.beginPath();[[.02,.92,.34,.3],[.05,.92,.35,.46],[.10,.92,.355,.62],[.16,.92,.36,.78],[0,.62,.33,.5],[.98,.92,.66,.3],[.95,.92,.65,.46],[.90,.92,.645,.62],[.84,.92,.64,.78],[1,.62,.67,.5]].forEach(l=>{x.moveTo(x0+l[0]*seg,l[1]*H);x.lineTo(x0+l[2]*seg,l[3]*H)});
@@ -142,12 +145,12 @@ fetch('samples.json').then(r=>r.json()).then(d=>{SBOX=d.box;const off=new V3(...
   [[.65,1,'y'],[.65,-1,'r'],[-.65,1,'b'],[-.65,-1,'y']].forEach(([x,sz,col])=>[1.215,1.468,1.722].forEach(z=>{const p=newPiece(col,false,true);p.g.position.set(x,FLOOR+.019,sz*z);p.g.rotation.y=Math.PI/2;p.home={p:p.g.position.clone(),q:p.g.quaternion.clone()}}));done()}).catch(fail);
 
 /* ---------- state ---------- */
-const R={x:0,z:0,yaw:0,vx:0,vz:0,om:0,lift:0,lh:0,held:null,asc:0,cp:0,rise:0};
+const R={x:0,z:0,yaw:0,vx:0,vz:0,u:0,v:0,om:0,lift:0,lh:0,held:null,asc:0,cp:0,rise:0};
 let T=0,running=false,over=false,paused=false,cam=0,zoom=1,grabT=0,anims=[],human=[],toastT=0;
 try{cam=+(localStorage.getItem('itd_cam')||0)%4}catch(x){}
 function reset(){pieces.slice().forEach(p=>{if(!p.orig){scene.remove(p.g);pieces.splice(pieces.indexOf(p),1)}else{p.state='floor';p.g.position.copy(p.home.p);p.g.quaternion.copy(p.home.q)}});
-  Object.assign(R,{x:1.45,z:-.3,yaw:Math.PI/2,vx:0,vz:0,om:0,lift:0,lh:0,held:null,asc:0,cp:0,rise:0});hold(newPiece('r',true));
-  T=0;running=false;over=false;anims=[];human=[];$('res').hidden=true;toast('Drive to start · score the preloaded specimen on the red chamber')}
+  Object.assign(R,{x:1.45*S,z:-.3*S,yaw:Math.PI/2+(S<0?Math.PI:0),vx:0,vz:0,u:0,v:0,om:0,lift:0,lh:0,held:null,asc:0,cp:0,rise:0});hold(newPiece(OWN,true));
+  T=0;running=false;over=false;anims=[];human=[];$('res').hidden=true;toast('Drive to start · score the preloaded specimen on the '+ALLY+' chamber')}
 function hold(p){R.held=p;p.state='held'}
 
 /* ---------- input ---------- */
@@ -172,28 +175,40 @@ function menuKey(e){const L=pmItems(),i=L.indexOf(PM.querySelector('.bbitem.sel'
 const fwd=y=>[-Math.sin(y),-Math.cos(y)];
 function toLocal(x,z){const dx=x-R.x,dz=z-R.z,c=Math.cos(R.yaw),s=Math.sin(R.yaw);return[dx*c-dz*s,dx*s+dz*c]}
 function toWorld(lx,lz){const c=Math.cos(R.yaw),s=Math.sin(R.yaw);return[R.x+lx*c+lz*s,R.z-lx*s+lz*c]}
+/* BIOBUZZ's drivetrain: wheel positions (m, robot frame: forward, right), roller directions, wheel radius, top wheel speed */
+const WPOS=[[-.1525,-.169],[-.1525,.168],[.1525,-.169],[.1525,.168]],RAT=[1,-1,-1,1],RAD=.052,WMAXR=500*2*Math.PI/60,VMAX=RAD*WMAXR,OMAX=RAD*WMAXR/(.1525+.169);
+function wheelRate(k,u,v,om){return-(u+RAT[k]*v+om*(WPOS[k][1]+RAT[k]*WPOS[k][0]))/RAD}
+let UC={d:1,t:1};try{const sv=JSON.parse(localStorage.getItem('bb_cfg')||'null');if(sv&&sv.d>=.1&&sv.d<=1&&sv.t>=.1&&sv.t<=1)UC=sv}catch(x){}/* the Drive / Turn speed sliders */
+function F0(r){const f=fwd(r.yaw),rt=[Math.cos(r.yaw),-Math.sin(r.yaw)];return{vx:f[0]*r.u+rt[0]*r.v,vz:f[1]*r.u+rt[1]*r.v}}
+/* COLLISIONS like BIOBUZZ: the robot is pushed out of the walls and field parts instead of being stopped dead, so it slides along them */
+function collide(){for(let it=0;it<3;it++){const c=Math.cos(R.yaw),s=Math.sin(R.yaw);
+  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){if(Math.abs(i)<2&&Math.abs(j)<2)continue;const lx=HW*i/2,lz=HL*j/2,px=R.x+lx*c+lz*s,pz=R.z-lx*s+lz*c;
+    if(px>WALL)R.x-=px-WALL;else if(px<-WALL)R.x-=px+WALL;if(pz>WALL)R.z-=pz-WALL;else if(pz<-WALL)R.z-=pz+WALL;
+    for(const o of OBST)if(px>o.x0&&px<o.x1&&pz>o.z0&&pz<o.z1){const d=[px-o.x0,o.x1-px,pz-o.z0,o.z1-pz],m=Math.min(...d);if(m===d[0])R.x-=d[0];else if(m===d[1])R.x+=d[1];else if(m===d[2])R.z-=d[2];else R.z+=d[3]}}
+  for(const o of OBST)for(const [ox,oz] of [[o.x0,o.z0],[o.x1,o.z0],[o.x0,o.z1],[o.x1,o.z1]]){const dx=ox-R.x,dz=oz-R.z,lx=dx*c-dz*s,lz=dx*s+dz*c,px=HW-Math.abs(lx),pz=HL-Math.abs(lz);
+    if(px>0&&pz>0){if(px<pz){const m=-Math.sign(lx)*px;R.x+=m*c;R.z-=m*s}else{const m=-Math.sign(lz)*pz;R.x+=m*s;R.z+=m*c}}}}}
 function blocked(x,z,yaw){const c=Math.cos(yaw),s=Math.sin(yaw);
   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){if(Math.abs(i)<2&&Math.abs(j)<2)continue;const lx=HW*i/2,lz=HL*j/2,px=x+lx*c+lz*s,pz=z-lx*s+lz*c;if(Math.abs(px)>WALL||Math.abs(pz)>WALL)return true;for(const o of OBST)if(px>o.x0&&px<o.x1&&pz>o.z0&&pz<o.z1)return true}
   for(const o of OBST)for(const [ox,oz] of [[o.x0,o.z0],[o.x1,o.z0],[o.x0,o.z1],[o.x1,o.z1]]){const dx=ox-x,dz=oz-z;if(Math.abs(dx*c-dz*s)<HW&&Math.abs(dx*s+dz*c)<HL)return true}return false}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.toggle('on',!!t);toastT=2.4}
 function fly(p,to,q,dur,then){anims.push({p,from:p.g.position.clone(),to,q,t:0,dur,then})}
 const nearBasket=()=>Math.hypot(R.x-BASKET.x,R.z-BASKET.z)<.8;
-function atChamber(){return R.x>CHAMBER.x+.02&&R.x<CHAMBER.x+HL+.32&&Math.abs(R.z)<CHAMBER.z+.05&&fwd(R.yaw)[0]<-.6}
+function atChamber(){const x=S*R.x,c=S*CHAMBER.x;return x>c+.02&&x<c+HL+.32&&Math.abs(R.z)<CHAMBER.z+.05&&S*fwd(R.yaw)[0]<-.6}
 function atRung(){const ext=Math.abs(Math.cos(R.yaw))*HL+Math.abs(Math.sin(R.yaw))*HW,gap=Math.abs(R.z)-RUNG.z-ext;return Math.abs(R.x)<RUNG.x-.05&&gap>-.02&&gap<.16}
 
 /* ---------- actions ---------- */
 function score(){const p=R.held;if(over)return;if(!p){toast('Nothing to score: hold '+lab('shift')+' in front of a sample');return}if(R.lh>.05&&R.lh<.95){toast('Wait for the lift');return}
   if(!p.spec&&nearBasket()){const hi=R.lift===1;R.held=null;p.state='flying';fly(p,new V3(BASKET.x+(Math.random()-.5)*.1,(hi?BASKET.high:BASKET.low)-.04,BASKET.z+(Math.random()-.5)*.1),new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random()*3,Math.random()*3,Math.random()*3)),.5,()=>{p.state=hi?'bHigh':'bLow'});toast((hi?'High':'Low')+' basket +'+(hi?PTS.bHigh:PTS.bLow));return}
-  if(p.spec&&atChamber()){const hi=R.lift===1;R.held=null;p.state='flying';fly(p,new V3(CHAMBER.x+.012,(hi?CHAMBER.high:CHAMBER.low)-.05,Math.max(-CHAMBER.z+.03,Math.min(CHAMBER.z-.03,R.z))),new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,0,0)),.35,()=>{p.state=hi?'cHigh':'cLow'});toast((hi?'High':'Low')+' chamber +'+(hi?PTS.cHigh:PTS.cLow));return}
-  toast(p.spec?'Specimens go on the red chamber bars of the submersible: face them and get close':'Samples go in the baskets in the red corner ('+lab('i')+' raises the lift for the high basket)')}
+  if(p.spec&&atChamber()){const hi=R.lift===1;R.held=null;p.state='flying';fly(p,new V3(CHAMBER.x+.012*S,(hi?CHAMBER.high:CHAMBER.low)-.05,Math.max(-CHAMBER.z+.03,Math.min(CHAMBER.z-.03,R.z))),new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,0,0)),.35,()=>{p.state=hi?'cHigh':'cLow'});toast((hi?'High':'Low')+' chamber +'+(hi?PTS.cHigh:PTS.cLow));return}
+  toast(p.spec?'Specimens go on the '+ALLY+' chamber bars of the submersible: face them and get close':'Samples go in the baskets in the '+ALLY+' corner ('+lab('i')+' raises the lift for the high basket)')}
 function drop(){const p=R.held;if(!p)return;R.held=null;const [x,z]=toWorld(0,-(HL+.07));p.state='floor';p.g.position.set(Math.max(-WALL+.05,Math.min(WALL-.05,x)),FLOOR+.019,Math.max(-WALL+.05,Math.min(WALL-.05,z)));p.g.quaternion.setFromEuler(new THREE.Euler(0,R.yaw+Math.PI/2,0));
-  if(!p.spec&&p.color==='r'&&inObs(p.g.position.x,p.g.position.z)){human.push({p,t:2.5});toast('The human player is clipping it into a specimen…')}else if(!p.spec&&p.color!=='b'&&inNet(p.g.position.x,p.g.position.z))toast('Net zone +'+PTS.net)}
+  if(!p.spec&&p.color===OWN&&inObs(p.g.position.x,p.g.position.z)){human.push({p,t:2.5});toast('The human player is clipping it into a specimen…')}else if(!p.spec&&p.color!==OPP&&inNet(p.g.position.x,p.g.position.z))toast('Net zone +'+PTS.net)}
 const LAB={ShiftLeft:'Shift',ShiftRight:'R-Shift',Space:'Space',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'};const lab=a=>{const c=codes(a)[0];return LAB[c]||c.replace(/^Key|^Digit/,'')};
 
 /* ---------- the match ---------- */
-function points(){const b={net:0,bLow:0,bHigh:0,cLow:0,cHigh:0};pieces.forEach(p=>{if(p.state==='floor'&&!p.spec&&p.color!=='b'&&inNet(p.g.position.x,p.g.position.z))b.net++;else if(b[p.state]!=null)b[p.state]++});
+function points(){const b={net:0,bLow:0,bHigh:0,cLow:0,cHigh:0};pieces.forEach(p=>{if(p.state==='floor'&&!p.spec&&p.color!==OPP&&inNet(p.g.position.x,p.g.position.z))b.net++;else if(b[p.state]!=null)b[p.state]++});
   const asc=PTS.asc[R.asc],park=!R.asc&&inObs(R.x,R.z)?PTS.park:0;return{b,asc,park,tot:b.net*PTS.net+b.bLow*PTS.bLow+b.bHigh*PTS.bHigh+b.cLow*PTS.cLow+b.cHigh*PTS.cHigh+asc+park}}
-function finish(){over=true;running=false;if(R.held)drop();const P=points(),b=P.b;$('resRed').textContent=P.tot;$('winR').textContent=P.tot>0?'WINNER':'TIE';$('winB').hidden=P.tot>0;
+function finish(){over=true;running=false;if(R.held)drop();const P=points(),b=P.b;$(S>0?'resRed':'resBlue').textContent=P.tot;$(S>0?'resBlue':'resRed').textContent=0;const mine=$(S>0?'winR':'winB'),theirs=$(S>0?'winB':'winR');mine.hidden=false;mine.textContent=P.tot>0?'WINNER':'TIE';theirs.hidden=P.tot>0;theirs.textContent='TIE';
   $('resTbl').innerHTML=[['Net zone samples',b.net,PTS.net],['Low basket',b.bLow,PTS.bLow],['High basket',b.bHigh,PTS.bHigh],['Low chamber',b.cLow,PTS.cLow],['High chamber',b.cHigh,PTS.cHigh]].map(r=>'<tr><td>'+r[0]+' &times; '+r[1]+'</td><td>'+r[1]*r[2]+'</td></tr>').join('')+'<tr><td>'+(R.asc?'Ascent level '+R.asc:P.park?'Parked in the observation zone':'No ascent or park')+'</td><td>'+(P.asc+P.park)+'</td></tr>';
   $('res').hidden=false;try{$('again').focus()}catch(x){}}
 addEventListener('keydown',e=>{if(!$('res').hidden&&actOf(e.code)==='r'){e.preventDefault();reset()}});
@@ -207,30 +222,38 @@ function step(dt){
     if(R.asc===2&&R.cp>5){if(R.lift===1&&R.lh>.95){R.asc=3;toast('Ascent level 3 +30')}else if(R.cp<5.1)toast('Raise the lift ('+lab('i')+') to reach the high rung for level 3')}}
   else if(R.asc<2)R.cp=Math.min(R.cp,R.asc?.5:0);
   R.rise+=([0,0,.42,.82][R.asc]-R.rise)*Math.min(1,dt*2.5);
-  /* driving: robot-centric in the robot cameras, field-centric (forward = away from the red drivers) in the full-field and driver cameras */
+  /* DRIVING, exactly as BIOBUZZ: mecanum on 500 rpm wheels (104 mm), so 2.72 m/s and 8.47 rad/s flat out, scaled by the Drive / Turn speed
+     sliders (Settings, match settings). No mix of driving, strafing and turning may ask a wheel for more than 500 rpm: the whole command is
+     scaled down together, like a real motor controller. The robot eases toward the command (rate 7/s) and moves in steps of at most 3 cm,
+     each followed by its collisions. Robot-centric in the robot cameras; in the full-field and driver cameras forward is away from your drivers. */
   const can=!over&&R.asc<2,ax=can?(down('w')-down('s')):0,ay=can?(down('d')-down('a')):0,at=can?(down('j')-down('l')):0;
-  let f=fwd(R.yaw),rt=[Math.cos(R.yaw),-Math.sin(R.yaw)];if(cam>=2){f=[-1,0];rt=[0,-1]}
-  const sp=1.6*(R.lh>.5?.6:1),k=1-Math.exp(-dt*9);R.vx+=((f[0]*ax+rt[0]*ay)*sp-R.vx)*k;R.vz+=((f[1]*ax+rt[1]*ay)*sp-R.vz)*k;R.om+=(at*2.8-R.om)*k;
-  if(Math.abs(R.vx)+Math.abs(R.vz)>.01&&R.asc===1){R.asc=0;R.cp=0}
-  const n=Math.max(1,Math.ceil(Math.hypot(R.vx,R.vz)*dt/.01));
-  for(let i=0;i<n;i++){const h=dt/n;const x=R.x+R.vx*h;if(!blocked(x,R.z,R.yaw))R.x=x;else R.vx*=.2;const z=R.z+R.vz*h;if(!blocked(R.x,z,R.yaw))R.z=z;else R.vz*=.2;
-    const y=R.yaw+R.om*h;if(!blocked(R.x,R.z,y))R.yaw=y;else{let ok=false;for(let d=.004;d<=.016&&!ok;d+=.004)for(let a=0;a<8&&!ok;a++){const nx=R.x+Math.cos(a*Math.PI/4)*d,nz=R.z+Math.sin(a*Math.PI/4)*d;if(!blocked(nx,nz,y)){R.x=nx;R.z=nz;R.yaw=y;ok=true}}if(!ok)R.om=0}}
+  const f=fwd(R.yaw),rt=[Math.cos(R.yaw),-Math.sin(R.yaw)];
+  let uT=ax*VMAX*UC.d,vT=ay*VMAX*UC.d,oT=at*OMAX*UC.t;
+  if(cam===1){uT=-uT;vT=-vT}/* front camera: the controls flip, like BIOBUZZ */
+  if(cam>=2){const wx=-S*uT,wz=-S*vT;uT=wx*f[0]+wz*f[1];vT=wx*rt[0]+wz*rt[1]}
+  if(over){uT=vT=oT=0}
+  let wmx=0;for(let k2=0;k2<4;k2++)wmx=Math.max(wmx,Math.abs(wheelRate(k2,uT,vT,oT)));if(wmx>WMAXR){const sc2=WMAXR/wmx;uT*=sc2;vT*=sc2;oT*=sc2}
+  const kk=Math.min(1,dt*7);R.u+=(uT-R.u)*kk;R.v+=(vT-R.v)*kk;R.om+=(oT-R.om)*kk;
+  if(Math.abs(R.u)+Math.abs(R.v)>.01&&R.asc===1){R.asc=0;R.cp=0}
+  const n=Math.max(1,Math.ceil((Math.hypot(R.u,R.v)*dt+Math.abs(R.om)*dt*.3)/.03)),h=dt/n;
+  for(let i=0;i<n;i++){R.yaw+=R.om*h;const F=fwd(R.yaw),RT=[Math.cos(R.yaw),-Math.sin(R.yaw)];R.x+=(F[0]*R.u+RT[0]*R.v)*h;R.z+=(F[1]*R.u+RT[1]*R.v)*h;collide()}
+  R.vx=F0(R).vx;R.vz=F0(R).vz;
   /* pieces on the floor are pushed out of the robot */
   pieces.forEach(p=>{if(p.state!=='floor')return;const g=p.g.position;if(g.y>.15)return;let [lx,lz]=toLocal(g.x,g.z);const mx=HW+.025,mz=HL+.025;if(Math.abs(lx)>=mx||Math.abs(lz)>=mz)return;
     if(mx-Math.abs(lx)<mz-Math.abs(lz))lx=Math.sign(lx||1)*mx;else lz=Math.sign(lz||1)*mz;const w=toWorld(lx,lz);g.x=Math.max(-WALL+.03,Math.min(WALL-.03,w[0]));g.z=Math.max(-WALL+.03,Math.min(WALL-.03,w[1]))});
   /* intake: hold the intake key to reach out and grab the nearest piece in front */
   const intake=!over&&down('shift')&&!R.held&&R.asc<2;extendo.visible=intake;
-  if(intake){let best=null,bd=9;pieces.forEach(p=>{if(p.state!=='floor')return;const [lx,lz]=toLocal(p.g.position.x,p.g.position.z);if(Math.abs(lx)<.17&&lz<-(HL-.03)&&lz>-(HL+.45)){const d=-lz+(p.color==='b'?5:0);if(d<bd){bd=d;best=p}}});if(best&&best.color==='b')bd-=5;
+  if(intake){let best=null,bd=9;pieces.forEach(p=>{if(p.state!=='floor')return;const [lx,lz]=toLocal(p.g.position.x,p.g.position.z);if(Math.abs(lx)<.17&&lz<-(HL-.03)&&lz>-(HL+.45)){const d=-lz+(p.color===OPP?5:0);if(d<bd){bd=d;best=p}}});if(best&&best.color===OPP)bd-=5;
     const reach=best?bd-HL+.02:.3;extendo.scale.z=Math.max(.05,reach);extendo.position.set(0,.06,-(HL+reach/2));
-    if(best){if(best.color==='b'){grabT=0;if(toastT<=0)toast("That's a blue sample: red can only take yellow and red")}else if((grabT+=dt)>.3){hold(best);grabT=0;toast(best.spec?'Got a specimen':best.color==='y'?'Got a yellow sample':'Got a red sample')}}else grabT=0}else grabT=0;
-  human=human.filter(e=>{e.t-=dt;if(e.t>0)return e.p.state==='floor';if(e.p.state!=='floor')return false;const pos=e.p.g.position.clone();scene.remove(e.p.g);pieces.splice(pieces.indexOf(e.p),1);const s=newPiece('r',true);s.g.position.set(Math.min(1.7,Math.max(1.52,pos.x)),FLOOR+.019,Math.min(-1.3,pos.z));toast('Specimen ready in the observation zone');return false});
+    if(best){if(best.color===OPP){grabT=0;if(toastT<=0)toast("That's a "+OPPN+" sample: "+ALLY+" can only take yellow and "+ALLY)}else if((grabT+=dt)>.3){hold(best);grabT=0;toast(best.spec?'Got a specimen':best.color==='y'?'Got a yellow sample':'Got a '+ALLY+' sample')}}else grabT=0}else grabT=0;
+  human=human.filter(e=>{e.t-=dt;if(e.t>0)return e.p.state==='floor';if(e.p.state!=='floor')return false;const pos=e.p.g.position.clone();scene.remove(e.p.g);pieces.splice(pieces.indexOf(e.p),1);const s=newPiece(OWN,true);s.g.position.set(S*Math.min(1.7,Math.max(1.52,S*pos.x)),FLOOR+.019,S*Math.min(-1.3,S*pos.z));toast('Specimen ready in the observation zone');return false});
   anims=anims.filter(a=>{a.t+=dt;const u=Math.min(1,a.t/a.dur),e=u*u*(3-2*u);a.p.g.position.lerpVectors(a.from,a.to,e);a.p.g.position.y+=Math.sin(u*Math.PI)*.12;a.p.g.quaternion.slerp(a.q,.2);if(u>=1){a.then();return false}return true});
   rig.position.set(R.x,FLOOR+R.rise,R.z);rig.rotation.y=R.yaw;shadow.position.set(R.x,FLOOR+.002,R.z);shadow.rotation.z=R.yaw;shadow.scale.set(HW*2.6,HL*2.6,1);shadow.material.opacity=1-R.rise;
   if(R.held){const [x,z]=toWorld(0,-(HL+.04));R.held.g.position.set(x,FLOOR+R.rise+.14+R.lh*.95,z);R.held.g.rotation.set(R.held.spec?Math.PI/2:0,R.yaw+Math.PI/2,0)}
   if(toastT>0&&(toastT-=dt)<=0)$('toast').classList.remove('on')}
 
 let barT=0;
-function hud(dt){const P=points(),left=Math.max(0,150-T);$('score').textContent=P.tot;$('rBk').textContent=P.b.bLow+P.b.bHigh;$('rCh').textContent=P.b.cLow+P.b.cHigh;$('rAs').textContent=R.asc?'L'+R.asc:'0';
+function hud(dt){const P=points(),left=Math.max(0,150-T);const me=S>0?'r':'b';$(S>0?'score':'scoreB').textContent=P.tot;$(me+'Bk').textContent=P.b.bLow+P.b.bHigh;$(me+'Ch').textContent=P.b.cLow+P.b.cHigh;$(me+'As').textContent=R.asc?'L'+R.asc:'0';
   $('clock').textContent=Math.floor(Math.ceil(left)/60)+':'+String(Math.ceil(left)%60).padStart(2,'0');$('per').textContent=over?'FINAL':!running?'READY':T<30?'AUTO':T<120?'TELEOP':'END GAME';$('per').setAttribute('fill',T>=120?'#c4141c':'#1f6fd6');
   if((barT-=dt)<=0){barT=.25;drawBar(P)}}
 
@@ -238,11 +261,14 @@ function hud(dt){const P=points(),left=Math.max(0,150-T);$('score').textContent=
 function camUpdate(dt){const f=fwd(R.yaw);let pos,look;
   if(cam===0){pos=new V3(R.x-f[0]*1.15*zoom,.85*zoom+R.rise,R.z-f[1]*1.15*zoom);look=new V3(R.x+f[0]*.7,.12+R.rise,R.z+f[1]*.7)}
   else if(cam===1){pos=new V3(R.x+f[0]*1.1*zoom,.6*zoom+R.rise,R.z+f[1]*1.1*zoom);look=new V3(R.x,.18+R.rise,R.z)}
-  else if(cam===2){pos=new V3(3.3*zoom,4.3*zoom,0);look=new V3(-.1,0,0)}
-  else{pos=new V3(2.9,1.55,R.z*.2);look=new V3(R.x-.6,.1,R.z*.6)}
+  else if(cam===2){pos=new V3(3.3*S*zoom,4.3*zoom,0);look=new V3(-.1*S,0,0)}
+  else{pos=new V3(2.9*S,1.55,R.z*.2);look=new V3(R.x-.6*S,.1,R.z*.6)}
   const k=1-Math.exp(-dt*7);camera.position.lerp(pos,k);camera.userData.look=(camera.userData.look||look.clone()).lerp(look,k);camera.lookAt(camera.userData.look)}
 
+/* the scoreboard and results show 11329 on your alliance's side */
+(function(){const me=$(S>0?'teamR':'teamB'),other=$(S>0?'teamB':'teamR');me.textContent='11329';me.setAttribute('fill','#0a0a0a');other.textContent='––––';other.setAttribute('fill','#9aa');
+  $(S>0?'resRT':'resBT').textContent=(S>0?'RED':'BLUE')+' · 11329 ICE';[['r',S>0],['b',S<0]].forEach(([k,mine])=>['Bk','Ch','As'].forEach(t=>{$(k+t).textContent=mine?'0':'–'}))})();
 window.ITD={R,K,pieces,step,score,drop,points,get T(){return T}};/* for testing */
-const clock=new THREE.Clock();camera.position.set(3,1.6,0);
+const clock=new THREE.Clock();camera.position.set(3*S,1.6,0);
 (function frame(){requestAnimationFrame(frame);const dt=Math.min(.05,clock.getDelta());if(loaded===3&&!paused){step(dt);hud(dt)}lights(performance.now()/1000);camUpdate(dt);renderer.render(scene,camera)})();
 })();
