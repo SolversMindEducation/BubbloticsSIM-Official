@@ -267,7 +267,7 @@ function camUpdate(dt){const f=fwd(R.yaw);let pos,look;
 
 /* the scoreboard and results show 11329 on your alliance's side */
 (function(){const me=$(S>0?'teamR':'teamB'),other=$(S>0?'teamB':'teamR');me.textContent='11329';me.setAttribute('fill','#0a0a0a');other.textContent='––––';other.setAttribute('fill','#9aa');
-  $(S>0?'resRT':'resBT').textContent=(S>0?'RED':'BLUE')+' · 11329 ICE';[['r',S>0],['b',S<0]].forEach(([k,mine])=>['Bk','Ch','As'].forEach(t=>{$(k+t).textContent=mine?'0':'–'}))})();
+  $(S>0?'resRT':'resBT').textContent=(S>0?'RED':'BLUE')+' · 11329 ICE Robotics';[['r',S>0],['b',S<0]].forEach(([k,mine])=>['Bk','Ch','As'].forEach(t=>{$(k+t).textContent=mine?'0':'–'}))})();
 window.ITD={R,K,pieces,step,score,drop,points,get T(){return T}};/* for testing */
 const clock=new THREE.Clock();camera.position.set(3*S,1.6,0);
 (function frame(){requestAnimationFrame(frame);const dt=Math.min(.05,clock.getDelta());if(loaded===3&&!paused){step(dt);hud(dt)}lights(performance.now()/1000);camUpdate(dt);renderer.render(scene,camera)})();
