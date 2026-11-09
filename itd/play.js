@@ -155,17 +155,30 @@ loader.load('robot.glb',gltf=>{const m=gltf.scene;m.updateMatrixWorld(true);let 
   const WRAP=/^$|^Clean \(as a Cucumber\)|^occurrence|^Scene|^Root(Node)?$|^instance \d+$|^mesh\d+( mesh( \d+)?)?$/i;/* the CAD's outer wrappers: a mesh under only these has lost its assembly */
   m.traverse(o=>{if(!o.isMesh)return;let n=o.parent,g=null,named=!WRAP.test(nm(o).trim());while(n&&n!==m){const k=nm(n).trim();if(!WRAP.test(k))named=true;for(const [gr,re] of RULES)if(!g&&re.test(k))g=gr;if(g)break;n=n.parent}if(g)G[g].push(o);else if(!named)loose.push(o);else G.static.push(o)});
   /* repeated parts (screws, standoffs, spacers, the surgical tubing) lost their assembly in the export: they sit at the top of the file
-     with no name. Each one goes with the smallest named part it sits inside (a screw goes with its plate), or failing that the nearest one,
-     so screws stay on the arm and the intake. Everything on the intake head (its four tubing roller shafts included) stays fixed to the head. */
+     with no name. Each one goes with the named part whose surface is closest (a screw goes with the plate it is bolted to), so screws
+     stay on the arm, the lift and the intake, and the chassis keeps its own. Everything on the intake head (its four tubing roller shafts included) stays fixed to the head. */
   const RS=[[.122,.178],[.204,.179],[.137,.067],[.192,.068]].map(([y,z])=>({y,z}));
   const hb=new THREE.Box3();G.head.forEach(o=>hb.expandByObject(o));hb.expandByScalar(.004);
-  const NB=[];Object.keys(G).forEach(k=>G[k].forEach(o=>{const b=new THREE.Box3().setFromObject(o),s=b.getSize(new V3());NB.push({k,b:b.expandByScalar(.002),v:(s.x+.002)*(s.y+.002)*(s.z+.002)})}));
+  const NB=[];Object.keys(G).forEach(k=>G[k].forEach(o=>{const b=new THREE.Box3().setFromObject(o),s=b.getSize(new V3());NB.push({k,o,b:b.expandByScalar(.002),v:(s.x+.002)*(s.y+.002)*(s.z+.002)})}));
+  /* when the boxes it sits in belong to different moving parts (a long, angled arm tube or slide rail has a big box), measure the real
+     distance to each candidate's triangles and take the closest part */
+  const TRI=new Map(),triOf=o=>{let t=TRI.get(o);if(t)return t;const g=o.geometry,pa=g.attributes.position,n=pa.count,w=new Float32Array(n*3),v=new V3();
+      for(let q=0;q<n;q++){v.fromBufferAttribute(pa,q).applyMatrix4(o.matrixWorld);w[q*3]=v.x;w[q*3+1]=v.y;w[q*3+2]=v.z}t={w,ix:g.index?g.index.array:null,n};TRI.set(o,t);return t},
+    A=new V3(),B=new V3(),C=new V3(),T3=new THREE.Triangle(),CP=new V3(),
+    distTo=(o,pt,lim)=>{const t=triOf(o),m=t.ix?t.ix.length:t.n;let best=lim;for(let q=0;q<m;q+=3){const a=t.ix?t.ix[q]:q,b2=t.ix?t.ix[q+1]:q+1,c2=t.ix?t.ix[q+2]:q+2;
+      A.fromArray(t.w,a*3);B.fromArray(t.w,b2*3);C.fromArray(t.w,c2*3);
+      const mnx=Math.min(A.x,B.x,C.x)-best,mxx=Math.max(A.x,B.x,C.x)+best;if(pt.x<mnx||pt.x>mxx)continue;const mny=Math.min(A.y,B.y,C.y)-best,mxy=Math.max(A.y,B.y,C.y)+best;if(pt.y<mny||pt.y>mxy)continue;const mnz=Math.min(A.z,B.z,C.z)-best,mxz=Math.max(A.z,B.z,C.z)+best;if(pt.z<mnz||pt.z>mxz)continue;
+      T3.set(A,B,C).closestPointToPoint(pt,CP);const d=CP.distanceTo(pt);if(d<best)best=d}return best},
+    SEEN=new Map();
   loose.forEach(o=>{const bb=new THREE.Box3().setFromObject(o),cc=bb.getCenter(new V3()),sz=bb.getSize(new V3());
     let r=null,rd=.06;/* on one of the head's four roller shafts: the tubing, spacers, screws */if(Math.abs(cc.x)<.065&&Math.max(sz.y,sz.z)<.1)RS.forEach(q=>{const y=q.y+SH.y,z=q.z+SH.z,d=Math.hypot(cc.y-y,cc.z-z);if(d<rd&&y>bb.min.y-.012&&y<bb.max.y+.012&&z>bb.min.z-.012&&z<bb.max.z+.012){rd=d;r=q}});
     if(r){G.head.push(o);return}
     if(hb.containsPoint(cc)){G.head.push(o);return}/* anything else inside the intake head goes with the head */
-    let best=null,bv=1e9,bd=.02;for(const e of NB)if(e.b.containsPoint(cc)){if(e.v<bv){bv=e.v;best=e}}else if(bv===1e9){const d=e.b.distanceToPoint(cc);if(d<bd){bd=d;best=e}}
-    G[best?best.k:'static'].push(o)});
+    const key=cc.toArray().map(v=>Math.round(v*1000)).join(',');if(SEEN.has(key)){G[SEEN.get(key)].push(o);return}/* the export repeats many parts in the same place */
+    const inn=NB.filter(e=>e.b.distanceToPoint(cc)<.02);let k='static';
+    if(inn.some(e=>e.k!=='static')){const by={};inn.forEach(e=>(by[e.k]=by[e.k]||[]).push(e));let bd=.02;
+      Object.keys(by).forEach(g=>by[g].sort((a,b)=>a.b.distanceToPoint(cc)-b.b.distanceToPoint(cc)||a.v-b.v).slice(0,6).forEach(e=>{const d=distTo(e.o,cc,bd);if(d<bd){bd=d;k=g}}))}
+    SEEN.set(key,k);G[k].push(o)});
   const P=(x,y,z)=>new V3(x,y,z).add(SH),PH=P(0,.109,.132),PA=P(0,.435,-.04);TIPF=P(0,0,.12).z;/* TIPF: how far ahead of the robot's centre the head's mouth (its underside) is *//* PH: the intake head's pivot shaft (with its belt pulley); PA: the arm servo */
   const body=new THREE.Group();body.rotation.y=Math.PI;rig.add(body);body.add(batchMeshes(G.static));
   slideG=new THREE.Group();body.add(slideG);slideG.add(batchMeshes(G.slide));headP=new THREE.Group();headP.position.copy(PH);slideG.add(headP);headP.add(batchMeshes(G.head,PH));headTip=new THREE.Object3D();headTip.position.copy(P(0,.095,.12).sub(PH));headP.add(headTip);headIn=new THREE.Object3D();headIn.position.copy(P(0,.155,.12).sub(PH));headP.add(headIn);
