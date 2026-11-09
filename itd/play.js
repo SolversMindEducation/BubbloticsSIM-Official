@@ -121,12 +121,23 @@ const SL=[];[[0xff28be,-3.2,-2.2],[0x285aff,3.2,-2.2],[0xff283c,3.2,2.2],[0x8c3c
 function lights(t){SL.forEach(L=>{if(!L.s.visible)return;const tx=1.45*Math.sin(t*.47+L.i*1.9)*Math.cos(t*.17+L.i*.8),tz=1.2*Math.sin(t*.39+L.i*2.6+1);L.s.target.position.set(tx,0,tz);
   const p=L.s.position,d=new V3(tx-p.x,-p.y,tz-p.z),len=d.length();L.cone.position.copy(p);L.cone.scale.set(1,len,1);L.cone.quaternion.setFromUnitVectors(new V3(0,-1,0),d.normalize())})}
 
-/* ---------- game pieces (samples: 3.5 x 1.5 x 1.5 in blocks in their alliance colour) ---------- */
+/* ---------- game pieces (samples: 3.5 x 1.5 x 1.5 in open boxes in their alliance colour) ---------- */
 const pieces=[],COL={y:0xf2cd16,r:0xe0242a,b:0x1f55d6};let SBOX={s:[.0381,.0381,.089],c:[0,0,.0445]};
-const pieceGeo=new THREE.BoxGeometry(.0381,.0381,.089).toNonIndexed(),pieceMat={},clipGeo=new THREE.BoxGeometry(.05,.05,.026);
-for(const k in COL)pieceMat[k]=new THREE.MeshStandardMaterial({color:COL[k],roughness:.55,flatShading:true});
-const clipMat=new THREE.MeshStandardMaterial({color:0xf4f4f4,roughness:.5});
-function newPiece(color,spec,orig){const g=new THREE.Group(),m=new THREE.Mesh(pieceGeo,pieceMat[color]);g.add(m);if(spec){const c=new THREE.Mesh(clipGeo,clipMat);c.position.z=-.035;g.add(c)}scene.add(g);const p={g,color,spec,state:'floor',orig:!!orig};pieces.push(p);return p}
+/* A SAMPLE is an open-top box, 1.5 x 1.5 x 3.5 in, with thin walls, rounded corners and a soft top rim (open side = local +y, long axis = z).
+   A SPECIMEN is a sample with a clip hooked over one end wall (-z), its hook standing up above the rim to hang on the chamber bar. */
+const pieceGeo=(()=>{const W=.0381,L=.089,H=.0381,T=.0028,B=.003,Rr=.006,bv=.0009;
+  const rr=(w,l,r)=>{const s=new THREE.Shape(),x=w/2,z=l/2;s.moveTo(-x+r,-z);s.lineTo(x-r,-z);s.quadraticCurveTo(x,-z,x,-z+r);s.lineTo(x,z-r);s.quadraticCurveTo(x,z,x-r,z);s.lineTo(-x+r,z);s.quadraticCurveTo(-x,z,-x,z-r);s.lineTo(-x,-z+r);s.quadraticCurveTo(-x,-z,-x+r,-z);return s};
+  const ring=rr(W-2*bv,L-2*bv,Rr);ring.holes.push(rr(W-2*T,L-2*T,Rr-T));
+  const wall=new THREE.ExtrudeGeometry(ring,{depth:H-2*bv,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:1,curveSegments:3});
+  const bot=new THREE.ExtrudeGeometry(rr(W-2*bv,L-2*bv,Rr),{depth:B,bevelEnabled:false,curveSegments:3});
+  wall.rotateX(-Math.PI/2);wall.translate(0,-H/2+bv,0);bot.rotateX(-Math.PI/2);bot.translate(0,-H/2,0);
+  const g=THREE.BufferGeometryUtils.mergeBufferGeometries([wall.index?wall.toNonIndexed():wall,bot.index?bot.toNonIndexed():bot]);g.computeVertexNormals();return g})(),pieceMat={},
+  clipGeo=(()=>{const z0=-.0445,bx=(w,h,d,x,y,z)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);return g.toNonIndexed()};
+    return THREE.BufferGeometryUtils.mergeBufferGeometries([bx(.024,.024,.002,0,.007,z0-.0012),/* outside the end wall */bx(.024,.018,.002,0,.01,z0+.0045),/* inside it */
+      bx(.024,.003,.008,0,.0205,z0+.0016),/* across the top of the wall */bx(.024,.012,.0022,0,.028,z0-.0006),/* the hook rising above the rim */bx(.024,.0022,.007,0,.0335,z0-.003)/* its lip, to hang on the bar */])})();
+for(const k in COL)pieceMat[k]=new THREE.MeshStandardMaterial({color:COL[k],roughness:.5});
+const clipMat=new THREE.MeshStandardMaterial({color:0xd9dde2,roughness:.45,emissive:0x2a2d31});/* light grey plastic, never lost in shadow */
+function newPiece(color,spec,orig){const g=new THREE.Group(),m=new THREE.Mesh(pieceGeo,pieceMat[color]);g.add(m);if(spec){const c=new THREE.Mesh(clipGeo,clipMat);g.add(c)}scene.add(g);const p={g,color,spec,state:'floor',orig:!!orig};pieces.push(p);return p}
 
 /* SAMPLES COLLIDE: each one on the floor is a capsule along its long axis (3.8 cm thick, 8.9 cm long), and overlapping ones are pushed
    apart, so a pushed sample shoves the ones it runs into instead of sliding through them. Only pieces that moved recently are checked. */
@@ -162,7 +173,7 @@ loader.load('field.glb',gltf=>{const floor=new THREE.MeshStandardMaterial({color
    its CAD position, where its back face sits against the holder (the X-Mounted Tray), and the rollers push the sample into the holder.
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
 /* BUILD: shown at the bottom left of the screen, so you can see which version of the game is running */
-const BUILD='Nov 9 · claw fingers pinch, samples land any way in the basket';
+const BUILD='Nov 9 · real sample and specimen models';
 {const b=document.createElement('div');b.id='build';b.textContent='ITD dev build: '+BUILD;b.style.cssText='position:fixed;left:8px;bottom:6px;font:11px system-ui,sans-serif;color:#fff;opacity:.55;pointer-events:none;z-index:50;text-shadow:0 1px 2px #000';document.body.appendChild(b);console.log('Into the Deep build:',BUILD)}
 const HMAX=.6,/* the lift's full height for samples (three box-tube stages) */CLAW={back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62,a0:-2.45,R0:.26,pz:-.04,py:.43},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,roll:0,claw:1/* claw: 1 open, 0 closed */},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
 let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,rollers=[],fingers=[];
