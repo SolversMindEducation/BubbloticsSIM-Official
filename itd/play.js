@@ -137,8 +137,8 @@ const pieceGeo=(()=>{const W=.0381,L=.089,H=.0381,T=.0028,B=.003,Rr=.006,bv=.000
       bx(.024,.003,.008,0,.0205,z0+.0016),/* across the top of the wall */bx(.024,.012,.0022,0,.028,z0-.0006),/* the hook rising above the rim */bx(.024,.0022,.007,0,.0335,z0-.003)/* its lip, to hang on the bar */])})();
 for(const k in COL)pieceMat[k]=new THREE.MeshStandardMaterial({color:COL[k],roughness:.5});
 /* the official CAD models (from the field: 'Sample Scoring Element am-5401' and 'CLIP am-5402'), simplified to about 700 and 500 triangles
-   (tools: glb simplify). They replace the shapes above as soon as pieces.json loads; the clip sits on the sample's end: its legs go
-   down inside the end wall and its hook sticks out past the end, above the rim. */
+   (tools: glb simplify). They replace the shapes above as soon as pieces.json loads; the clip sits on the sample's end: its post and leg
+   go into the box against the two side walls and its hook rises straight out past the end. */
 /* crease-angle normals: faces within 35 degrees of each other share a smoothed normal (flat walls look flat, corners stay sharp) */
 function creased(P,I,deg){const nv=P.length/3,nf=I.length/3,FN=new Float32Array(nf*3),adj=Array.from({length:nv},()=>[]),cmin=Math.cos(deg*Math.PI/180);
   for(let f=0;f<nf;f++){const a=I[f*3]*3,b=I[f*3+1]*3,c=I[f*3+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
@@ -326,10 +326,11 @@ function release(kind,p){
     p.bk=hi?2:1;p.to=new V3(tx,Math.min(y,bot+.16),tz);
     fly(p,p.to.clone(),new THREE.Quaternion().setFromEuler(new THREE.Euler((Math.random()-.5)*.5,Math.random()*Math.PI*2,(Math.random()-.5)*.5)),.3,()=>{p.state=hi?'bHigh':'bLow'},true);toast((hi?'High':'Low')+' basket +'+(hi?PTS.bHigh:PTS.bLow));return}
   if(kind==='chamber'){const hi=R.lift===1;R.held=null;p.state='flying';
-    /* it hangs from the bar by its clip, like the real thing: the bar (along z) sits in the clip's hook (opening 2.6 cm, from the clip's CAD
-       profile: 3.5 cm from the open side, 5.45 cm past the sample's end), and the sample hangs straight down on the robot's side */
-    const X=new V3(0,0,S),Y=new V3(-S,0,0),Z=new V3(0,-1,0),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)),
-      hook=new V3(0,.035,-.0545).applyQuaternion(q),bar=new V3(CHAMBER.x,hi?CHAMBER.high:CHAMBER.low,Math.max(-CHAMBER.z+.05,Math.min(CHAMBER.z-.05,p.g.position.z)));
+    /* it hangs from the bar by its clip, like the real thing: the clip's hook rises out of the sample's top end, curls over the bar (along z)
+       and down the far side; the bar sits in the hook's 2.6 cm opening (from the clip's CAD profile: 6.15 cm past the sample's end, 3.15 cm
+       to one side) and the sample hangs straight down below it, on the robot's side */
+    const X=new V3(S,0,0),Y=new V3(0,0,S),Z=new V3(0,-1,0),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)),
+      hook=new V3(-.0315,.005,-.0615).applyQuaternion(q),bar=new V3(CHAMBER.x,hi?CHAMBER.high:CHAMBER.low,Math.max(-CHAMBER.z+.05,Math.min(CHAMBER.z-.05,p.g.position.z)));
     fly(p,bar.sub(hook),q,.22,()=>{p.state=hi?'cHigh':'cLow'},true);toast((hi?'High':'Low')+' chamber +'+(hi?PTS.cHigh:PTS.cLow));return}}
 function drop(){const p=R.held;if(!p)return;R.held=null;p.wake=1;const [x,z]=toWorld(0,-(HL+.07));p.state='floor';p.g.position.set(Math.max(-WALL+.05,Math.min(WALL-.05,x)),FLOOR+.019,Math.max(-WALL+.05,Math.min(WALL-.05,z)));p.g.quaternion.setFromEuler(new THREE.Euler(0,R.yaw+Math.PI/2,0));
   if(!p.spec&&p.color===OWN&&inObs(p.g.position.x,p.g.position.z)){human.push({t:2,z:p.g.position.z});scene.remove(p.g);pieces.splice(pieces.indexOf(p),1);toast('The human player is clipping it into a specimen…')}else if(!p.spec&&p.color!==OPP&&inNet(p.g.position.x,p.g.position.z))toast('Net zone +'+PTS.net)}
