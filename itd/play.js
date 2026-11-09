@@ -140,11 +140,11 @@ loader.load('field.glb',gltf=>{const floor=new THREE.MeshStandardMaterial({color
   [floor,glass,bask].forEach(m=>dimmed.add(m));
   scene.add(batch(gltf.scene,o=>{let n=nm(o),p=o.parent;while(p&&!/Tile|Perimeter Panel|Side Glass|Basket - am-3015/.test(n)){n=nm(p);p=p.parent}const c=o.material.color,bx=new THREE.Box3().setFromObject(o);if(/Tile/i.test(n)||(c&&Math.abs(c.r-.5)<.03&&Math.abs(c.g-.5)<.03&&Math.abs(c.b-.5)<.03&&bx.max.y<.03))o.material=floor;/* tiles: by name, or flat grey parts at floor level (the export left most tiles unnamed) */else if(/Perimeter Panel|Side Glass/i.test(n))o.material=glass;else if(/^Basket - am-3015/i.test(n))o.material=bask}));done()},undefined,fail);
 /* THE ROBOT, ARTICULATED (from the CAD's assemblies, matching the team's video): the intake slide ('02. Intake') runs out of the front.
-   The intake head ('intake <1>': side plates, surgical-tubing rollers, gears, colour sensor) pivots down 90 degrees on its pivot shaft to
-   intake, so its tubing rollers spin on the floor and pull the sample up into it. Then the slide comes in while the head turns back up to
+   The intake head ('intake <1>': side plates, surgical-tubing rollers, gears, colour sensor) tips forward and down 90 degrees on its pivot
+   shaft to intake, so the tubing rollers on its front face point at the floor, spin, and pull the sample up into it. Then the slide comes in while the head turns back up to
    its CAD position, where its back face sits against the holder (the X-Mounted Tray), and the rollers push the sample into the holder.
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
-const MECH={ext:0,flip:0,h:0,arm:0,roll:0},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=-Math.PI/2;/* FLIP: the head pivoted down to intake */
+const MECH={ext:0,flip:0,h:0,arm:0,roll:0},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
 let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,rollers=[];
 function batchMeshes(list,off){const B=new Map();list.forEach(o=>{prepMat(o.material);const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(off)g.translate(-off.x,-off.y,-off.z);g.deleteAttribute('normal');
   const k=o.material.uuid+'|'+Object.keys(g.attributes).sort().join(',')+'|'+(g.index?1:0);if(!B.has(k))B.set(k,{m:o.material,g:[]});B.get(k).g.push(g)});
@@ -179,9 +179,9 @@ loader.load('robot.glb',gltf=>{const m=gltf.scene;m.updateMatrixWorld(true);let 
     if(inn.some(e=>e.k!=='static')){const by={};inn.forEach(e=>(by[e.k]=by[e.k]||[]).push(e));let bd=.02;
       Object.keys(by).forEach(g=>by[g].sort((a,b)=>a.b.distanceToPoint(cc)-b.b.distanceToPoint(cc)||a.v-b.v).slice(0,6).forEach(e=>{const d=distTo(e.o,cc,bd);if(d<bd){bd=d;k=g}}))}
     SEEN.set(key,k);G[k].push(o)});
-  const P=(x,y,z)=>new V3(x,y,z).add(SH),PH=P(0,.109,.132),PA=P(0,.435,-.04);TIPF=P(0,0,.077).z;/* TIPF: how far ahead of the robot's centre the head's mouth is when it is pivoted down *//* PH: the intake head's pivot shaft (with its belt pulley); PA: the arm servo */
+  const P=(x,y,z)=>new V3(x,y,z).add(SH),PH=P(0,.109,.132),PA=P(0,.435,-.04);TIPF=P(0,0,.186).z;/* TIPF: how far ahead of the robot's centre the head's mouth (its front tubing rollers) is when it is tipped down *//* PH: the intake head's pivot shaft (with its belt pulley); PA: the arm servo */
   const body=new THREE.Group();body.rotation.y=Math.PI;rig.add(body);body.add(batchMeshes(G.static));
-  slideG=new THREE.Group();body.add(slideG);slideG.add(batchMeshes(G.slide));headP=new THREE.Group();headP.position.copy(PH);slideG.add(headP);headP.add(batchMeshes(G.head,PH));headTip=new THREE.Object3D();headTip.position.copy(P(0,.165,.06).sub(PH));headP.add(headTip);headIn=new THREE.Object3D();headIn.position.copy(P(0,.155,.12).sub(PH));headP.add(headIn);
+  slideG=new THREE.Group();body.add(slideG);slideG.add(batchMeshes(G.slide));headP=new THREE.Group();headP.position.copy(PH);slideG.add(headP);headP.add(batchMeshes(G.head,PH));headTip=new THREE.Object3D();headTip.position.copy(P(0,.163,.178).sub(PH));headP.add(headTip);headIn=new THREE.Object3D();headIn.position.copy(P(0,.155,.12).sub(PH));headP.add(headIn);
   /* the sample's place in the holder is where the claw reaches it: ARM.xfer is the arm angle that brings the claw down to it */
   {const cv=P(0,.235,-.205).sub(PA),tv=P(0,.15,-.005).sub(PA),R0=Math.hypot(cv.y,cv.z),a0=Math.atan2(cv.z,cv.y),a1=Math.atan2(tv.z,tv.y);let d=a1-a0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;ARM.xfer=d;
    tray=new THREE.Object3D();tray.position.copy(PA).add(new V3(0,Math.cos(a1)*R0,Math.sin(a1)*R0));slideG.add(tray)}
