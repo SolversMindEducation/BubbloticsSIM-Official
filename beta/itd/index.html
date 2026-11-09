@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Into the Deep</title>
+<link rel="stylesheet" href="../css/menu.css">
+<style>
+ body{margin:0;background:#06101f}
+ /* the robot in a soap bubble, like the BIOBUZZ menu */
+ #bbmenu .bbright{position:relative;overflow:hidden}
+ .bub{position:absolute;left:50%;top:44%;width:min(78%,62vh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 50% 45%,rgba(40,80,130,.10),rgba(30,70,120,.22) 62%,rgba(120,190,235,.22) 96%,rgba(170,220,250,.5) 100%);
+  border:1.5px solid rgba(170,215,240,.55);box-shadow:inset 0 0 50px rgba(130,190,240,.18),0 0 40px rgba(60,140,220,.12)}
+ /* the purple shine: an arc that follows the inside of the bubble's right edge, fading out at both ends */
+ .bub::after{content:'';position:absolute;inset:2.2%;border-radius:50%;border:3px solid transparent;border-right-color:rgba(190,120,235,.45);transform:rotate(-12deg);-webkit-mask:linear-gradient(180deg,transparent 18%,#000 40%,#000 62%,transparent 84%);mask:linear-gradient(180deg,transparent 18%,#000 40%,#000 62%,transparent 84%)}
+ .bub i{position:absolute;border-radius:50%;border:1.5px solid rgba(170,215,240,.6);background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.12),rgba(120,180,230,.06))}
+ .bub i:nth-child(1){width:10%;aspect-ratio:1;right:-3%;top:16%}.bub i:nth-child(2){width:5%;aspect-ratio:1;right:-9%;top:30%}.bub i:nth-child(3){width:7%;aspect-ratio:1;left:-9%;top:58%}
+ #rob{position:absolute;left:50%;top:44%;width:min(78%,62vh);aspect-ratio:1;transform:translate(-50%,-50%);cursor:grab;touch-action:none}
+ #rob:active{cursor:grabbing}
+ #bbmenu .bbinfo .bbnum{font-size:clamp(56px,6vw,90px)}
+ /* match settings: the BIOBUZZ layout (cfgmode) */
+ #bbmenu.cfgmode .bub,#bbmenu.cfgmode #rob{top:40%;width:min(70%,52vh)}
+ .rcard.on{cursor:default}
+ #bbmenu.cfgmode [data-s="config"] .bbrow output{color:#9fb2d8;font-size:13px;white-space:nowrap}
+</style>
+</head>
+<body>
+<!-- INTO THE DEEP (FTC 2024-25): the menu. Singleplayer > Match Settings > Start match opens play.html (settings saved in itd_cfg / bb_cfg). -->
+<div id="bbmenu" aria-label="Into the Deep menu">
+ <header class="bbtop"><div class="bblogo">Bubblotics Sim</div><button type="button" class="bbhback" id="back" hidden>&larr; Back</button></header>
+ <div class="bbbody">
+  <div class="bbleft">
+   <div class="bbscr on" data-s="main">
+    <p class="bbeyebrow">FTC 2024&ndash;25 &middot; FIRST DIVE</p>
+    <h1 class="bbtitle">Into the Deep</h1>
+    <div class="bblist">
+     <button type="button" class="bbitem" data-go="config">Singleplayer</button>
+     <button type="button" class="bbitem" data-go="soon" data-what="Online">Online</button>
+     <button type="button" class="bbitem" data-href="../?go=games">Games</button>
+     <button type="button" class="bbitem" data-go="soon" data-what="Leaderboard">Leaderboard</button>
+     <button type="button" class="bbitem" data-go="settings">Settings</button>
+     <button type="button" class="bbitem" data-go="credits">Credits</button>
+    </div>
+   </div>
+   <div class="bbscr bbsubs" data-s="config">
+    <p class="bbeyebrow">Singleplayer, solo</p>
+    <h2 class="bbtitle">Match Settings</h2>
+    <div class="bbcfg"><div></div><div>
+     <div class="bbrow"><label for="cAlly">Alliance</label><select id="cAlly"><option value="r">Red</option><option value="b">Blue</option></select></div>
+     <div class="bbrow"><label for="cCam">Camera</label><select id="cCam"><option value="0">Third person</option><option value="1">Front</option><option value="2">Full field</option><option value="3">Driver POV</option></select></div>
+     <p style="margin:12px 0 6px;color:#9fb2d8;font-size:14px;font-weight:700">Robot speed</p>
+     <div class="bbrow"><label for="cD">Drive</label><input type="range" id="cD" min="10" max="100" step="1" value="100"><output id="cDV" for="cD"></output></div>
+     <div class="bbrow"><label for="cT">Turn</label><input type="range" id="cT" min="10" max="100" step="1" value="100"><output id="cTV" for="cT"></output></div>
+    </div></div>
+    <div class="bblist">
+     <button type="button" class="bbitem go" id="bbStart" data-href="play.html">Start match</button>
+     <button type="button" class="bbitem" id="cReset">Reset speeds</button>
+     <button type="button" class="bbitem" data-go="main">Back</button>
+    </div>
+   </div>
+   <div class="bbscr bbsubs" data-s="soon">
+    <p class="bbeyebrow">Into the Deep</p>
+    <h2 class="bbtitle" id="soonT">Coming soon</h2>
+    <p style="max-width:560px;color:var(--dim);font-size:17px;line-height:1.5">This part of Into the Deep isn&rsquo;t ready yet. Check back soon!</p>
+    <div class="bblist" style="margin-top:22px"><button type="button" class="bbitem" data-go="main">Back</button></div>
+   </div>
+   <div class="bbscr bbsubs" data-s="settings">
+    <h2 class="sttl">SETTINGS</h2>
+    <div class="stabs" role="tablist" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-st="kb" class="on">KEYBOARD</button><button type="button" data-st="vis">VISUALS</button></div>
+    <div class="stp on" data-p="kb">
+     <p class="sh">Into the Deep controls &middot; click a key, then press the new one (Esc cancels)</p>
+     <div class="sbox skb"><ul class="bbkeys" id="itdKeys"></ul></div>
+     <p class="kbnote" id="itdKeyNote" role="status"></p>
+     <div class="bblist" style="margin-top:12px"><button type="button" class="bbitem" id="itdKeyReset" style="font-size:20px">Reset keys to default</button></div>
+    </div>
+    <div class="stp" data-p="vis">
+     <p class="sh">Arena</p><div class="sbox">
+      <div class="srow"><span class="sl">Stage lights <small>moving colour spotlights over the field</small></span><div class="stog" data-itog="slt"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
+      <div class="srow"><span class="sl">Hide background <small>hall, grandstand, screens (faster)</small></span><div class="stog" data-itog="nobg"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
+     </div>
+     <p class="sh">Match</p><div class="sbox">
+      <div class="srow"><span class="sl">Camera</span><div class="sseg" data-iseg="cam"><button type="button" data-v="0">Third person</button><button type="button" data-v="1">Front</button><button type="button" data-v="2">Full field</button><button type="button" data-v="3">Driver POV</button></div></div>
+     </div>
+    </div>
+    <div class="bblist" style="margin-top:16px"><button type="button" class="bbitem" data-go="main">Back</button></div>
+   </div>
+
+   <div class="bbscr bbsubs" data-s="credits">
+    <p class="bbeyebrow">Into the Deep</p>
+    <h2 class="bbtitle">Credits</h2>
+    <div class="crd">
+     <p class="crdk">Developed by</p>
+     <p class="crdv">William <span>|</span> 35858</p>
+     <p class="crdk" style="margin-top:26px">Robot</p>
+     <div class="crdr"><b>11329</b><span>ICE Robotics</span><small>FTC</small></div>
+    </div>
+    <div class="bblist" style="margin-top:22px"><button type="button" class="bbitem" data-go="main">Back</button></div>
+   </div>
+  </div>
+  <div class="bbright">
+   <div class="rstrip big" id="bbStrip"><div class="rsh"><h3>Robots</h3><span>Pick the robot you drive</span></div><div class="rcards"><button type="button" class="rcard on" aria-pressed="true"><b>11329</b>ICE Robotics<small>FTC</small></button></div></div>
+   <div class="bub" aria-hidden="true"><i></i><i></i><i></i></div>
+   <canvas id="rob" aria-label="Team 11329 ICE Robotics' robot. Drag to turn it."></canvas>
+   <div class="bbinfo"><div class="bbnum">11329</div><div><b>ICE Robotics</b><span id="bbRSub">FTC Team 11329</span></div></div>
+  </div>
+ </div>
+ <footer class="bbfoot"><span><kbd>&uarr;&darr;</kbd>Move</span><span><kbd>Enter</kbd>Select</span><span><kbd>Esc</kbd>Back</span></footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
+<script>
+(function(){var M=document.getElementById('bbmenu'),cur='main',B=document.getElementById('back'),$=function(i){return document.getElementById(i)};
+ function items(){return [].slice.call(M.querySelectorAll('.bbscr.on .bbitem'))}
+ function select(b){items().forEach(function(x){x.classList.toggle('sel',x===b)});if(b)b.focus({preventScroll:true})}
+ function show(n){cur=n;M.classList.toggle('cfgmode',n==='config');M.classList.toggle('setmode',n==='settings');[].slice.call(M.querySelectorAll('.bbscr')).forEach(function(s){s.classList.toggle('on',s.dataset.s===n)});B.hidden=n==='main';select(items()[0]);setTimeout(fit,0)}
+ M.addEventListener('click',function(e){var b=e.target.closest('.bbitem');if(!b)return;if(b.dataset.href){location.href=b.dataset.href;return}if(b.dataset.what)$('soonT').textContent=b.dataset.what;if(b.dataset.go)show(b.dataset.go)});
+ M.addEventListener('mouseover',function(e){var b=e.target.closest('.bbitem');if(b)select(b)});
+ B.addEventListener('click',function(){show('main')});
+ addEventListener('keydown',function(e){var a=document.activeElement;if(a&&/^(SELECT|INPUT)$/.test(a.tagName)&&e.key!=='Escape')return;var L=items(),i=L.indexOf(M.querySelector('.bbscr.on .bbitem.sel'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();select(L[(i+(e.key==='ArrowDown'?1:L.length-1))%L.length])}
+  else if(e.key==='Enter'&&i>=0){e.preventDefault();L[i].click()}
+  else if(e.key==='Escape'){e.preventDefault();if(cur!=='main')show('main');else location.href='../?go=games'}});
+ /* match settings: alliance and camera (itd_cfg, itd_cam), drive / turn speed (bb_cfg, shared with BIOBUZZ) */
+ var C={ally:'r'},UC={d:1,t:1},VMAX=2.72,OMAX=8.47;try{Object.assign(C,JSON.parse(localStorage.getItem('itd_cfg')||'{}'))}catch(x){}try{var sv=JSON.parse(localStorage.getItem('bb_cfg')||'null');if(sv&&sv.d>=.1&&sv.d<=1&&sv.t>=.1&&sv.t<=1)UC=sv}catch(x){}
+ $('cAlly').value=C.ally;try{$('cCam').value=localStorage.getItem('itd_cam')||'0'}catch(x){}$('cD').value=Math.round(UC.d*100);$('cT').value=Math.round(UC.t*100);
+ function out(){$('cDV').textContent=Math.round(500*UC.d)+' rpm ('+Math.round(UC.d*100)+'%)';$('cTV').textContent=Math.round(UC.t*100)+'%'}
+ function save(){try{localStorage.setItem('itd_cfg',JSON.stringify(C));localStorage.setItem('itd_cam',$('cCam').value);localStorage.setItem('bb_cfg',JSON.stringify(UC))}catch(x){}out()}
+ $('cAlly').addEventListener('change',function(){C.ally=this.value;save()});$('cCam').addEventListener('change',save);
+ $('cD').addEventListener('input',function(){UC.d=this.value/100;save()});$('cT').addEventListener('input',function(){UC.t=this.value/100;save()});
+ $('cReset').addEventListener('click',function(){UC={d:1,t:1};$('cD').value=$('cT').value=100;save()});out();
+ /* THE ROBOT IN ITS BUBBLE: team 11329's robot, turning slowly; drag to turn it */
+ var cv=$('rob'),R=null,scene,cam,root,ang=-.9,drag=null,last=0;
+ function fit(){if(!R)return;var w=cv.clientWidth,h=cv.clientHeight;if(w&&h){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}}
+ try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.toneMapping=THREE.ACESFilmicToneMapping;
+  scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(26,1,.05,20);scene.add(new THREE.HemisphereLight(0x9fb8ff,0x1a1420,.5));var k=new THREE.DirectionalLight(0xfff2dc,.9);k.position.set(2,4,3);scene.add(k);var f=new THREE.DirectionalLight(0x6c88ff,.3);f.position.set(-3,1,-2);scene.add(f);
+  root=new THREE.Group();scene.add(root);
+  var dr=new THREE.DRACOLoader();dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');var ld=new THREE.GLTFLoader();ld.setDRACOLoader(dr);
+  ld.load('robot.glb',function(g){var m=g.scene,B=new Map();m.updateMatrixWorld(true);var bx=new THREE.Box3().setFromObject(m),c=bx.getCenter(new THREE.Vector3());
+   m.traverse(function(o){if(!o.isMesh)return;var mt=o.material;if(!mt.__p){mt.__p=1;mt.flatShading=true;if(mt.color&&mt.color.r>.7&&mt.color.g>.7&&mt.color.b>.7)mt.color.multiplyScalar(.7);mt.needsUpdate=true}var gg=o.geometry.clone();gg.applyMatrix4(o.matrixWorld);gg.translate(-c.x,-bx.min.y,-c.z);var key=mt.uuid+'|'+Object.keys(gg.attributes).sort().join()+'|'+(gg.index?1:0);if(!B.has(key))B.set(key,{m:mt,g:[]});B.get(key).g.push(gg)});
+   B.forEach(function(b){var mg=THREE.BufferGeometryUtils.mergeBufferGeometries(b.g,false);if(mg)root.add(new THREE.Mesh(mg,b.m))});fit()});
+  cv.addEventListener('pointerdown',function(e){drag={x:e.clientX,a:ang};try{cv.setPointerCapture(e.pointerId)}catch(x){}});cv.addEventListener('pointermove',function(e){if(drag)ang=drag.a+(e.clientX-drag.x)*.01});['pointerup','pointercancel'].forEach(function(n){cv.addEventListener(n,function(){drag=null})});
+  addEventListener('resize',fit);
+  (function frame(t){requestAnimationFrame(frame);if(M.classList.contains('setmode')||document.hidden){last=0;return}/* the preview is hidden on the settings screen: don't draw it */var dt=Math.min(.05,(t-(last||t))/1000);last=t;if(!drag)ang+=dt*.32;var r=1.9,el=.36;cam.position.set(Math.cos(ang)*Math.cos(el)*r,.2+Math.sin(el)*r,Math.sin(ang)*Math.cos(el)*r);cam.lookAt(0,.2,0);root.position.y=Math.sin(t/1000*1.3)*.012;R.render(scene,cam)})(0);
+ }catch(x){try{console.warn('Robot preview needs WebGL:',x&&x.message)}catch(y){}}
+ /* ---------- SETTINGS: Into the Deep's own controls (itd_binds) and visuals (itd_vis) ---------- */
+ var ACT=[['w','Drive forward',['KeyW','ArrowUp']],['s','Drive back',['KeyS','ArrowDown']],['a','Strafe left',['KeyA','ArrowLeft']],['d','Strafe right',['KeyD','ArrowRight']],['j','Turn left',['KeyJ']],['l','Turn right',['KeyL']],
+  ['shift','Intake (hold)',['ShiftLeft','ShiftRight']],['f','Score in basket / chamber',['KeyF','Space']],['q','Drop the sample',['KeyQ']],['i','Lift low / high',['KeyI']],['t','Ascend (hold, at a rung)',['KeyT']],
+  ['c','Switch camera',['KeyC']],['zin','Zoom in',['Equal','NumpadAdd']],['zout','Zoom out',['Minus','NumpadSubtract']],['r','Restart match',['KeyR']]];
+ var KB={},wait=null;try{KB=JSON.parse(localStorage.getItem('itd_binds')||'{}')||{}}catch(x){}
+ function lab(c){var L={Space:'Space',ShiftLeft:'Shift',ShiftRight:'R-Shift',ControlLeft:'Ctrl',ControlRight:'R-Ctrl',AltLeft:'Alt',AltRight:'R-Alt',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',BracketLeft:'[',BracketRight:']',Minus:'\u2212',Equal:'+',Backquote:'`',ArrowUp:'\u2191',ArrowDown:'\u2193',ArrowLeft:'\u2190',ArrowRight:'\u2192',Enter:'Enter',Tab:'Tab',NumpadAdd:'Num +',NumpadSubtract:'Num \u2212'};return L[c]||(/^Key/.test(c)?c.slice(3):/^Digit/.test(c)?c.slice(5):/^Numpad/.test(c)?'Num '+c.slice(6):c)}
+ function codesOf(a){var e=ACT.filter(function(x){return x[0]===a})[0];return KB[a]?[KB[a]]:e[2]}
+ function drawKeys(){var U=$('itdKeys');U.innerHTML='';ACT.forEach(function(a){var li=document.createElement('li');if(KB[a[0]])li.className='changed';li.appendChild(document.createTextNode(a[1]));var sp=document.createElement('span');
+   codesOf(a[0]).forEach(function(c){var b=document.createElement('button');b.type='button';b.className='kb'+(KB[a[0]]?' set':'');b.textContent=lab(c);b.dataset.a=a[0];b.setAttribute('aria-label',a[1]+': '+lab(c)+'. Click, then press a new key');sp.appendChild(b)});li.appendChild(sp);U.appendChild(li)});
+  var li=document.createElement('li');li.innerHTML='Pause menu<span><kbd>Esc</kbd></span>';U.appendChild(li)}
+ $('itdKeys').addEventListener('click',function(e){var b=e.target.closest('button.kb');if(!b)return;if(wait)wait.b.classList.remove('wait');wait={a:b.dataset.a,b:b};b.classList.add('wait');b.textContent='Press a key\u2026'});
+ addEventListener('keydown',function(e){if(!wait)return;e.preventDefault();e.stopImmediatePropagation();var a=wait.a;wait=null;if(e.code==='Escape'||!e.code){$('itdKeyNote').textContent='';drawKeys();return}
+  var c=e.code,clash=[];for(var k in KB)if(KB[k]===c&&k!==a)delete KB[k];/* a key taken from another custom binding: that action goes back to its default keys */
+  KB[a]=c;ACT.forEach(function(x){if(x[0]!==a&&codesOf(x[0]).indexOf(c)>=0)clash.push(x[1])});
+  $('itdKeyNote').textContent=clash.length?'Heads up: '+lab(c)+' is also '+clash.join(', ')+'. Change that one too if you don\u2019t want both.':'';
+  try{localStorage.setItem('itd_binds',JSON.stringify(KB))}catch(x){}drawKeys()},true);
+ $('itdKeyReset').addEventListener('click',function(){KB={};$('itdKeyNote').textContent='';try{localStorage.setItem('itd_binds','{}')}catch(x){}drawKeys()});
+ var VIS={slt:1,nobg:0};try{Object.assign(VIS,JSON.parse(localStorage.getItem('itd_vis')||'{}'))}catch(x){}
+ function drawVis(){[].slice.call(M.querySelectorAll('[data-itog]')).forEach(function(g){[].slice.call(g.children).forEach(function(b){b.classList.toggle('on',String(+!!VIS[g.dataset.itog])===b.dataset.v)})});
+  var cm=(function(){try{return localStorage.getItem('itd_cam')||'0'}catch(x){return'0'}})();[].slice.call(M.querySelectorAll('[data-iseg="cam"] button')).forEach(function(b){b.classList.toggle('on',b.dataset.v===cm)})}
+ M.addEventListener('click',function(e){var b=e.target.closest('[data-itog] button,[data-iseg] button');if(b){var g=b.parentNode;if(g.dataset.itog){VIS[g.dataset.itog]=+b.dataset.v;try{localStorage.setItem('itd_vis',JSON.stringify(VIS))}catch(x){}}else{try{localStorage.setItem('itd_cam',b.dataset.v)}catch(x){}$('cCam').value=b.dataset.v}drawVis();return}
+  var t=e.target.closest('.stabs button');if(t){[].slice.call(M.querySelectorAll('.stabs button')).forEach(function(x){x.classList.toggle('on',x===t)});[].slice.call(M.querySelectorAll('.stp')).forEach(function(p){p.classList.toggle('on',p.dataset.p===t.dataset.st)})}});
+ $('cCam').addEventListener('change',drawVis);drawKeys();drawVis();
+ var GO=null;try{GO=new URLSearchParams(location.search).get('go')}catch(x){}
+ show(GO==='settings'?'settings':'main')})();
+</script>
+</body>
+</html>

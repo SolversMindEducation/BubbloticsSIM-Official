@@ -1,0 +1,10 @@
+/* FULL-SCREEN GAME: the field fills the whole window; no page text, key pad, hint or on-screen buttons (Esc opens the menu) */
+html,body{overflow:hidden!important}
+.simonly-top,.apps-head,.simpad,.simhint,.simcam,.sim-play,.sim-bar,.sim-cap,.simdesc,.hive-tt,.simtabs{display:none!important}
+#simstage2{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;aspect-ratio:auto!important;border:0!important;border-radius:0!important;z-index:5;margin:0!important}
+.simgame-wrap{max-width:none!important}
+/* a compact scoreboard floating at the top centre, like a broadcast overlay */
+#sb2{left:50%!important;right:auto!important;top:8px!important;width:min(900px,58vw)!important;transform:translateX(-50%);border-radius:8px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+/* the game picture always fills the whole window; the scoreboard floats over it */
+#simstage2 canvas{top:0!important;height:100%!important}
+#simstage2::after{inset:0!important}
