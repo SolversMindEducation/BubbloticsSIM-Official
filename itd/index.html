@@ -12,7 +12,8 @@
  .bub{position:absolute;left:50%;top:44%;width:min(78%,62vh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
   background:radial-gradient(circle at 50% 45%,rgba(40,80,130,.10),rgba(30,70,120,.22) 62%,rgba(120,190,235,.22) 96%,rgba(170,220,250,.5) 100%);
   border:1.5px solid rgba(170,215,240,.55);box-shadow:inset 0 0 50px rgba(130,190,240,.18),0 0 40px rgba(60,140,220,.12)}
- .bub::after{content:'';position:absolute;right:2%;top:30%;width:5%;height:40%;border-radius:50%;border-right:3px solid rgba(200,120,220,.35);transform:rotate(6deg)}
+ /* the purple shine: an arc that follows the inside of the bubble's right edge, fading out at both ends */
+ .bub::after{content:'';position:absolute;inset:2.2%;border-radius:50%;border:3px solid transparent;border-right-color:rgba(190,120,235,.45);transform:rotate(-12deg);-webkit-mask:linear-gradient(180deg,transparent 18%,#000 40%,#000 62%,transparent 84%);mask:linear-gradient(180deg,transparent 18%,#000 40%,#000 62%,transparent 84%)}
  .bub i{position:absolute;border-radius:50%;border:1.5px solid rgba(170,215,240,.6);background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.12),rgba(120,180,230,.06))}
  .bub i:nth-child(1){width:10%;aspect-ratio:1;right:-3%;top:16%}.bub i:nth-child(2){width:5%;aspect-ratio:1;right:-9%;top:30%}.bub i:nth-child(3){width:7%;aspect-ratio:1;left:-9%;top:58%}
  #rob{position:absolute;left:50%;top:44%;width:min(78%,62vh);aspect-ratio:1;transform:translate(-50%,-50%);cursor:grab;touch-action:none}
@@ -38,7 +39,7 @@
      <button type="button" class="bbitem" data-go="soon" data-what="Online">Online</button>
      <button type="button" class="bbitem" data-href="../?go=games">Games</button>
      <button type="button" class="bbitem" data-go="soon" data-what="Leaderboard">Leaderboard</button>
-     <button type="button" class="bbitem" data-href="../?go=settings">Settings</button>
+     <button type="button" class="bbitem" data-go="settings">Settings</button>
      <button type="button" class="bbitem" data-go="credits">Credits</button>
     </div>
    </div>
@@ -64,6 +65,27 @@
     <p style="max-width:560px;color:var(--dim);font-size:17px;line-height:1.5">This part of Into the Deep isn&rsquo;t ready yet. Check back soon!</p>
     <div class="bblist" style="margin-top:22px"><button type="button" class="bbitem" data-go="main">Back</button></div>
    </div>
+   <div class="bbscr bbsubs" data-s="settings">
+    <h2 class="sttl">SETTINGS</h2>
+    <div class="stabs" role="tablist" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-st="kb" class="on">KEYBOARD</button><button type="button" data-st="vis">VISUALS</button></div>
+    <div class="stp on" data-p="kb">
+     <p class="sh">Into the Deep controls &middot; click a key, then press the new one (Esc cancels)</p>
+     <div class="sbox skb"><ul class="bbkeys" id="itdKeys"></ul></div>
+     <p class="kbnote" id="itdKeyNote" role="status"></p>
+     <div class="bblist" style="margin-top:12px"><button type="button" class="bbitem" id="itdKeyReset" style="font-size:20px">Reset keys to default</button></div>
+    </div>
+    <div class="stp" data-p="vis">
+     <p class="sh">Arena</p><div class="sbox">
+      <div class="srow"><span class="sl">Stage lights <small>moving colour spotlights over the field</small></span><div class="stog" data-itog="slt"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
+      <div class="srow"><span class="sl">Hide background <small>hall, grandstand, screens (faster)</small></span><div class="stog" data-itog="nobg"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
+     </div>
+     <p class="sh">Match</p><div class="sbox">
+      <div class="srow"><span class="sl">Camera</span><div class="sseg" data-iseg="cam"><button type="button" data-v="0">Third person</button><button type="button" data-v="1">Front</button><button type="button" data-v="2">Full field</button><button type="button" data-v="3">Driver POV</button></div></div>
+     </div>
+    </div>
+    <div class="bblist" style="margin-top:16px"><button type="button" class="bbitem" data-go="main">Back</button></div>
+   </div>
+
    <div class="bbscr bbsubs" data-s="credits">
     <p class="bbeyebrow">Into the Deep</p>
     <h2 class="bbtitle">Credits</h2>
@@ -71,16 +93,16 @@
      <p class="crdk">Developed by</p>
      <p class="crdv">William <span>|</span> 35858</p>
      <p class="crdk" style="margin-top:26px">Robot</p>
-     <div class="crdr"><b>11329</b><span>ICE</span><small>FTC</small></div>
+     <div class="crdr"><b>11329</b><span>ICE Robotics</span><small>FTC</small></div>
     </div>
     <div class="bblist" style="margin-top:22px"><button type="button" class="bbitem" data-go="main">Back</button></div>
    </div>
   </div>
   <div class="bbright">
-   <div class="rstrip big" id="bbStrip"><div class="rsh"><h3>Robots</h3><span>Pick the robot you drive</span></div><div class="rcards"><button type="button" class="rcard on" aria-pressed="true"><b>11329</b>ICE<small>FTC</small></button></div></div>
+   <div class="rstrip big" id="bbStrip"><div class="rsh"><h3>Robots</h3><span>Pick the robot you drive</span></div><div class="rcards"><button type="button" class="rcard on" aria-pressed="true"><b>11329</b>ICE Robotics<small>FTC</small></button></div></div>
    <div class="bub" aria-hidden="true"><i></i><i></i><i></i></div>
-   <canvas id="rob" aria-label="Team 11329 ICE's robot. Drag to turn it."></canvas>
-   <div class="bbinfo"><div class="bbnum">11329</div><div><b>ICE</b><span id="bbRSub">FTC Team 11329</span></div></div>
+   <canvas id="rob" aria-label="Team 11329 ICE Robotics' robot. Drag to turn it."></canvas>
+   <div class="bbinfo"><div class="bbnum">11329</div><div><b>ICE Robotics</b><span id="bbRSub">FTC Team 11329</span></div></div>
   </div>
  </div>
  <footer class="bbfoot"><span><kbd>&uarr;&darr;</kbd>Move</span><span><kbd>Enter</kbd>Select</span><span><kbd>Esc</kbd>Back</span></footer>
@@ -93,7 +115,7 @@
 (function(){var M=document.getElementById('bbmenu'),cur='main',B=document.getElementById('back'),$=function(i){return document.getElementById(i)};
  function items(){return [].slice.call(M.querySelectorAll('.bbscr.on .bbitem'))}
  function select(b){items().forEach(function(x){x.classList.toggle('sel',x===b)});if(b)b.focus({preventScroll:true})}
- function show(n){cur=n;M.classList.toggle('cfgmode',n==='config');[].slice.call(M.querySelectorAll('.bbscr')).forEach(function(s){s.classList.toggle('on',s.dataset.s===n)});B.hidden=n==='main';select(items()[0]);setTimeout(fit,0)}
+ function show(n){cur=n;M.classList.toggle('cfgmode',n==='config');M.classList.toggle('setmode',n==='settings');[].slice.call(M.querySelectorAll('.bbscr')).forEach(function(s){s.classList.toggle('on',s.dataset.s===n)});B.hidden=n==='main';select(items()[0]);setTimeout(fit,0)}
  M.addEventListener('click',function(e){var b=e.target.closest('.bbitem');if(!b)return;if(b.dataset.href){location.href=b.dataset.href;return}if(b.dataset.what)$('soonT').textContent=b.dataset.what;if(b.dataset.go)show(b.dataset.go)});
  M.addEventListener('mouseover',function(e){var b=e.target.closest('.bbitem');if(b)select(b)});
  B.addEventListener('click',function(){show('main')});
@@ -121,9 +143,33 @@
    B.forEach(function(b){var mg=THREE.BufferGeometryUtils.mergeBufferGeometries(b.g,false);if(mg)root.add(new THREE.Mesh(mg,b.m))});fit()});
   cv.addEventListener('pointerdown',function(e){drag={x:e.clientX,a:ang};try{cv.setPointerCapture(e.pointerId)}catch(x){}});cv.addEventListener('pointermove',function(e){if(drag)ang=drag.a+(e.clientX-drag.x)*.01});['pointerup','pointercancel'].forEach(function(n){cv.addEventListener(n,function(){drag=null})});
   addEventListener('resize',fit);
-  (function frame(t){requestAnimationFrame(frame);var dt=Math.min(.05,(t-(last||t))/1000);last=t;if(!drag)ang+=dt*.32;var r=1.9,el=.36;cam.position.set(Math.cos(ang)*Math.cos(el)*r,.2+Math.sin(el)*r,Math.sin(ang)*Math.cos(el)*r);cam.lookAt(0,.2,0);root.position.y=Math.sin(t/1000*1.3)*.012;R.render(scene,cam)})(0);
+  (function frame(t){requestAnimationFrame(frame);if(M.classList.contains('setmode')||document.hidden){last=0;return}/* the preview is hidden on the settings screen: don't draw it */var dt=Math.min(.05,(t-(last||t))/1000);last=t;if(!drag)ang+=dt*.32;var r=1.9,el=.36;cam.position.set(Math.cos(ang)*Math.cos(el)*r,.2+Math.sin(el)*r,Math.sin(ang)*Math.cos(el)*r);cam.lookAt(0,.2,0);root.position.y=Math.sin(t/1000*1.3)*.012;R.render(scene,cam)})(0);
  }catch(x){try{console.warn('Robot preview needs WebGL:',x&&x.message)}catch(y){}}
- show('main')})();
+ /* ---------- SETTINGS: Into the Deep's own controls (itd_binds) and visuals (itd_vis) ---------- */
+ var ACT=[['w','Drive forward',['KeyW','ArrowUp']],['s','Drive back',['KeyS','ArrowDown']],['a','Strafe left',['KeyA','ArrowLeft']],['d','Strafe right',['KeyD','ArrowRight']],['j','Turn left',['KeyJ']],['l','Turn right',['KeyL']],
+  ['shift','Intake (hold)',['ShiftLeft','ShiftRight']],['f','Score in basket / chamber',['KeyF','Space']],['q','Drop the sample',['KeyQ']],['i','Lift low / high',['KeyI']],['t','Ascend (hold, at a rung)',['KeyT']],
+  ['c','Switch camera',['KeyC']],['zin','Zoom in',['Equal','NumpadAdd']],['zout','Zoom out',['Minus','NumpadSubtract']],['r','Restart match',['KeyR']]];
+ var KB={},wait=null;try{KB=JSON.parse(localStorage.getItem('itd_binds')||'{}')||{}}catch(x){}
+ function lab(c){var L={Space:'Space',ShiftLeft:'Shift',ShiftRight:'R-Shift',ControlLeft:'Ctrl',ControlRight:'R-Ctrl',AltLeft:'Alt',AltRight:'R-Alt',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',BracketLeft:'[',BracketRight:']',Minus:'\u2212',Equal:'+',Backquote:'`',ArrowUp:'\u2191',ArrowDown:'\u2193',ArrowLeft:'\u2190',ArrowRight:'\u2192',Enter:'Enter',Tab:'Tab',NumpadAdd:'Num +',NumpadSubtract:'Num \u2212'};return L[c]||(/^Key/.test(c)?c.slice(3):/^Digit/.test(c)?c.slice(5):/^Numpad/.test(c)?'Num '+c.slice(6):c)}
+ function codesOf(a){var e=ACT.filter(function(x){return x[0]===a})[0];return KB[a]?[KB[a]]:e[2]}
+ function drawKeys(){var U=$('itdKeys');U.innerHTML='';ACT.forEach(function(a){var li=document.createElement('li');if(KB[a[0]])li.className='changed';li.appendChild(document.createTextNode(a[1]));var sp=document.createElement('span');
+   codesOf(a[0]).forEach(function(c){var b=document.createElement('button');b.type='button';b.className='kb'+(KB[a[0]]?' set':'');b.textContent=lab(c);b.dataset.a=a[0];b.setAttribute('aria-label',a[1]+': '+lab(c)+'. Click, then press a new key');sp.appendChild(b)});li.appendChild(sp);U.appendChild(li)});
+  var li=document.createElement('li');li.innerHTML='Pause menu<span><kbd>Esc</kbd></span>';U.appendChild(li)}
+ $('itdKeys').addEventListener('click',function(e){var b=e.target.closest('button.kb');if(!b)return;if(wait)wait.b.classList.remove('wait');wait={a:b.dataset.a,b:b};b.classList.add('wait');b.textContent='Press a key\u2026'});
+ addEventListener('keydown',function(e){if(!wait)return;e.preventDefault();e.stopImmediatePropagation();var a=wait.a;wait=null;if(e.code==='Escape'||!e.code){$('itdKeyNote').textContent='';drawKeys();return}
+  var c=e.code,clash=[];for(var k in KB)if(KB[k]===c&&k!==a)delete KB[k];/* a key taken from another custom binding: that action goes back to its default keys */
+  KB[a]=c;ACT.forEach(function(x){if(x[0]!==a&&codesOf(x[0]).indexOf(c)>=0)clash.push(x[1])});
+  $('itdKeyNote').textContent=clash.length?'Heads up: '+lab(c)+' is also '+clash.join(', ')+'. Change that one too if you don\u2019t want both.':'';
+  try{localStorage.setItem('itd_binds',JSON.stringify(KB))}catch(x){}drawKeys()},true);
+ $('itdKeyReset').addEventListener('click',function(){KB={};$('itdKeyNote').textContent='';try{localStorage.setItem('itd_binds','{}')}catch(x){}drawKeys()});
+ var VIS={slt:1,nobg:0};try{Object.assign(VIS,JSON.parse(localStorage.getItem('itd_vis')||'{}'))}catch(x){}
+ function drawVis(){[].slice.call(M.querySelectorAll('[data-itog]')).forEach(function(g){[].slice.call(g.children).forEach(function(b){b.classList.toggle('on',String(+!!VIS[g.dataset.itog])===b.dataset.v)})});
+  var cm=(function(){try{return localStorage.getItem('itd_cam')||'0'}catch(x){return'0'}})();[].slice.call(M.querySelectorAll('[data-iseg="cam"] button')).forEach(function(b){b.classList.toggle('on',b.dataset.v===cm)})}
+ M.addEventListener('click',function(e){var b=e.target.closest('[data-itog] button,[data-iseg] button');if(b){var g=b.parentNode;if(g.dataset.itog){VIS[g.dataset.itog]=+b.dataset.v;try{localStorage.setItem('itd_vis',JSON.stringify(VIS))}catch(x){}}else{try{localStorage.setItem('itd_cam',b.dataset.v)}catch(x){}$('cCam').value=b.dataset.v}drawVis();return}
+  var t=e.target.closest('.stabs button');if(t){[].slice.call(M.querySelectorAll('.stabs button')).forEach(function(x){x.classList.toggle('on',x===t)});[].slice.call(M.querySelectorAll('.stp')).forEach(function(p){p.classList.toggle('on',p.dataset.p===t.dataset.st)})}});
+ $('cCam').addEventListener('change',drawVis);drawKeys();drawVis();
+ var GO=null;try{GO=new URLSearchParams(location.search).get('go')}catch(x){}
+ show(GO==='settings'?'settings':'main')})();
 </script>
 </body>
 </html>
