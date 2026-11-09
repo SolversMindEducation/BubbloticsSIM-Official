@@ -121,12 +121,50 @@ const SL=[];[[0xff28be,-3.2,-2.2],[0x285aff,3.2,-2.2],[0xff283c,3.2,2.2],[0x8c3c
 function lights(t){SL.forEach(L=>{if(!L.s.visible)return;const tx=1.45*Math.sin(t*.47+L.i*1.9)*Math.cos(t*.17+L.i*.8),tz=1.2*Math.sin(t*.39+L.i*2.6+1);L.s.target.position.set(tx,0,tz);
   const p=L.s.position,d=new V3(tx-p.x,-p.y,tz-p.z),len=d.length();L.cone.position.copy(p);L.cone.scale.set(1,len,1);L.cone.quaternion.setFromUnitVectors(new V3(0,-1,0),d.normalize())})}
 
-/* ---------- game pieces (samples: 3.5 x 1.5 x 1.5 in blocks in their alliance colour) ---------- */
+/* ---------- game pieces (samples: 3.5 x 1.5 x 1.5 in open boxes in their alliance colour) ---------- */
 const pieces=[],COL={y:0xf2cd16,r:0xe0242a,b:0x1f55d6};let SBOX={s:[.0381,.0381,.089],c:[0,0,.0445]};
-const pieceGeo=new THREE.BoxGeometry(.0381,.0381,.089).toNonIndexed(),pieceMat={},clipGeo=new THREE.BoxGeometry(.05,.05,.026);
-for(const k in COL)pieceMat[k]=new THREE.MeshStandardMaterial({color:COL[k],roughness:.55,flatShading:true});
-const clipMat=new THREE.MeshStandardMaterial({color:0xf4f4f4,roughness:.5});
-function newPiece(color,spec,orig){const g=new THREE.Group(),m=new THREE.Mesh(pieceGeo,pieceMat[color]);g.add(m);if(spec){const c=new THREE.Mesh(clipGeo,clipMat);c.position.z=-.035;g.add(c)}scene.add(g);const p={g,color,spec,state:'floor',orig:!!orig};pieces.push(p);return p}
+/* A SAMPLE is an open-top box, 1.5 x 1.5 x 3.5 in, with thin walls, rounded corners and a soft top rim (open side = local +y, long axis = z).
+   A SPECIMEN is a sample with a clip hooked over one end wall (-z), its hook standing up above the rim to hang on the chamber bar. */
+const pieceGeo=(()=>{const W=.0381,L=.089,H=.0381,T=.0028,B=.003,Rr=.006,bv=.0009;
+  const rr=(w,l,r)=>{const s=new THREE.Shape(),x=w/2,z=l/2;s.moveTo(-x+r,-z);s.lineTo(x-r,-z);s.quadraticCurveTo(x,-z,x,-z+r);s.lineTo(x,z-r);s.quadraticCurveTo(x,z,x-r,z);s.lineTo(-x+r,z);s.quadraticCurveTo(-x,z,-x,z-r);s.lineTo(-x,-z+r);s.quadraticCurveTo(-x,-z,-x+r,-z);return s};
+  const ring=rr(W-2*bv,L-2*bv,Rr);ring.holes.push(rr(W-2*T,L-2*T,Rr-T));
+  const wall=new THREE.ExtrudeGeometry(ring,{depth:H-2*bv,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:1,curveSegments:3});
+  const bot=new THREE.ExtrudeGeometry(rr(W-2*bv,L-2*bv,Rr),{depth:B,bevelEnabled:false,curveSegments:3});
+  wall.rotateX(-Math.PI/2);wall.translate(0,-H/2+bv,0);bot.rotateX(-Math.PI/2);bot.translate(0,-H/2,0);
+  const g=THREE.BufferGeometryUtils.mergeBufferGeometries([wall.index?wall.toNonIndexed():wall,bot.index?bot.toNonIndexed():bot]);g.computeVertexNormals();return g})(),pieceMat={},
+  clipGeo=(()=>{const z0=-.0445,bx=(w,h,d,x,y,z)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);return g.toNonIndexed()};
+    return THREE.BufferGeometryUtils.mergeBufferGeometries([bx(.024,.024,.002,0,.007,z0-.0012),/* outside the end wall */bx(.024,.018,.002,0,.01,z0+.0045),/* inside it */
+      bx(.024,.003,.008,0,.0205,z0+.0016),/* across the top of the wall */bx(.024,.012,.0022,0,.028,z0-.0006),/* the hook rising above the rim */bx(.024,.0022,.007,0,.0335,z0-.003)/* its lip, to hang on the bar */])})();
+for(const k in COL)pieceMat[k]=new THREE.MeshStandardMaterial({color:COL[k],roughness:.5});
+/* the official CAD models (from the field: 'Sample Scoring Element am-5401' and 'CLIP am-5402'), simplified to about 700 and 500 triangles
+   (tools: glb simplify). They replace the shapes above as soon as pieces.json loads; the clip sits on the sample's end: its post and leg
+   go into the box against the two side walls and its hook rises straight out past the end. */
+/* crease-angle normals: faces within 35 degrees of each other share a smoothed normal (flat walls look flat, corners stay sharp) */
+function creased(P,I,deg){const nv=P.length/3,nf=I.length/3,FN=new Float32Array(nf*3),adj=Array.from({length:nv},()=>[]),cmin=Math.cos(deg*Math.PI/180);
+  for(let f=0;f<nf;f++){const a=I[f*3]*3,b=I[f*3+1]*3,c=I[f*3+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
+    FN[f*3]=uy*vz-uz*vy;FN[f*3+1]=uz*vx-ux*vz;FN[f*3+2]=ux*vy-uy*vx;for(let k=0;k<3;k++)adj[I[f*3+k]].push(f)}
+  const len=f=>Math.hypot(FN[f*3],FN[f*3+1],FN[f*3+2])||1,pos=new Float32Array(nf*9),nor=new Float32Array(nf*9);
+  for(let f=0;f<nf;f++){const lf=len(f);for(let k=0;k<3;k++){const v=I[f*3+k];let x=0,y=0,z=0;for(const g of adj[v]){const lg=len(g);if((FN[f*3]*FN[g*3]+FN[f*3+1]*FN[g*3+1]+FN[f*3+2]*FN[g*3+2])/(lf*lg)>=cmin){x+=FN[g*3];y+=FN[g*3+1];z+=FN[g*3+2]}}
+    const l=Math.hypot(x,y,z)||1,o=(f*3+k)*3;nor[o]=x/l;nor[o+1]=y/l;nor[o+2]=z/l;pos[o]=P[v*3];pos[o+1]=P[v*3+1];pos[o+2]=P[v*3+2]}}return{pos,nor}}
+fetch('pieces.json').then(r=>r.json()).then(d=>{for(const [g,k] of [[pieceGeo,'sample'],[clipGeo,'clip']]){const m=d[k];if(!m)continue;const C=creased(m.p,m.i,35);
+  for(const a of Object.keys(g.attributes))g.deleteAttribute(a);g.setIndex(null);g.setAttribute('position',new THREE.BufferAttribute(C.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(C.nor,3));g.computeBoundingSphere();g.computeBoundingBox()}}).catch(()=>{});
+const clipMat=new THREE.MeshStandardMaterial({color:0xd9dde2,roughness:.45,emissive:0x2a2d31});/* light grey plastic, never lost in shadow */
+function newPiece(color,spec,orig){const g=new THREE.Group(),m=new THREE.Mesh(pieceGeo,pieceMat[color]);g.add(m);if(spec){const c=new THREE.Mesh(clipGeo,clipMat);g.add(c)}scene.add(g);const p={g,color,spec,state:'floor',orig:!!orig};pieces.push(p);return p}
+
+/* SAMPLES COLLIDE: each one on the floor is a capsule along its long axis (3.8 cm thick, 8.9 cm long), and overlapping ones are pushed
+   apart, so a pushed sample shoves the ones it runs into instead of sliding through them. Only pieces that moved recently are checked. */
+const CAPR=.019,CAPH=.0255,_q=new V3();
+function capsule(p){_q.set(0,0,1).applyQuaternion(p.g.quaternion);const k=Math.hypot(_q.x,_q.z)||1,h=CAPH*Math.min(1,k),g=p.g.position;return[g.x-_q.x/k*h,g.z-_q.z/k*h,g.x+_q.x/k*h,g.z+_q.z/k*h]}
+function segDist(a,b){/* closest points between 2D segments a=[x0,z0,x1,z1], b: returns [distance, normal x, normal z] pointing from b to a */
+  const P=(s,t)=>[s[0]+(s[2]-s[0])*t,s[1]+(s[3]-s[1])*t],cl=(s,x,z)=>{const dx=s[2]-s[0],dz=s[3]-s[1],L=dx*dx+dz*dz;return L<1e-9?0:Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/L))};
+  let best=[9,0,0];const tryP=(pa,pb)=>{const dx=pa[0]-pb[0],dz=pa[1]-pb[1],d=Math.hypot(dx,dz);if(d<best[0])best=[d,d>1e-6?dx/d:1,d>1e-6?dz/d:0]};
+  for(const t of [0,1]){const pa=P(a,t);tryP(pa,P(b,cl(b,pa[0],pa[1])));const pb=P(b,t);tryP(P(a,cl(a,pb[0],pb[1])),pb)}
+  const ta=cl(a,(b[0]+b[2])/2,(b[1]+b[3])/2);tryP(P(a,ta),P(b,cl(b,...P(a,ta))));return best}
+function pieceCollide(dt){const fl=pieces.filter(p=>p.state==='floor'&&p.g.position.y<.12);fl.forEach(p=>{if(p.wake>0)p.wake-=dt});
+  for(let it=0;it<2;it++)for(let i=0;i<fl.length;i++){const A=fl[i],ga=A.g.position;for(let j=i+1;j<fl.length;j++){const B=fl[j];if(!(A.wake>0)&&!(B.wake>0))continue;const gb=B.g.position;
+    if(Math.abs(ga.x-gb.x)>.1||Math.abs(ga.z-gb.z)>.1||Math.abs(ga.y-gb.y)>.035)continue;const [d,nx,nz]=segDist(capsule(A),capsule(B)),o=2*CAPR-d;if(o<=0)continue;
+    ga.x+=nx*o/2;ga.z+=nz*o/2;gb.x-=nx*o/2;gb.z-=nz*o/2;A.wake=Math.max(A.wake||0,.4);B.wake=Math.max(B.wake||0,.4);
+    for(const g of [ga,gb]){g.x=Math.max(-WALL+.02,Math.min(WALL-.02,g.x));g.z=Math.max(-WALL+.02,Math.min(WALL-.02,g.z))}}}}
 
 /* ---------- the robot ---------- */
 const rig=new THREE.Group();scene.add(rig);let HW=.187,HL=.266;
@@ -147,24 +185,24 @@ loader.load('field.glb',gltf=>{const floor=new THREE.MeshStandardMaterial({color
    its CAD position, where its back face sits against the holder (the X-Mounted Tray), and the rollers push the sample into the holder.
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
 /* BUILD: shown at the bottom left of the screen, so you can see which version of the game is running */
-const BUILD='Nov 9 · basket drop from the claw, smaller basket collider';
+const BUILD='Nov 9 · specimens hang from the bar by their clip';
 {const b=document.createElement('div');b.id='build';b.textContent='ITD dev build: '+BUILD;b.style.cssText='position:fixed;left:8px;bottom:6px;font:11px system-ui,sans-serif;color:#fff;opacity:.55;pointer-events:none;z-index:50;text-shadow:0 1px 2px #000';document.body.appendChild(b);console.log('Into the Deep build:',BUILD)}
-const CLAW={back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,roll:0},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
-let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,rollers=[];
+const HMAX=.6,/* the lift's full height for samples (three box-tube stages) */CLAW={back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62,a0:-2.45,R0:.26,pz:-.04,py:.43},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,roll:0,claw:1/* claw: 1 open, 0 closed */},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
+let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,rollers=[],fingers=[];
 function batchMeshes(list,off){const B=new Map();list.forEach(o=>{prepMat(o.material);const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(off)g.translate(-off.x,-off.y,-off.z);g.deleteAttribute('normal');
   const k=o.material.uuid+'|'+Object.keys(g.attributes).sort().join(',')+'|'+(g.index?1:0);if(!B.has(k))B.set(k,{m:o.material,g:[]});B.get(k).g.push(g)});
   const out=new THREE.Group();B.forEach(b=>{const mg=THREE.BufferGeometryUtils.mergeBufferGeometries(b.g,false);if(mg){mg.computeBoundingSphere();out.add(new THREE.Mesh(mg,b.m))}});return out}
 loader.load('robot.glb',gltf=>{const m=gltf.scene;m.updateMatrixWorld(true);let b=new THREE.Box3().setFromObject(m);const c=b.getCenter(new V3()),SH=new V3(-c.x,-b.min.y,-c.z);m.position.add(SH);m.updateMatrixWorld(true);
   b=new THREE.Box3().setFromObject(m);const sz=b.getSize(new V3());HW=sz.x/2;HL=sz.z/2;
-  const RULES=[['arm',/^Box Tube Arm Assembly <1>$/],['head',/^intake <1>$/],['fin',/^Final Stage <1>$/],['mid',/^Middle Stage <1>$/],['slide',/^02 ?Intake <1>$/]],G={static:[],slide:[],head:[],mid:[],fin:[],arm:[]},loose=[];
+  const RULES=[['finR',/^finga$/],['finL',/^finga mir$/],['arm',/^Box Tube Arm Assembly <1>$/],['head',/^intake <1>$/],['fin',/^Final Stage <1>$/],['mid',/^Middle Stage <1>$/],['slide',/^02 ?Intake <1>$/]],G={static:[],slide:[],head:[],mid:[],fin:[],arm:[],finR:[],finL:[]},loose=[];
   const WRAP=/^$|^Clean \(as a Cucumber\)|^occurrence|^Scene|^Root(Node)?$|^instance \d+$|^mesh\d+( mesh( \d+)?)?$/i;/* the CAD's outer wrappers: a mesh under only these has lost its assembly */
-  m.traverse(o=>{if(!o.isMesh)return;let n=o.parent,g=null,named=!WRAP.test(nm(o).trim());while(n&&n!==m){const k=nm(n).trim();if(!WRAP.test(k))named=true;for(const [gr,re] of RULES)if(!g&&re.test(k))g=gr;if(g)break;n=n.parent}if(g)G[g].push(o);else if(!named)loose.push(o);else G.static.push(o)});
+  m.traverse(o=>{if(!o.isMesh)return;let n=o.parent,g=/^finga$/.test(nm(o).trim())?'finR':/^finga mir$/.test(nm(o).trim())?'finL':null,named=!WRAP.test(nm(o).trim());while(n&&n!==m){const k=nm(n).trim();if(!WRAP.test(k))named=true;for(const [gr,re] of RULES)if(!g&&re.test(k))g=gr;if(g)break;n=n.parent}if(g)G[g].push(o);else if(!named)loose.push(o);else G.static.push(o)});
   /* repeated parts (screws, standoffs, spacers, the surgical tubing) lost their assembly in the export: they sit at the top of the file
      with no name. Each one goes with the named part whose surface is closest (a screw goes with the plate it is bolted to), so screws
      stay on the arm, the lift and the intake, and the chassis keeps its own. The tubing, spacers and screws on the intake head's four roller shafts spin with their shaft. */
   const RS=[[.122,.178,1],[.204,.179,-1],[.137,.067,1],[.192,.068,-1]].map(([y,z,d])=>({y,z,d,list:[]}));
   const hb=new THREE.Box3();G.head.forEach(o=>hb.expandByObject(o));hb.expandByScalar(.004);
-  const NB=[];Object.keys(G).forEach(k=>G[k].forEach(o=>{const b=new THREE.Box3().setFromObject(o),s=b.getSize(new V3());NB.push({k,o,b:b.expandByScalar(.002),v:(s.x+.002)*(s.y+.002)*(s.z+.002)})}));
+  const NB=[];Object.keys(G).filter(k=>k!=='finR'&&k!=='finL'/* loose bolts stay on the claw body, not the moving fingers */).forEach(k=>G[k].forEach(o=>{const b=new THREE.Box3().setFromObject(o),s=b.getSize(new V3());NB.push({k,o,b:b.expandByScalar(.002),v:(s.x+.002)*(s.y+.002)*(s.z+.002)})}));
   /* when the boxes it sits in belong to different moving parts (a long, angled arm tube or slide rail has a big box), measure the real
      distance to each candidate's triangles and take the closest part */
   const TRI=new Map(),triOf=o=>{let t=TRI.get(o);if(t)return t;const g=o.geometry,pa=g.attributes.position,n=pa.count,w=new Float32Array(n*3),v=new V3();
@@ -195,14 +233,16 @@ loader.load('robot.glb',gltf=>{const m=gltf.scene;m.updateMatrixWorld(true);let 
      for the high bar). CLAW tells where the claw is then (distance behind or ahead of the robot's centre, and its height). */
   {const cv=P(0,.235,-.205).sub(PA),R0=Math.hypot(cv.y,cv.z),a0=Math.atan2(cv.z,cv.y),pos=a=>({ahead:PA.z+Math.sin(a)*R0,up:PA.y+Math.cos(a)*R0});
    ARM.wall=-Math.PI/2-a0;CLAW.back=-pos(-Math.PI/2).ahead;CLAW.h=PA.y;
-   CLAW.bb=-pos(a0+ARM.basket).ahead;CLAW.bh=pos(a0+ARM.basket).up;/* the claw over a basket: how far behind the robot's centre, and how high (lift down) */
+   CLAW.bb=-pos(a0+ARM.basket).ahead;CLAW.bh=pos(a0+ARM.basket).up;CLAW.a0=a0;CLAW.R0=R0;CLAW.pz=PA.z;CLAW.py=PA.y;/* the claw over a basket: how far behind the robot's centre, and how high (lift down) */
    const fwdA=dy=>Math.acos(Math.max(-1,Math.min(1,dy/R0)));/* angle from straight up to a forward pose with the claw dy above the pivot */
    const aHi=fwdA(CHAMBER.high+.035-FLOOR-PA.y-SPECH),aLo=fwdA(CHAMBER.low+.035-FLOOR-PA.y);
    ARM.cHi=aHi-a0;ARM.cLo=aLo-a0;CLAW.fHi=pos(aHi).ahead;CLAW.fLo=pos(aLo).ahead}
   rollers=RS.filter(r=>r.list.length).map(r=>{const at=P(0,r.y,r.z),g=new THREE.Group();g.position.copy(at.clone().sub(PH));g.add(batchMeshes(r.list,at));g.userData.d=r.d;headP.add(g);return g});
   midG=new THREE.Group();body.add(midG);midG.add(batchMeshes(G.mid));finG=new THREE.Group();body.add(finG);finG.add(batchMeshes(G.fin));
   armP=new THREE.Group();armP.position.copy(PA);finG.add(armP);armP.add(batchMeshes(G.arm,PA));claw=new THREE.Object3D();claw.position.copy(P(0,.235,-.205).sub(PA));armP.add(claw);
-  window.ITD_PARTS={obj:{slideG,headP,headIn,tray,claw},ARM,CLAW,armXfer:ARM.xfer,rollers:RS.map(r=>r.list.length),pivot:PH.toArray(),static:G.static.length,slide:G.slide.length,head:G.head.length,mid:G.mid.length,fin:G.fin.length,arm:G.arm.length,loose:loose.length};done()},undefined,fail);
+  /* the claw's two fingers hinge on their vertical bolts (x = +-1.6 cm) and open and close */
+  fingers=[['finR',.016,1],['finL',-.016,-1]].filter(([k])=>G[k].length).map(([k,x,d])=>{const at=P(x,.223,-.235),g=new THREE.Group();g.position.copy(at.clone().sub(PA));g.add(batchMeshes(G[k],at));g.userData.d=d;armP.add(g);return g});
+  window.ITD_PARTS={obj:{slideG,headP,headIn,tray,claw,fingers},fingers:[G.finR.length,G.finL.length],ARM,CLAW,armXfer:ARM.xfer,rollers:RS.map(r=>r.list.length),pivot:PH.toArray(),static:G.static.length,slide:G.slide.length,head:G.head.length,mid:G.mid.length,fin:G.fin.length,arm:G.arm.length,loose:loose.length};done()},undefined,fail);
 fetch('samples.json').then(r=>r.json()).then(d=>{SBOX=d.box;const off=new V3(...d.box.c);d.s.forEach(e=>{const M=new THREE.Matrix4().fromArray(e.m),p=newPiece(e.c,false,true),pos=new V3(),q=new THREE.Quaternion(),sc=new V3();M.decompose(pos,q,sc);p.g.position.copy(off.clone().applyMatrix4(M));p.g.quaternion.copy(q);p.home={p:p.g.position.clone(),q:q.clone()}});
   [[.65,1,'y'],[.65,-1,'r'],[-.65,1,'b'],[-.65,-1,'y']].forEach(([x,sz,col])=>[1.215,1.468,1.722].forEach(z=>{const p=newPiece(col,false,true);p.g.position.set(x,FLOOR+.019,sz*z);p.g.rotation.y=Math.PI/2;p.home={p:p.g.position.clone(),q:p.g.quaternion.clone()}}));done()}).catch(fail);
 
@@ -257,24 +297,42 @@ function blocked(x,z,yaw){const c=Math.cos(yaw),s=Math.sin(yaw);
   for(const o of OBST)for(const [ox,oz] of [[o.x0,o.z0],[o.x1,o.z0],[o.x0,o.z1],[o.x1,o.z1]]){const dx=ox-x,dz=oz-z;if(Math.abs(dx*c-dz*s)<HW&&Math.abs(dx*s+dz*c)<HL)return true}return false}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.toggle('on',!!t);toastT=2.4}
 function fly(p,to,q,dur,then,drop){anims.push({p,from:p.g.position.clone(),to,q,t:0,dur,then,drop})}/* drop: falls straight (gravity) instead of an arc */
-/* the claw is at the back: back up until the claw (with the arm up over the basket) is over the basket's opening */
-const clawOverBasket=()=>{const [x,z]=toWorld(0,CLAW.bb);return Math.hypot(x-BASKET.x,z-BASKET.z)},nearBasket=()=>clawOverBasket()<.17;
+/* BASKETS are scored with the back of the robot only: the arm flips back as far as it has to (like the specimen swing, but backwards) to put
+   the claw over the middle of the basket, high enough to clear the rim. Works out the arm angle and lift height, or why it can't. */
+function basketPlan(){const hi=R.lift===1,f=fwd(R.yaw),bx=BASKET.x-R.x,bz=BASKET.z-R.z,D=-(bx*f[0]+bz*f[1]),L=Math.abs(bx*f[1]-bz*f[0]);
+  if(Math.hypot(bx,bz)>1.2)return{why:'far'};if(D<=0)return{why:'front'};if(L>.12)return{why:'line'};
+  const rim=(hi?BASKET.high:BASKET.low)+.083+.03,base=FLOOR+CLAW.py,/* the claw must clear the rim; the lift is at full height for the high basket */
+    phMax=hi?Math.acos(Math.max(-1,Math.min(1,(rim-base-HMAX)/CLAW.R0))):Math.PI/2,cbMax=-CLAW.pz+Math.sin(phMax)*CLAW.R0,cbMin=-CLAW.pz,
+    cb=Math.max(cbMin,Math.min(cbMax,D));/* how far behind the robot's centre the claw goes: over the middle if it can reach, else as far back as it can */
+  if(D-cb>.15)return{why:'closer'};if(cb-D>.15)return{why:'back'};/* the claw has to be over the basket's 26 cm opening */
+  const ph=Math.asin(Math.max(-1,Math.min(1,(-cb-CLAW.pz)/CLAW.R0))),need=rim-(base+Math.cos(ph)*CLAW.R0);
+  if(!hi&&need>HMAX)return{why:'lift'};return{arm:ph-CLAW.a0,h:hi?HMAX:Math.max(0,need),hi}}
 function atChamber(){const x=S*R.x,c=S*CHAMBER.x,f=R.lift===1?CLAW.fHi:CLAW.fLo;return x-c>f-.12&&x-c<f+.14&&Math.abs(R.z)<CHAMBER.z+.05&&S*fwd(R.yaw)[0]<-.6}/* face the submersible (intake toward the samples): the arm swings over the top and clips the specimen on the bar in front */
 function atRung(){const ext=Math.abs(Math.cos(R.yaw))*HL+Math.abs(Math.sin(R.yaw))*HW,gap=Math.abs(R.z)-RUNG.z-ext;return Math.abs(R.x)<RUNG.x-.05&&gap>-.02&&gap<.16}
 
 /* ---------- actions ---------- */
 function score(){const p=R.held;if(over)return;if(!p){toast('Nothing to score: hold '+lab('shift')+' in front of a sample');return}if(R.lh>.05&&R.lh<.95){toast('Wait for the lift');return}
   if(R.seq)return;
-  if(!p.spec&&nearBasket()){R.seq={t:0,kind:'basket',p};return}
+  if(!p.spec&&Math.hypot(R.x-BASKET.x,R.z-BASKET.z)<1.2){const B=basketPlan();if(B.arm!=null){R.seq={t:0,kind:'basket',p,arm:B.arm,h:B.h,hi:B.hi};return}
+    toast({front:'Turn around: baskets are scored with the back of the robot',line:'Line the back of the robot up with the basket',closer:'Back up closer to the basket',lift:'Raise the lift ('+lab('i')+')',back:'Too close: drive forward a little',far:''}[B.why]||'Back up to the basket');return}
   if(p.spec&&atChamber()){R.seq={t:0,kind:'chamber',p};return}
   toast(p.spec?'Specimens go on the '+ALLY+' chamber bars: drive up to the submersible intake first, '+lab('i')+' for the high bar':Math.hypot(R.x-BASKET.x,R.z-BASKET.z)<1?'Back up closer: the claw has to be over the basket':'Samples go in the baskets in the '+ALLY+' corner: back up to them ('+lab('i')+' raises the lift for the high basket)')}
 /* the moment the claw lets go (called by the scoring sequence once the arm is over the basket / bar) */
 function release(kind,p){
   if(kind==='basket'){const hi=R.lift===1;R.held=null;p.state='flying';/* the claw opens: it drops straight down into the basket (a little toward its middle) */
-    const at=p.g.position,dx=at.x-BASKET.x,dz=at.z-BASKET.z,k=Math.min(1,.06/Math.max(.001,Math.hypot(dx,dz)));
-    fly(p,new V3(BASKET.x+dx*k,(hi?BASKET.high:BASKET.low)-.06,BASKET.z+dz*k),p.g.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.5,0,.3))),.3,()=>{p.state=hi?'bHigh':'bLow'},true);toast((hi?'High':'Low')+' basket +'+(hi?PTS.bHigh:PTS.bLow));return}
-  if(kind==='chamber'){const hi=R.lift===1;R.held=null;p.state='flying';fly(p,new V3(CHAMBER.x+.012*S,(hi?CHAMBER.high:CHAMBER.low)-.05,Math.max(-CHAMBER.z+.03,Math.min(CHAMBER.z-.03,R.z))),new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,0,0)),.35,()=>{p.state=hi?'cHigh':'cLow'});toast((hi?'High':'Low')+' chamber +'+(hi?PTS.cHigh:PTS.cLow));return}}
-function drop(){const p=R.held;if(!p)return;R.held=null;const [x,z]=toWorld(0,-(HL+.07));p.state='floor';p.g.position.set(Math.max(-WALL+.05,Math.min(WALL-.05,x)),FLOOR+.019,Math.max(-WALL+.05,Math.min(WALL-.05,z)));p.g.quaternion.setFromEuler(new THREE.Euler(0,R.yaw+Math.PI/2,0));
+    /* it lands wherever it falls in the basket, any way round, on top of the ones already there (no clipping through them or the basket) */
+    const bot=(hi?BASKET.high:BASKET.low)-.083,tx=BASKET.x+(Math.random()-.5)*.15,tz=BASKET.z+(Math.random()-.5)*.15;let y=bot+.019;
+    pieces.forEach(q=>{if(q!==p&&(q.state===(hi?'bHigh':'bLow')||(q.state==='flying'&&q.bk===(hi?2:1)))&&Math.hypot(q.to?q.to.x-tx:q.g.position.x-tx,q.to?q.to.z-tz:q.g.position.z-tz)<.075)y=Math.max(y,(q.to?q.to.y:q.g.position.y)+.034)});
+    p.bk=hi?2:1;p.to=new V3(tx,Math.min(y,bot+.16),tz);
+    fly(p,p.to.clone(),new THREE.Quaternion().setFromEuler(new THREE.Euler((Math.random()-.5)*.5,Math.random()*Math.PI*2,(Math.random()-.5)*.5)),.3,()=>{p.state=hi?'bHigh':'bLow'},true);toast((hi?'High':'Low')+' basket +'+(hi?PTS.bHigh:PTS.bLow));return}
+  if(kind==='chamber'){const hi=R.lift===1;R.held=null;p.state='flying';
+    /* it hangs from the bar by its clip, like the real thing: the clip's hook rises out of the sample's top end, curls over the bar (along z)
+       and down the far side; the bar sits in the hook's 2.6 cm opening (from the clip's CAD profile: 6.15 cm past the sample's end, 3.15 cm
+       to one side) and the sample hangs straight down below it, on the robot's side */
+    const X=new V3(S,0,0),Y=new V3(0,0,S),Z=new V3(0,-1,0),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)),
+      hook=new V3(-.0315,.005,-.0615).applyQuaternion(q),bar=new V3(CHAMBER.x,hi?CHAMBER.high:CHAMBER.low,Math.max(-CHAMBER.z+.05,Math.min(CHAMBER.z-.05,p.g.position.z)));
+    fly(p,bar.sub(hook),q,.22,()=>{p.state=hi?'cHigh':'cLow'},true);toast((hi?'High':'Low')+' chamber +'+(hi?PTS.cHigh:PTS.cLow));return}}
+function drop(){const p=R.held;if(!p)return;R.held=null;p.wake=1;const [x,z]=toWorld(0,-(HL+.07));p.state='floor';p.g.position.set(Math.max(-WALL+.05,Math.min(WALL-.05,x)),FLOOR+.019,Math.max(-WALL+.05,Math.min(WALL-.05,z)));p.g.quaternion.setFromEuler(new THREE.Euler(0,R.yaw+Math.PI/2,0));
   if(!p.spec&&p.color===OWN&&inObs(p.g.position.x,p.g.position.z)){human.push({t:2,z:p.g.position.z});scene.remove(p.g);pieces.splice(pieces.indexOf(p),1);toast('The human player is clipping it into a specimen…')}else if(!p.spec&&p.color!==OPP&&inNet(p.g.position.x,p.g.position.z))toast('Net zone +'+PTS.net)}
 const LAB={ShiftLeft:'Shift',ShiftRight:'R-Shift',Space:'Space',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'};const lab=a=>{const c=codes(a)[0];return LAB[c]||c.replace(/^Key|^Digit/,'')};
 
@@ -313,14 +371,15 @@ function step(dt){
   R.vx=F0(R).vx;R.vz=F0(R).vz;
   /* pieces on the floor are pushed out of the robot */
   pieces.forEach(p=>{if(p.state!=='floor')return;const g=p.g.position;if(g.y>.15)return;let [lx,lz]=toLocal(g.x,g.z);const mx=HW+.025,mz=HL+.025;if(Math.abs(lx)>=mx||Math.abs(lz)>=mz)return;
-    if(mx-Math.abs(lx)<mz-Math.abs(lz))lx=Math.sign(lx||1)*mx;else lz=Math.sign(lz||1)*mz;const w=toWorld(lx,lz);g.x=Math.max(-WALL+.03,Math.min(WALL-.03,w[0]));g.z=Math.max(-WALL+.03,Math.min(WALL-.03,w[1]))});
+    if(mx-Math.abs(lx)<mz-Math.abs(lz))lx=Math.sign(lx||1)*mx;else lz=Math.sign(lz||1)*mz;const w=toWorld(lx,lz);g.x=Math.max(-WALL+.03,Math.min(WALL-.03,w[0]));g.z=Math.max(-WALL+.03,Math.min(WALL-.03,w[1]));p.wake=1});
+  pieceCollide(dt);
   /* intake: hold the intake key to reach out and grab the nearest piece in front */
   /* taking a specimen from the human player: back up to it and press intake; the arm swings straight back and the claw closes on it */
   let hpSp=null;if(!over&&down('shift')&&!R.held&&!R.xfer&&!R.grab&&R.asc<2){const [cx,cz]=toWorld(0,CLAW.back);hpSp=pieces.find(p=>p.state==='hp'&&Math.hypot(p.g.position.x-cx,p.g.position.z-cz)<.14);
     if(hpSp){R.grab={p:hpSp,t:0,a0:MECH.arm};hpSp.state='transfer'}}
   if(R.grab){const G2=R.grab;G2.t+=dt;if(G2.t>.45&&G2.p.state==='transfer'){hold(G2.p);toast('Got the specimen')}if(G2.t>1)R.grab=null}
   const intake=!over&&down('shift')&&!R.held&&!R.xfer&&!R.grab&&R.asc<2;let extT=0;
-  if(intake){let best=null,bd=9;pieces.forEach(p=>{if(p.state!=='floor')return;const [lx,lz]=toLocal(p.g.position.x,p.g.position.z);if(Math.abs(lx)<.17&&lz<-(HL-.03)&&lz>-(HL+.45)){const d=-lz+(p.color===OPP?5:0);if(d<bd){bd=d;best=p}}});if(best&&best.color===OPP)bd-=5;
+  if(intake){let best=null,bd=9;pieces.forEach(p=>{if(p.state!=='floor'||p.spec)return;/* specimens only come from the human player, never off the floor */const [lx,lz]=toLocal(p.g.position.x,p.g.position.z);if(Math.abs(lx)<.17&&lz<-(HL-.03)&&lz>-(HL+.45)){const d=-lz+(p.color===OPP?5:0);if(d<bd){bd=d;best=p}}});if(best&&best.color===OPP)bd-=5;
     extT=best?Math.max(.03,Math.min(.4,bd-TIPF)):.25;
     if(best){if(best.color===OPP){grabT=0;if(toastT<=0)toast("That's a "+OPPN+" sample: "+ALLY+" can only take yellow and "+ALLY)}else if((grabT+=dt)>.3&&MECH.ext>extT-.03&&Math.abs(MECH.flip-FLIP)<.15){R.xfer={p:best,t:0};best.state='transfer';grabT=0;toast(best.spec?'Got a specimen':best.color==='y'?'Got a yellow sample':'Got a '+ALLY+' sample')}}else grabT=0}else grabT=0;
   /* the mechanisms: intake slide and head, lift stages, outtake arm (each eases toward where it should be) */
@@ -335,16 +394,18 @@ function step(dt){
   const spec=R.held&&R.held.spec,armT=ARM.rest,flipT=intake?FLIP:0;
   const e1=Math.min(1,dt*9),e2=Math.min(1,dt*7);MECH.ext+=((intake?extT:0)-MECH.ext)*e1;MECH.flip+=(flipT-MECH.flip)*Math.min(1,dt*8);MECH.arm+=(armT-MECH.arm)*e2;
   if(R.seq&&R.seq.kind==='chamber'){const Q=R.seq,t=Q.t;if(Q.a0==null){Q.a0=MECH.arm;Q.hi=R.lift===1}MECH.arm=t<.85?Q.a0+((Q.hi?ARM.cHi:ARM.cLo)-Q.a0)*sm(t,0,.6):(Q.hi?ARM.cHi:ARM.cLo)+(ARM.rest-(Q.hi?ARM.cHi:ARM.cLo))*sm(t,.85,1.4)}
-  if(R.seq&&R.seq.kind==='basket'){const Q=R.seq,t=Q.t;if(Q.a0==null)Q.a0=MECH.arm;MECH.arm=t<.7?Q.a0+(ARM.basket-Q.a0)*sm(t,0,.5):ARM.basket+(ARM.rest-ARM.basket)*sm(t,.7,1.25)}
+  if(R.seq&&R.seq.kind==='basket'){const Q=R.seq,t=Q.t;if(Q.a0==null)Q.a0=MECH.arm;MECH.arm=t<.7?Q.a0+(Q.arm-Q.a0)*sm(t,0,.5):Q.arm+(ARM.rest-Q.arm)*sm(t,.7,1.25)}
+  /* the claw: open when empty, closes on the sample in the holder / the human player's specimen, stays shut while carrying, opens to let go */
+  {const X=R.xfer,Gb=R.grab,Q=R.seq,cT=X?(X.t<1?1:0):Gb?(Gb.t<.4?1:0):Q?(Q.done?1:0):R.held?0:1;MECH.claw+=(cT-MECH.claw)*Math.min(1,dt*14)}
   if(R.grab){const t=R.grab.t;MECH.arm=t<.45?R.grab.a0+(ARM.wall-R.grab.a0)*sm(t,0,.35):ARM.wall+(ARM.rest-ARM.wall)*sm(t,.45,1)}
   if(R.xfer){const X=R.xfer,t=X.t;if(X.e0==null){X.e0=MECH.ext;X.f0=MECH.flip;X.a0=MECH.arm}if(t>=.55&&X.a1==null)X.a1=MECH.arm;
     MECH.ext=X.e0*(1-sm(t,.3,.75));MECH.flip=X.f0*(1-sm(t,.3,.75));
     MECH.arm=t<.55?X.a0+(ARM.rest-X.a0)*sm(t,0,.55):t<1.15?X.a1+(ARM.xfer-X.a1)*sm(t,.55,1):ARM.xfer+(ARM.rest-ARM.xfer)*sm(t,1.15,XT)}
   /* the tubing spins while intaking and feeding, then winds down to rest where it was */
   if(intake||(R.xfer&&R.xfer.t<.95))MECH.roll+=dt*30;else{const left=(Math.PI*2-(MECH.roll%(Math.PI*2)))%(Math.PI*2);if(left>.01)MECH.roll+=Math.min(left,dt*Math.max(3,left*6))}
-  {const lowB=R.seq&&R.seq.kind==='basket'&&R.lift!==1&&R.seq.t<.75?Math.max(0,BASKET.low+.086+.07-FLOOR-CLAW.bh):0;/* low basket: the lift rises a little so the claw clears the rim */
-   const hT=R.xfer||R.grab?0:Math.max(lowB,R.lh*(spec||(R.seq&&R.seq.kind==='chamber')?SPECH:.54));MECH.hb=(MECH.hb||0)+(hT-(MECH.hb||0))*Math.min(1,dt*8)}MECH.h=MECH.hb-(R.seq&&R.seq.kind==='chamber'?.05*sm(R.seq.t,.6,.75)*(1-sm(R.seq.t,.85,1)):0);/* the lift comes down for the transfer *//* clipping a specimen: the lift pulls down a little onto the bar */
-  if(slideG){slideG.position.z=MECH.ext;headP.rotation.x=MECH.flip;rollers.forEach(r=>r.rotation.x=MECH.roll*r.userData.d);midG.position.y=MECH.h/2;finG.position.y=MECH.h;armP.rotation.x=MECH.arm}
+  {const bH=R.seq&&R.seq.kind==='basket'&&R.seq.t<.75?R.seq.h:null;/* scoring a basket: the lift goes to the planned height (a little for the low basket) */
+   const hT=R.xfer||R.grab?0:bH!=null?bH:R.lh*(spec||(R.seq&&R.seq.kind==='chamber')?SPECH:HMAX);MECH.hb=(MECH.hb||0)+(hT-(MECH.hb||0))*Math.min(1,dt*8)}MECH.h=MECH.hb-(R.seq&&R.seq.kind==='chamber'?.05*sm(R.seq.t,.6,.75)*(1-sm(R.seq.t,.85,1)):0);/* the lift comes down for the transfer *//* clipping a specimen: the lift pulls down a little onto the bar */
+  if(slideG){slideG.position.z=MECH.ext;headP.rotation.x=MECH.flip;rollers.forEach(r=>r.rotation.x=MECH.roll*r.userData.d);midG.position.y=MECH.h/2;finG.position.y=MECH.h;armP.rotation.x=MECH.arm;fingers.forEach(f=>f.rotation.y=f.userData.d*.6*MECH.claw)}
   /* the human player holds the new specimen up over the wall at the observation zone, at claw height, for the robot to take */
   human=human.filter(e=>{if((e.t-=dt)>0)return true;const sp=newPiece(OWN,true);sp.state='hp';sp.g.position.set(S*(WALL-.03),FLOOR+CLAW.h,S*Math.min(-1.35,Math.max(-1.62,S*e.z)));sp.g.rotation.set(Math.PI/2,Math.PI/2,0);toast('Specimen ready: back up to the human player and press '+lab('shift'));return false});
   anims=anims.filter(a=>{a.t+=dt;const u=Math.min(1,a.t/a.dur),e=a.drop?u*u:u*u*(3-2*u);a.p.g.position.lerpVectors(a.from,a.to,e);if(!a.drop)a.p.g.position.y+=Math.sin(u*Math.PI)*.12;a.p.g.quaternion.slerp(a.q,.2);if(u>=1){a.then();return false}return true});
