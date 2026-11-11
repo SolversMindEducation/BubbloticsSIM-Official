@@ -46,6 +46,8 @@ button:focus-visible { outline: 3px solid var(--pollen); outline-offset: 2px; }
 /* ---------- Setup screen ---------- */
 #setup { max-width: 1200px; margin: 0 auto; padding: 28px 24px 40px; }
 h1 { margin: 0; font-size: 44px; letter-spacing: 0.02em; }
+.back-link { display: inline-block; margin-bottom: 10px; color: var(--muted); text-decoration: none; font-size: 15px; }
+.back-link:hover { color: var(--ink, #f5f7fa); }
 .subtitle { margin: 8px 0 0; font-size: 18px; color: var(--muted); line-height: 1.4; }
 .error {
   margin-top: 18px;
@@ -242,6 +244,7 @@ h1 { margin: 0; font-size: 44px; letter-spacing: 0.02em; }
 <div id="note" class="note" hidden>Best on a laptop or desktop. The game still runs here, but the screen is small.</div>
 
 <main id="setup" class="screen">
+  <a class="back-link" href="../">&larr; Back to the 3D sim</a>
   <h1>BIOBUZZ 2D</h1>
   <p id="subtitle" class="subtitle"></p>
   <div id="setup-error" class="error" hidden>
