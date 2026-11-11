@@ -66,3 +66,29 @@ Match settings (and **New lobby** online) → **Modifiers**:
 - **Modded robot**: your own robot's drive speed (up to 1500 rpm), turn speed, fire rate (balls per second) and shoot-on-the-move % (how often a shot taken while moving still goes where it's aimed). Each robot keeps its own stats.
 
 A match with any modifier on doesn't go on the leaderboard. Online, the host's balls and penalties settings apply to the whole match; the modded robot is singleplayer only.
+
+## 2D version (`2d/`)
+
+A top-down, 4-players-on-1-keyboard version of BIOBUZZ. Open `2d/index.html` (or `/2d/` on the site). No build step.
+
+Every robot has the same drivetrain (312 RPM, 104 mm wheels, 18 in square). Players pick one of three mechanisms: **Pollen Bot** (POLLEN only), **Nectar Bot** (own NECTAR only) or **Hybrid Bot** (both, but shoots at half speed).
+
+| Seat | Drive | Fire |
+|---|---|---|
+| Red 1 | W A S D | Q |
+| Red 2 | T F G H | R |
+| Blue 1 | I J K L | U |
+| Blue 2 | Arrow keys | Enter |
+
+Gamepads also work (left stick drives, right stick turns, A or RT fires); pad 1 takes Red 1, and so on.
+
+| File | What's in it |
+|---|---|
+| `2d/js/rules.js` | The field, scoring and robot types as data, from the TU02 manual |
+| `2d/js/world.js` | The game itself: physics, HIVE tipping, FLOWERS, NECTAR entry, scoring. No drawing |
+| `2d/js/input.js` | Keyboard and gamepad |
+| `2d/js/render.js` | Draws one frame on the canvas |
+| `2d/js/main.js` | Setup screen, scoreboard, results, the game loop |
+| `2d/test/world.test.js` | Rule tests: run `node 2d/test/world.test.js` |
+
+Two numbers are not in the manual and are marked as guesses in `rules.js`: how full a CELL must be to tip (15 load units, POLLEN 2, NECTAR 3, the same fit as the 3D sim) and FLOWER capacity (8).
