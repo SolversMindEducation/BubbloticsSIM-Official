@@ -185,7 +185,7 @@ loader.load('field.glb',gltf=>{const floor=new THREE.MeshStandardMaterial({color
    its CAD position, where its back face sits against the holder (the X-Mounted Tray), and the rollers push the sample into the holder.
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
 /* BUILD: shown at the bottom left of the screen, so you can see which version of the game is running */
-const BUILD='Nov 10 · motion profiles, leaderboard';
+const BUILD='Nov 12 · basket physics';
 {const b=document.createElement('div');b.id='build';b.textContent='ITD dev build: '+BUILD;b.style.cssText='position:fixed;left:8px;bottom:6px;font:11px system-ui,sans-serif;color:#fff;opacity:.55;pointer-events:none;z-index:50;text-shadow:0 1px 2px #000';document.body.appendChild(b);console.log('Into the Deep build:',BUILD)}
 const HMAX=.6,POP=.06,/* POP: how far the lift pops up to catch the bar with the specimen's clip *//* the lift's full height for samples (three box-tube stages) */CLAW={hHi:.2,hLo:0,back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62,a0:-2.45,R0:.26,pz:-.04,py:.43},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,wrist:0,roll:0,claw:1/* claw: 1 open, 0 closed */},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
 let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,holdPt=null,wristG=null,rollers=[],fingers=[];const HPREL={p:new V3(-.3,.6,.3),q:new THREE.Quaternion()};
@@ -276,7 +276,7 @@ function prof(k,target,dt){const c=PROF[k];let x=MECH[k],v=PL[k]!=null&&PL2[k]!=
 const R={x:0,z:0,yaw:0,vx:0,vz:0,u:0,v:0,om:0,lift:0,lh:0,held:null,asc:0,cp:0,rise:0};
 let T=0,running=false,over=false,paused=false,cam=0,zoom=1,grabT=0,anims=[],human=[],toastT=0;
 try{cam=+(localStorage.getItem('itd_cam')||0)%4}catch(x){}
-function reset(){pieces.slice().forEach(p=>{if(!p.orig){scene.remove(p.g);pieces.splice(pieces.indexOf(p),1)}else{p.state='floor';p.g.position.copy(p.home.p);p.g.quaternion.copy(p.home.q)}});
+function reset(){physClear();pieces.slice().forEach(p=>{if(!p.orig){scene.remove(p.g);pieces.splice(pieces.indexOf(p),1)}else{p.state='floor';p.g.position.copy(p.home.p);p.g.quaternion.copy(p.home.q)}});
   R.seq=null;R.xfer=null;R.grab=null;Object.assign(R,{x:1.45*S,z:-.3*S,yaw:Math.PI/2+(S<0?Math.PI:0),vx:0,vz:0,u:0,v:0,om:0,lift:0,lh:0,held:null,asc:0,cp:0,rise:0});hold(newPiece(OWN,true));
   T=0;running=false;over=false;anims=[];human=[];$('res').hidden=true;toast('Drive to start · score the preloaded specimen on the '+ALLY+' chamber')}
 function hold(p){R.held=p;p.state='held'}
@@ -345,12 +345,33 @@ function score(){const p=R.held;if(over)return;if(!p){toast('Nothing to score: h
 /* specimens on a bar don't overlap: each takes its width (4.2 cm along the bar), and a new one slides along the bar to the nearest free spot */
 function barSpot(hi,z0){const lo=-CHAMBER.z+.05,hiZ=CHAMBER.z-.05,taken=pieces.filter(q=>q.barZ!=null&&q.barHi===hi&&(q.state==='flying'||q.state===(hi?'cHigh':'cLow'))).map(q=>q.barZ),free=z=>taken.every(t=>Math.abs(t-z)>=.042);
   z0=Math.max(lo,Math.min(hiZ,z0));for(let k=0;k<=140;k++)for(const z of k?[z0+k*.005,z0-k*.005]:[z0])if(z>=lo&&z<=hiZ&&free(z))return z;return z0}
+/* BASKET PHYSICS (cannon.js): the baskets of your alliance are solid (a floor and four walls, 26 cm square, from the field CAD) and a
+   sample the claw lets go of is a real 3.8 x 3.8 x 8.9 cm box under gravity: it falls, tumbles in, bumps the walls and the samples already
+   there and settles, so nothing can pass through anything. It scores once it comes to rest inside the basket; one that bounces out drops
+   to the floor as a normal sample. */
+let PW=null;const PB=[];
+function physInit(){if(PW||!window.CANNON)return PW;PW=new CANNON.World();PW.gravity.set(0,-9.81,0);PW.broadphase=new CANNON.NaiveBroadphase();PW.solver.iterations=14;PW.allowSleep=true;
+  PW.defaultContactMaterial.friction=.45;PW.defaultContactMaterial.restitution=.08;
+  for(const cy of [BASKET.low,BASKET.high]){const bot=cy-.083,H=.167,W=.124,t=.008,bx=BASKET.x,bz=BASKET.z,add=(hx,hy,hz,x,y,z)=>{const b=new CANNON.Body({mass:0});b.addShape(new CANNON.Box(new CANNON.Vec3(hx,hy,hz)));b.position.set(x,y,z);PW.addBody(b)};
+    add(W+t,t,W+t,bx,bot-t,bz);add(t,H/2,W+2*t,bx-W-t,bot+H/2,bz);add(t,H/2,W+2*t,bx+W+t,bot+H/2,bz);add(W+2*t,H/2,t,bx,bot+H/2,bz-W-t);add(W+2*t,H/2,t,bx,bot+H/2,bz+W+t)}
+  return PW}
+function physDrop(p){if(!physInit())return false;const b=new CANNON.Body({mass:.06,linearDamping:.05,angularDamping:.1});b.addShape(new CANNON.Box(new CANNON.Vec3(.01905,.01905,.0445)));
+  const g=p.g;b.position.set(g.position.x,g.position.y,g.position.z);b.quaternion.set(g.quaternion.x,g.quaternion.y,g.quaternion.z,g.quaternion.w);b.allowSleep=true;b.sleepSpeedLimit=.04;b.sleepTimeLimit=.35;
+  PW.addBody(b);p.body=b;p.state='falling';p.ft=0;PB.push(p);return true}
+function physStep(dt){if(!PW||!PB.length)return;PW.step(1/120,dt,6);
+  for(let i=PB.length-1;i>=0;i--){const p=PB[i],b=p.body,g=p.g;g.position.set(b.position.x,b.position.y,b.position.z);g.quaternion.set(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w);
+    if(p.state!=='falling')continue;p.ft+=dt;const hi=p.bk===2,bot=(hi?BASKET.high:BASKET.low)-.083;
+    if(b.position.y<bot-.06||p.ft>4){/* bounced out: it carries on to the floor as a normal sample */PW.remove(b);p.body=null;PB.splice(i,1);p.state='floor';p.wake=1;
+      g.position.set(Math.max(-WALL+.05,Math.min(WALL-.05,b.position.x)),FLOOR+.019,Math.max(-WALL+.05,Math.min(WALL-.05,b.position.z)));g.quaternion.setFromEuler(new THREE.Euler(0,Math.random()*Math.PI*2,0));toast('It missed the basket');continue}
+    if(b.sleepState===CANNON.Body.SLEEPING||p.ft>2.5){if(Math.abs(b.position.x-BASKET.x)<.135&&Math.abs(b.position.z-BASKET.z)<.135&&b.position.y>bot-.02){p.state=hi?'bHigh':'bLow';toast((hi?'High':'Low')+' basket +'+(hi?PTS.bHigh:PTS.bLow))}}}}
+function physClear(){if(!PW)return;PB.forEach(p=>{if(p.body)PW.remove(p.body);p.body=null});PB.length=0}
 function release(kind,p){
   if(kind==='basket'){const hi=R.lift===1;R.held=null;p.state='flying';/* the claw opens: it drops straight down into the basket (a little toward its middle) */
-    /* it lands wherever it falls in the basket, any way round, on top of the ones already there (no clipping through them or the basket) */
+    p.bk=hi?2:1;if(physDrop(p))return;/* the claw opens and it falls in for real (BASKET PHYSICS); it scores once it settles in the basket */
+    /* (no physics engine: it lands wherever it falls in the basket, on top of the ones already there) */
     const bot=(hi?BASKET.high:BASKET.low)-.083,tx=BASKET.x+(Math.random()-.5)*.15,tz=BASKET.z+(Math.random()-.5)*.15;let y=bot+.019;
     pieces.forEach(q=>{if(q!==p&&(q.state===(hi?'bHigh':'bLow')||(q.state==='flying'&&q.bk===(hi?2:1)))&&Math.hypot(q.to?q.to.x-tx:q.g.position.x-tx,q.to?q.to.z-tz:q.g.position.z-tz)<.075)y=Math.max(y,(q.to?q.to.y:q.g.position.y)+.034)});
-    p.bk=hi?2:1;p.to=new V3(tx,Math.min(y,bot+.16),tz);
+    p.to=new V3(tx,Math.min(y,bot+.16),tz);
     fly(p,p.to.clone(),new THREE.Quaternion().setFromEuler(new THREE.Euler((Math.random()-.5)*.5,Math.random()*Math.PI*2,(Math.random()-.5)*.5)),.3,()=>{p.state=hi?'bHigh':'bLow'},true);toast((hi?'High':'Low')+' basket +'+(hi?PTS.bHigh:PTS.bLow));return}
   if(kind==='chamber'){const hi=R.lift===1;R.held=null;p.state='flying';
     /* it hangs from the bar by its clip, like the real thing: the clip's hook rises out of the sample's top end, curls over the bar (along z)
@@ -441,6 +462,7 @@ function step(dt){
   if(slideG){slideG.position.z=MECH.ext;headP.rotation.x=MECH.flip;rollers.forEach(r=>r.rotation.x=MECH.roll*r.userData.d);midG.position.y=MECH.h/2;finG.position.y=MECH.h;armP.rotation.x=MECH.arm;if(wristG)wristG.rotation.x=MECH.wrist;fingers.forEach(f=>f.rotation.y=f.userData.d*.6*MECH.claw)}
   /* the human player holds the new specimen up over the wall at the observation zone, at claw height, for the robot to take */
   human=human.filter(e=>{if((e.t-=dt)>0)return true;const sp=newPiece(OWN,true);sp.state='hp';sp.g.position.set(S*(WALL-.06),FLOOR+HPREL.p.y,S*Math.min(-1.35,Math.max(-1.62,S*e.z)));sp.g.quaternion.setFromAxisAngle(new V3(0,1,0),S>0?Math.PI/2:-Math.PI/2).multiply(HPREL.q);/* upright, as the claw will meet it with the robot's back to the wall */toast('Specimen ready: back up to the human player and press '+lab('shift'));return false});
+  physStep(dt);
   anims=anims.filter(a=>{a.t+=dt;const u=Math.min(1,a.t/a.dur),e=a.drop?u*u:u*u*(3-2*u);a.p.g.position.lerpVectors(a.from,a.to,e);if(!a.drop)a.p.g.position.y+=Math.sin(u*Math.PI)*.12;a.p.g.quaternion.slerp(a.q,.2);if(u>=1){a.then();return false}return true});
   rig.position.set(R.x,FLOOR+R.rise,R.z);rig.rotation.y=R.yaw;shadow.position.set(R.x,FLOOR+.002,R.z);shadow.rotation.z=R.yaw;shadow.scale.set(HW*2.6,HL*2.6,1);shadow.material.opacity=1-R.rise;
   /* the piece the robot holds rides in the claw; during the transfer it goes from the intake head up into the claw */
