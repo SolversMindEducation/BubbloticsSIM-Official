@@ -185,7 +185,7 @@ loader.load('field.glb',gltf=>{const floor=new THREE.MeshStandardMaterial({color
    its CAD position, where its back face sits against the holder (the X-Mounted Tray), and the rollers push the sample into the holder.
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
 /* BUILD: shown at the bottom left of the screen, so you can see which version of the game is running */
-const BUILD='Nov 12 · basket physics';
+const BUILD='Nov 12 · real drive speeds, aligned intake, floor physics';
 {const b=document.createElement('div');b.id='build';b.textContent='ITD dev build: '+BUILD;b.style.cssText='position:fixed;left:8px;bottom:6px;font:11px system-ui,sans-serif;color:#fff;opacity:.55;pointer-events:none;z-index:50;text-shadow:0 1px 2px #000';document.body.appendChild(b);console.log('Into the Deep build:',BUILD)}
 const HMAX=.6,POP=.06,/* POP: how far the lift pops up to catch the bar with the specimen's clip *//* the lift's full height for samples (three box-tube stages) */CLAW={hHi:.2,hLo:0,back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62,a0:-2.45,R0:.26,pz:-.04,py:.43},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,wrist:0,roll:0,claw:1/* claw: 1 open, 0 closed */},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
 let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,holdPt=null,wristG=null,rollers=[],fingers=[];const HPREL={p:new V3(-.3,.6,.3),q:new THREE.Quaternion()};
@@ -267,7 +267,7 @@ fetch('samples.json').then(r=>r.json()).then(d=>{SBOX=d.box;const off=new V3(...
 /* MOTION PROFILES: each mechanism moves like a real motor or servo: it speeds up (acc), cruises at its top speed (vmax) and slows to a
    smooth stop on its target, instead of snapping toward it. The velocity is measured from where the part really is each frame, so the
    scripted moves (the transfer, scoring, the human player grab) hand over to it and back without a jolt. */
-const PROF={ext:{vmax:1.1,acc:7},flip:{vmax:9,acc:55},arm:{vmax:5.5,acc:28},hb:{vmax:1.3,acc:6}},PV={},PL={},PL2={},PDT={};
+const PROF={ext:{vmax:.65,acc:4},flip:{vmax:6,acc:35},arm:{vmax:5.5,acc:28},hb:{vmax:1.3,acc:6}},PV={},PL={},PL2={},PDT={};
 function prof(k,target,dt){const c=PROF[k];let x=MECH[k],v=PL[k]!=null&&PL2[k]!=null&&PDT[k]>0?(PL[k]-PL2[k])/PDT[k]:0;/* how fast it really moved last frame */const d=target-x;
   if(Math.abs(d)<1e-4&&Math.abs(v)<c.acc*dt){MECH[k]=target;PV[k]=0;return}
   const want=Math.sign(d)*Math.min(c.vmax,Math.sqrt(2*c.acc*Math.abs(d))*.98);v+=Math.max(-c.acc*dt,Math.min(c.acc*dt,want-v));
@@ -308,7 +308,8 @@ const fwd=y=>[-Math.sin(y),-Math.cos(y)];
 function toLocal(x,z){const dx=x-R.x,dz=z-R.z,c=Math.cos(R.yaw),s=Math.sin(R.yaw);return[dx*c-dz*s,dx*s+dz*c]}
 function toWorld(lx,lz){const c=Math.cos(R.yaw),s=Math.sin(R.yaw);return[R.x+lx*c+lz*s,R.z-lx*s+lz*c]}
 /* BIOBUZZ's drivetrain: wheel positions (m, robot frame: forward, right), roller directions, wheel radius, top wheel speed */
-const WPOS=[[-.1525,-.169],[-.1525,.168],[.1525,-.169],[.1525,.168]],RAT=[1,-1,-1,1],RAD=.052,WMAXR=500*2*Math.PI/60,VMAX=RAD*WMAXR,OMAX=RAD*WMAXR/(.1525+.169);
+const WPOS=[[-.1525,-.169],[-.1525,.168],[.1525,-.169],[.1525,.168]],RAT=[1,-1,-1,1],RAD=.052,WMAXR=312*2*Math.PI/60,VMAX=RAD*WMAXR,OMAX=RAD*WMAXR/(.1525+.169),
+  STRAFE=.72,ACC={u:4.2,v:3,om:16};/* 312 rpm motors (1.7 m/s, 5.3 rad/s); mecanum rollers slip sideways, so strafing gets 72% of the speed and less grip */
 function wheelRate(k,u,v,om){return-(u+RAT[k]*v+om*(WPOS[k][1]+RAT[k]*WPOS[k][0]))/RAD}
 let UC={d:1,t:1};try{const sv=JSON.parse(localStorage.getItem('bb_cfg')||'null');if(sv&&sv.d>=.1&&sv.d<=1&&sv.t>=.1&&sv.t<=1)UC=sv}catch(x){}/* the Drive / Turn speed sliders */
 function F0(r){const f=fwd(r.yaw),rt=[Math.cos(r.yaw),-Math.sin(r.yaw)];return{vx:f[0]*r.u+rt[0]*r.v,vz:f[1]*r.u+rt[1]*r.v}}
@@ -351,20 +352,39 @@ function barSpot(hi,z0){const lo=-CHAMBER.z+.05,hiZ=CHAMBER.z-.05,taken=pieces.f
    to the floor as a normal sample. */
 let PW=null;const PB=[];
 function physInit(){if(PW||!window.CANNON)return PW;PW=new CANNON.World();PW.gravity.set(0,-9.81,0);PW.broadphase=new CANNON.NaiveBroadphase();PW.solver.iterations=14;PW.allowSleep=true;
-  PW.defaultContactMaterial.friction=.45;PW.defaultContactMaterial.restitution=.08;
+  PW.defaultContactMaterial.friction=.45;PW.defaultContactMaterial.restitution=.08;PW.broadphase=new CANNON.SAPBroadphase(PW);physWorldExtras();
   for(const cy of [BASKET.low,BASKET.high]){const bot=cy-.083,H=.167,W=.124,t=.008,bx=BASKET.x,bz=BASKET.z,add=(hx,hy,hz,x,y,z)=>{const b=new CANNON.Body({mass:0});b.addShape(new CANNON.Box(new CANNON.Vec3(hx,hy,hz)));b.position.set(x,y,z);PW.addBody(b)};
     add(W+t,t,W+t,bx,bot-t,bz);add(t,H/2,W+2*t,bx-W-t,bot+H/2,bz);add(t,H/2,W+2*t,bx+W+t,bot+H/2,bz);add(W+2*t,H/2,t,bx,bot+H/2,bz-W-t);add(W+2*t,H/2,t,bx,bot+H/2,bz+W+t)}
   return PW}
+/* FLOOR PHYSICS: every sample on the floor is a real box in the same physics world (ground, field walls, the basket corner poles), and the
+   robot is a solid moving body: driving into samples shoves them with real momentum, they slide, tumble and push each other. Samples
+   resting untouched sleep (cost nothing) until something hits them. A piece the robot picks up leaves the world; one put down joins it. */
+let RB=null;
+function physWorldExtras(){const add=(hx,hy,hz,x,y,z)=>{const b=new CANNON.Body({mass:0});b.addShape(new CANNON.Box(new CANNON.Vec3(hx,hy,hz)));b.position.set(x,y,z);PW.addBody(b)};
+  const gnd=new CANNON.Body({mass:0});gnd.addShape(new CANNON.Plane());gnd.quaternion.setFromAxisAngle(new CANNON.Vec3(1,0,0),-Math.PI/2);gnd.position.set(0,FLOOR,0);PW.addBody(gnd);
+  add(.1,.15,WALL+.2,WALL+.1,FLOOR+.15,0);add(.1,.15,WALL+.2,-WALL-.1,FLOOR+.15,0);add(WALL+.2,.15,.1,0,FLOOR+.15,WALL+.1);add(WALL+.2,.15,.1,0,FLOOR+.15,-WALL-.1);
+  BOATS.forEach(o=>add((o.x1-o.x0)/2,.15,(o.z1-o.z0)/2,(o.x0+o.x1)/2,FLOOR+.15,(o.z0+o.z1)/2));
+  RB=new CANNON.Body({mass:0,type:CANNON.Body.KINEMATIC});RB.allowSleep=false;/* never sleeps, so it always wakes what it hits */RB.addShape(new CANNON.Box(new CANNON.Vec3(HW,.2,HL)));PW.addBody(RB)}
+function pieceBody(p,sleep){const b=new CANNON.Body({mass:.06,linearDamping:.25,angularDamping:.3});b.addShape(new CANNON.Box(new CANNON.Vec3(.01905,.01905,.0445)));const g=p.g;
+  b.position.set(g.position.x,Math.max(FLOOR+.0191,g.position.y),g.position.z);b.quaternion.set(g.quaternion.x,g.quaternion.y,g.quaternion.z,g.quaternion.w);b.allowSleep=true;b.sleepSpeedLimit=.04;b.sleepTimeLimit=.4;PW.addBody(b);if(sleep)b.sleep();p.body=b;return b}
 function physDrop(p){if(!physInit())return false;const b=new CANNON.Body({mass:.06,linearDamping:.05,angularDamping:.1});b.addShape(new CANNON.Box(new CANNON.Vec3(.01905,.01905,.0445)));
   const g=p.g;b.position.set(g.position.x,g.position.y,g.position.z);b.quaternion.set(g.quaternion.x,g.quaternion.y,g.quaternion.z,g.quaternion.w);b.allowSleep=true;b.sleepSpeedLimit=.04;b.sleepTimeLimit=.35;
-  PW.addBody(b);p.body=b;p.state='falling';p.ft=0;PB.push(p);return true}
-function physStep(dt){if(!PW||!PB.length)return;PW.step(1/120,dt,6);
+  if(p.body)PW.remove(p.body);PW.addBody(b);p.body=b;p.state='falling';p.ft=0;PB.push(p);return true}
+function physStep(dt){if(!physInit())return;
+  /* the robot body follows the robot (its velocity too, so what it hits gets its momentum) */
+  RB.position.set(R.x,FLOOR+R.rise+.2,R.z);RB.quaternion.setFromAxisAngle(new CANNON.Vec3(0,1,0),R.yaw);RB.velocity.set(R.vx||0,0,R.vz||0);RB.angularVelocity.set(0,R.om||0,0);
+  /* pieces join the world when they are on the floor and leave it when picked up */
+  for(const p of pieces){const on=p.state==='floor'||p.state==='falling'||p.state==='bHigh'||p.state==='bLow';if(on&&!p.body)pieceBody(p,!p.moved);else if(!on&&p.body){PW.remove(p.body);p.body=null;const i=PB.indexOf(p);if(i>=0)PB.splice(i,1)}if(!on)p.moved=true}
+  /* cannon.js never lets a moving robot body wake a resting box (it would pass straight through), so wake the ones the robot is about to reach */
+  {const rr=Math.hypot(HW,HL)+.15;for(const p of pieces){const b=p.body;if(b&&b.sleepState===CANNON.Body.SLEEPING&&Math.hypot(b.position.x-R.x,b.position.z-R.z)<rr)b.wakeUp()}}
+  PW.step(1/120,dt,6);
+  for(const p of pieces)if(p.body&&p.state==='floor'&&p.body.sleepState!==CANNON.Body.SLEEPING){const b=p.body,g=p.g;g.position.set(b.position.x,b.position.y,b.position.z);g.quaternion.set(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w)}
   for(let i=PB.length-1;i>=0;i--){const p=PB[i],b=p.body,g=p.g;g.position.set(b.position.x,b.position.y,b.position.z);g.quaternion.set(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w);
     if(p.state!=='falling')continue;p.ft+=dt;const hi=p.bk===2,bot=(hi?BASKET.high:BASKET.low)-.083;
     if(b.position.y<bot-.06||p.ft>4){/* bounced out: it carries on to the floor as a normal sample */PW.remove(b);p.body=null;PB.splice(i,1);p.state='floor';p.wake=1;
       g.position.set(Math.max(-WALL+.05,Math.min(WALL-.05,b.position.x)),FLOOR+.019,Math.max(-WALL+.05,Math.min(WALL-.05,b.position.z)));g.quaternion.setFromEuler(new THREE.Euler(0,Math.random()*Math.PI*2,0));toast('It missed the basket');continue}
     if(b.sleepState===CANNON.Body.SLEEPING||p.ft>2.5){if(Math.abs(b.position.x-BASKET.x)<.135&&Math.abs(b.position.z-BASKET.z)<.135&&b.position.y>bot-.02){p.state=hi?'bHigh':'bLow';toast((hi?'High':'Low')+' basket +'+(hi?PTS.bHigh:PTS.bLow))}}}}
-function physClear(){if(!PW)return;PB.forEach(p=>{if(p.body)PW.remove(p.body);p.body=null});PB.length=0}
+function physClear(){if(!PW)return;pieces.forEach(p=>{if(p.body)PW.remove(p.body);p.body=null;p.moved=false});PB.length=0}
 function release(kind,p){
   if(kind==='basket'){const hi=R.lift===1;R.held=null;p.state='flying';/* the claw opens: it drops straight down into the basket (a little toward its middle) */
     p.bk=hi?2:1;if(physDrop(p))return;/* the claw opens and it falls in for real (BASKET PHYSICS); it scores once it settles in the basket */
@@ -402,35 +422,41 @@ function step(dt){
     if(R.asc===2&&R.cp>5){if(R.lift===1&&R.lh>.95){R.asc=3;toast('Ascent level 3 +30')}else if(R.cp<5.1)toast('Raise the lift ('+lab('i')+') to reach the high rung for level 3')}}
   else if(R.asc<2)R.cp=Math.min(R.cp,R.asc?.5:0);
   R.rise+=([0,0,.42,.82][R.asc]-R.rise)*Math.min(1,dt*2.5);
-  /* DRIVING, exactly as BIOBUZZ: mecanum on 500 rpm wheels (104 mm), so 2.72 m/s and 8.47 rad/s flat out, scaled by the Drive / Turn speed
-     sliders (Settings, match settings). No mix of driving, strafing and turning may ask a wheel for more than 500 rpm: the whole command is
-     scaled down together, like a real motor controller. The robot eases toward the command (rate 7/s) and moves in steps of at most 3 cm,
-     each followed by its collisions. Robot-centric in the robot cameras; in the full-field and driver cameras forward is away from your drivers. */
+  /* DRIVING: mecanum on 312 rpm motors and 104 mm wheels, like a real FTC drivetrain: 1.7 m/s and 5.3 rad/s flat out, strafing at 72%
+     (the rollers slip), scaled by the Drive / Turn speed sliders. No mix of driving, strafing and turning may ask a wheel for more than
+     312 rpm: the whole command is scaled down together, like a real motor controller. The robot speeds up and slows down at a real
+     robot's rate (ACC: 4.2 m/s^2 forward, 3 sideways, 16 rad/s^2 turning) and moves in steps of at most 3 cm, each followed by its
+     collisions. Robot-centric in the robot cameras; in the full-field and driver cameras forward is away from your drivers. */
   const can=!over&&R.asc<2,ax=can?(down('w')-down('s')):0,ay=can?(down('d')-down('a')):0,at=can?(down('j')-down('l')):0;
   const f=fwd(R.yaw),rt=[Math.cos(R.yaw),-Math.sin(R.yaw)];
-  let uT=ax*VMAX*UC.d,vT=ay*VMAX*UC.d,oT=at*OMAX*UC.t;
+  let uT=ax*VMAX*UC.d,vT=ay*VMAX*STRAFE*UC.d,oT=at*OMAX*UC.t;
   if(cam===1){uT=-uT;vT=-vT}/* front camera: the controls flip, like BIOBUZZ */
-  if(cam>=2){const wx=-S*uT,wz=-S*vT;uT=wx*f[0]+wz*f[1];vT=wx*rt[0]+wz*rt[1]}
+  if(cam>=2){const wx=-S*uT,wz=-S*vT/STRAFE;uT=wx*f[0]+wz*f[1];vT=(wx*rt[0]+wz*rt[1])*STRAFE}/* field-centric: the sideways part of any direction is the robot's strafe */
   if(over){uT=vT=oT=0}
   let wmx=0;for(let k2=0;k2<4;k2++)wmx=Math.max(wmx,Math.abs(wheelRate(k2,uT,vT,oT)));if(wmx>WMAXR){const sc2=WMAXR/wmx;uT*=sc2;vT*=sc2;oT*=sc2}
-  const kk=Math.min(1,dt*7);R.u+=(uT-R.u)*kk;R.v+=(vT-R.v)*kk;R.om+=(oT-R.om)*kk;
+  const lim=(c,t,a)=>c+Math.max(-a*dt,Math.min(a*dt,t-c));R.u=lim(R.u,uT,ACC.u);R.v=lim(R.v,vT,ACC.v);R.om=lim(R.om,oT,ACC.om);
   if(Math.abs(R.u)+Math.abs(R.v)>.01&&R.asc===1){R.asc=0;R.cp=0}
   const n=Math.max(1,Math.ceil((Math.hypot(R.u,R.v)*dt+Math.abs(R.om)*dt*.3)/.03)),h=dt/n;
   for(let i=0;i<n;i++){R.yaw+=R.om*h;const F=fwd(R.yaw),RT=[Math.cos(R.yaw),-Math.sin(R.yaw)];R.x+=(F[0]*R.u+RT[0]*R.v)*h;R.z+=(F[1]*R.u+RT[1]*R.v)*h;collide()}
   R.vx=F0(R).vx;R.vz=F0(R).vz;
   /* pieces on the floor are pushed out of the robot */
-  pieces.forEach(p=>{if(p.state!=='floor')return;const g=p.g.position;if(g.y>.15)return;let [lx,lz]=toLocal(g.x,g.z);const mx=HW+.025,mz=HL+.025;if(Math.abs(lx)>=mx||Math.abs(lz)>=mz)return;
+  if(!PW)pieces.forEach(p=>{if(p.state!=='floor')return;const g=p.g.position;if(g.y>.15)return;let [lx,lz]=toLocal(g.x,g.z);const mx=HW+.025,mz=HL+.025;if(Math.abs(lx)>=mx||Math.abs(lz)>=mz)return;
     if(mx-Math.abs(lx)<mz-Math.abs(lz))lx=Math.sign(lx||1)*mx;else lz=Math.sign(lz||1)*mz;const w=toWorld(lx,lz);g.x=Math.max(-WALL+.03,Math.min(WALL-.03,w[0]));g.z=Math.max(-WALL+.03,Math.min(WALL-.03,w[1]));p.wake=1});
-  pieceCollide(dt);
+  if(!PW)pieceCollide(dt);
   /* intake: hold the intake key to reach out and grab the nearest piece in front */
   /* taking a specimen from the human player: back up to it and press intake; the arm swings straight back and the claw closes on it */
   let hpSp=null;if(!over&&down('shift')&&!R.held&&!R.xfer&&!R.grab&&R.asc<2){const [cx,cz]=toWorld(HPREL.p.x,HPREL.p.z);hpSp=pieces.find(p=>p.state==='hp'&&Math.hypot(p.g.position.x-cx,p.g.position.z-cz)<.14);
     if(hpSp){R.grab={p:hpSp,t:0,a0:MECH.arm};hpSp.state='transfer'}}
   if(R.grab){const G2=R.grab;G2.t+=dt;if(G2.t>.45&&G2.p.state==='transfer'){hold(G2.p);toast('Got the specimen')}if(G2.t>1)R.grab=null}
   const intake=!over&&down('shift')&&!R.held&&!R.xfer&&!R.grab&&R.asc<2;let extT=0;
-  if(intake){let best=null,bd=9;pieces.forEach(p=>{if(p.state!=='floor'||p.spec)return;/* specimens only come from the human player, never off the floor */const [lx,lz]=toLocal(p.g.position.x,p.g.position.z);if(Math.abs(lx)<.17&&lz<-(HL-.03)&&lz>-(HL+.45)){const d=-lz+(p.color===OPP?5:0);if(d<bd){bd=d;best=p}}});if(best&&best.color===OPP)bd-=5;
+  if(intake){let best=null,bd=9,near=null;const F2=fwd(R.yaw);pieces.forEach(p=>{if(p.state!=='floor'||p.spec)return;/* specimens only come from the human player, never off the floor */const [lx,lz]=toLocal(p.g.position.x,p.g.position.z);if(!(lz<-(HL-.03)&&lz>-(HL+.45)))return;
+      /* NOT touch-it-own-it: the head's mouth is 8.4 cm wide, so a sample only goes in lengthwise (its long side within 25 degrees of the
+         robot's heading) and centred under the head (within 3.5 cm); anything else just gets pushed */
+      _q.set(0,0,1).applyQuaternion(p.g.quaternion);const k=Math.hypot(_q.x,_q.z),al=k>.5?Math.abs(_q.x*F2[0]+_q.z*F2[1])/k:0;
+      if(Math.abs(lx)<.17&&!near)near=p;if(Math.abs(lx)<.035&&al>.906){const d=-lz+(p.color===OPP?5:0);if(d<bd){bd=d;best=p}}});
+    if(!best&&near&&toastT<=0)toast('Line up: the sample has to be straight in front of the intake, lengthwise');if(best&&best.color===OPP)bd-=5;
     extT=best?Math.max(.03,Math.min(.4,bd-TIPF)):.25;
-    if(best){if(best.color===OPP){grabT=0;if(toastT<=0)toast("That's a "+OPPN+" sample: "+ALLY+" can only take yellow and "+ALLY)}else if((grabT+=dt)>.3&&MECH.ext>extT-.03&&Math.abs(MECH.flip-FLIP)<.15){R.xfer={p:best,t:0};best.state='transfer';grabT=0;toast(best.spec?'Got a specimen':best.color==='y'?'Got a yellow sample':'Got a '+ALLY+' sample')}}else grabT=0}else grabT=0;
+    if(best){if(best.color===OPP){grabT=0;if(toastT<=0)toast("That's a "+OPPN+" sample: "+ALLY+" can only take yellow and "+ALLY)}else if((grabT+=dt)>.65&&MECH.ext>extT-.03&&Math.abs(MECH.flip-FLIP)<.15)/* the tubing needs a moment to pull it up */{R.xfer={p:best,t:0};best.state='transfer';grabT=0;toast(best.spec?'Got a specimen':best.color==='y'?'Got a yellow sample':'Got a '+ALLY+' sample')}}else grabT=0}else grabT=0;
   /* the mechanisms: intake slide and head, lift stages, outtake arm (each eases toward where it should be) */
   /* THE TRANSFER, one smooth timeline (seconds): the tubing pulls the sample up into the head (0-.3); the slide comes in while the head
      turns back up (.3-.75); the rollers push it into the holder (.75-.95); the arm swings down to it (.55-1); the claw closes (1-1.15);
