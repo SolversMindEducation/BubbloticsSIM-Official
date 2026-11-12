@@ -185,7 +185,7 @@ loader.load('field.glb',gltf=>{const floor=new THREE.MeshStandardMaterial({color
    its CAD position, where its back face sits against the holder (the X-Mounted Tray), and the rollers push the sample into the holder.
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
 /* BUILD: shown at the bottom left of the screen, so you can see which version of the game is running */
-const BUILD='Nov 10 · lift presets move the arm';
+const BUILD='Nov 10 · motion profiles, leaderboard';
 {const b=document.createElement('div');b.id='build';b.textContent='ITD dev build: '+BUILD;b.style.cssText='position:fixed;left:8px;bottom:6px;font:11px system-ui,sans-serif;color:#fff;opacity:.55;pointer-events:none;z-index:50;text-shadow:0 1px 2px #000';document.body.appendChild(b);console.log('Into the Deep build:',BUILD)}
 const HMAX=.6,POP=.06,/* POP: how far the lift pops up to catch the bar with the specimen's clip *//* the lift's full height for samples (three box-tube stages) */CLAW={hHi:.2,hLo:0,back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62,a0:-2.45,R0:.26,pz:-.04,py:.43},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,wrist:0,roll:0,claw:1/* claw: 1 open, 0 closed */},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
 let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,holdPt=null,wristG=null,rollers=[],fingers=[];const HPREL={p:new V3(-.3,.6,.3),q:new THREE.Quaternion()};
@@ -264,6 +264,14 @@ loader.load('robot.glb',gltf=>{const m=gltf.scene;m.updateMatrixWorld(true);let 
 fetch('samples.json').then(r=>r.json()).then(d=>{SBOX=d.box;const off=new V3(...d.box.c);d.s.forEach(e=>{const M=new THREE.Matrix4().fromArray(e.m),p=newPiece(e.c,false,true),pos=new V3(),q=new THREE.Quaternion(),sc=new V3();M.decompose(pos,q,sc);p.g.position.copy(off.clone().applyMatrix4(M));p.g.quaternion.copy(q);p.home={p:p.g.position.clone(),q:q.clone()}});
   [[.65,1,'y'],[.65,-1,'r'],[-.65,1,'b'],[-.65,-1,'y']].forEach(([x,sz,col])=>[1.215,1.468,1.722].forEach(z=>{const p=newPiece(col,false,true);p.g.position.set(x,FLOOR+.019,sz*z);p.g.rotation.y=Math.PI/2;p.home={p:p.g.position.clone(),q:p.g.quaternion.clone()}}));done()}).catch(fail);
 
+/* MOTION PROFILES: each mechanism moves like a real motor or servo: it speeds up (acc), cruises at its top speed (vmax) and slows to a
+   smooth stop on its target, instead of snapping toward it. The velocity is measured from where the part really is each frame, so the
+   scripted moves (the transfer, scoring, the human player grab) hand over to it and back without a jolt. */
+const PROF={ext:{vmax:1.1,acc:7},flip:{vmax:9,acc:55},arm:{vmax:5.5,acc:28},hb:{vmax:1.3,acc:6}},PV={},PL={},PL2={},PDT={};
+function prof(k,target,dt){const c=PROF[k];let x=MECH[k],v=PL[k]!=null&&PL2[k]!=null&&PDT[k]>0?(PL[k]-PL2[k])/PDT[k]:0;/* how fast it really moved last frame */const d=target-x;
+  if(Math.abs(d)<1e-4&&Math.abs(v)<c.acc*dt){MECH[k]=target;PV[k]=0;return}
+  const want=Math.sign(d)*Math.min(c.vmax,Math.sqrt(2*c.acc*Math.abs(d))*.98);v+=Math.max(-c.acc*dt,Math.min(c.acc*dt,want-v));
+  let nx=x+v*dt;if((target-x)*(target-nx)<0){nx=target;v=0}MECH[k]=nx;PV[k]=v}
 /* ---------- state ---------- */
 const R={x:0,z:0,yaw:0,vx:0,vz:0,u:0,v:0,om:0,lift:0,lh:0,held:null,asc:0,cp:0,rise:0};
 let T=0,running=false,over=false,paused=false,cam=0,zoom=1,grabT=0,anims=[],human=[],toastT=0;
@@ -360,7 +368,8 @@ function points(){const b={net:0,bLow:0,bHigh:0,cLow:0,cHigh:0};pieces.forEach(p
   const asc=PTS.asc[R.asc],park=!R.asc&&inObs(R.x,R.z)?PTS.park:0;return{b,asc,park,tot:b.net*PTS.net+b.bLow*PTS.bLow+b.bHigh*PTS.bHigh+b.cLow*PTS.cLow+b.cHigh*PTS.cHigh+asc+park}}
 function finish(){over=true;running=false;if(R.held)drop();const P=points(),b=P.b;$(S>0?'resRed':'resBlue').textContent=P.tot;$(S>0?'resBlue':'resRed').textContent=0;const mine=$(S>0?'winR':'winB'),theirs=$(S>0?'winB':'winR');mine.hidden=false;mine.textContent=P.tot>0?'WINNER':'TIE';theirs.hidden=P.tot>0;theirs.textContent='TIE';
   $('resTbl').innerHTML=[['Net zone samples',b.net,PTS.net],['Low basket',b.bLow,PTS.bLow],['High basket',b.bHigh,PTS.bHigh],['Low chamber',b.cLow,PTS.cLow],['High chamber',b.cHigh,PTS.cHigh]].map(r=>'<tr><td>'+r[0]+' &times; '+r[1]+'</td><td>'+r[1]*r[2]+'</td></tr>').join('')+'<tr><td>'+(R.asc?'Ascent level '+R.asc:P.park?'Parked in the observation zone':'No ascent or park')+'</td><td>'+(P.asc+P.park)+'</td></tr>';
-  $('res').hidden=false;try{$('again').focus()}catch(x){}}
+  $('res').hidden=false;try{$('again').focus()}catch(x){}
+  if(window.itdLbAfterMatch)itdLbAfterMatch(P.tot)/* a top-10 score asks for a name (itd/lb.js) */}
 addEventListener('keydown',e=>{if(!$('res').hidden&&actOf(e.code)==='r'){e.preventDefault();reset()}});
 
 function step(dt){
@@ -411,7 +420,7 @@ function step(dt){
      the lift pops up to catch the bar (.6-.72, released at .74), the arm swings back (.85-1.4) */
   if(R.seq){const Q=R.seq,ch=Q.kind==='chamber';Q.t+=dt;if(Q.t>=(ch?.74:.6)&&!Q.done){Q.done=true;release(Q.kind,Q.p)}if(Q.t>(ch?1.4:1.25))R.seq=null}
   const spec=R.held&&R.held.spec,armT=R.held&&R.held.state==='held'&&R.lift===1&&!R.seq?(R.held.spec?ARM.cHi:ARM.basket):ARM.rest,/* ICE's presets: with the lift up the arm goes to the basket pose (sample) or level over the robot for the high bar (specimen) */flipT=intake?FLIP:0;
-  const e1=Math.min(1,dt*9),e2=Math.min(1,dt*7);MECH.ext+=((intake?extT:0)-MECH.ext)*e1;MECH.flip+=(flipT-MECH.flip)*Math.min(1,dt*8);MECH.arm+=(armT-MECH.arm)*e2;
+  prof('ext',intake?extT:0,dt);prof('flip',flipT,dt);prof('arm',armT,dt);/* motion profiles: speed up, cruise, slow to a stop */
   if(R.seq&&R.seq.kind==='chamber'){const Q=R.seq,t=Q.t;if(Q.a0==null){Q.a0=MECH.arm;Q.hi=R.lift===1}MECH.arm=t<.85?Q.a0+((Q.hi?ARM.cHi:ARM.cLo)-Q.a0)*sm(t,0,.6):(Q.hi?ARM.cHi:ARM.cLo)+(ARM.rest-(Q.hi?ARM.cHi:ARM.cLo))*sm(t,.85,1.4)}
   if(R.seq&&R.seq.kind==='basket'){const Q=R.seq,t=Q.t;if(Q.a0==null)Q.a0=MECH.arm;MECH.arm=t<.7?Q.a0+(Q.arm-Q.a0)*sm(t,0,.5):Q.arm+(ARM.rest-Q.arm)*sm(t,.7,1.25)}
   /* the claw: open when empty, closes on the sample in the holder / the human player's specimen, stays shut while carrying, opens to let go */
@@ -425,9 +434,10 @@ function step(dt){
   /* the tubing spins while intaking and feeding, then winds down to rest where it was */
   if(intake||(R.xfer&&R.xfer.t<.95))MECH.roll+=dt*30;else{const left=(Math.PI*2-(MECH.roll%(Math.PI*2)))%(Math.PI*2);if(left>.01)MECH.roll+=Math.min(left,dt*Math.max(3,left*6))}
   {const bH=R.seq&&R.seq.kind==='basket'&&R.seq.t<.75?R.seq.h:R.seq&&R.seq.kind==='chamber'&&R.seq.t<.85?(R.seq.hi?CLAW.hHi:CLAW.hLo):null;/* scoring a basket: the lift goes to the planned height (a little for the low basket) */
-   const hT=R.xfer||R.grab?0:bH!=null?bH:R.lh*(spec||(R.seq&&R.seq.kind==='chamber')?SPECH:HMAX);MECH.hb=(MECH.hb||0)+(hT-(MECH.hb||0))*Math.min(1,dt*8)}MECH.h=MECH.hb+(R.seq&&R.seq.kind==='chamber'?POP*sm(R.seq.t,.6,.72)*(1-sm(R.seq.t,.85,1.05)):0);/* the pop: up to catch the bar *//* the lift comes down for the transfer *//* clipping a specimen: the lift pulls down a little onto the bar */
+   const hT=R.xfer||R.grab?0:bH!=null?bH:R.lh*(spec||(R.seq&&R.seq.kind==='chamber')?SPECH:HMAX);if(MECH.hb==null)MECH.hb=0;prof('hb',hT,dt)}MECH.h=MECH.hb+(R.seq&&R.seq.kind==='chamber'?POP*sm(R.seq.t,.6,.72)*(1-sm(R.seq.t,.85,1.05)):0);/* the pop: up to catch the bar *//* the lift comes down for the transfer *//* clipping a specimen: the lift pulls down a little onto the bar */
   /* a carried specimen stays upright, clip on top (like the human player holds it): the wrist makes up for the arm's angle */
   if(!R.xfer&&!(R.seq&&R.seq.kind==='chamber')&&R.held&&R.held.spec&&R.held.state==='held')MECH.wrist=Math.PI/2-MECH.arm;
+  for(const k in PROF){PL2[k]=PL[k];PL[k]=MECH[k];PDT[k]=dt}
   if(slideG){slideG.position.z=MECH.ext;headP.rotation.x=MECH.flip;rollers.forEach(r=>r.rotation.x=MECH.roll*r.userData.d);midG.position.y=MECH.h/2;finG.position.y=MECH.h;armP.rotation.x=MECH.arm;if(wristG)wristG.rotation.x=MECH.wrist;fingers.forEach(f=>f.rotation.y=f.userData.d*.6*MECH.claw)}
   /* the human player holds the new specimen up over the wall at the observation zone, at claw height, for the robot to take */
   human=human.filter(e=>{if((e.t-=dt)>0)return true;const sp=newPiece(OWN,true);sp.state='hp';sp.g.position.set(S*(WALL-.06),FLOOR+HPREL.p.y,S*Math.min(-1.35,Math.max(-1.62,S*e.z)));sp.g.quaternion.setFromAxisAngle(new V3(0,1,0),S>0?Math.PI/2:-Math.PI/2).multiply(HPREL.q);/* upright, as the claw will meet it with the robot's back to the wall */toast('Specimen ready: back up to the human player and press '+lab('shift'));return false});

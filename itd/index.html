@@ -38,7 +38,7 @@
      <button type="button" class="bbitem" data-go="config">Singleplayer</button>
      <button type="button" class="bbitem" data-go="soon" data-what="Online">Online</button>
      <button type="button" class="bbitem" data-href="../?go=games">Games</button>
-     <button type="button" class="bbitem" data-go="soon" data-what="Leaderboard">Leaderboard</button>
+     <button type="button" class="bbitem" data-go="leaderboard">Leaderboard</button>
      <button type="button" class="bbitem" data-go="settings">Settings</button>
      <button type="button" class="bbitem" data-go="credits">Credits</button>
     </div>
@@ -59,6 +59,16 @@
      <button type="button" class="bbitem" data-go="main">Back</button>
     </div>
    </div>
+   <div class="bbscr bbsubs" data-s="leaderboard">
+    <h2 class="bbtitle">Leaderboard</h2>
+    <div class="lbhead"><span>Into the Deep</span><span>11329 ICE Robotics</span></div>
+    <div class="lbpod" id="lbPod"></div>
+    <div class="lbcols" id="lbCols" hidden><span>#</span><span>Driver</span><span>Score</span></div>
+    <ol class="lbrows" id="lbRows"></ol>
+    <p class="lbnote" id="lbNote" role="status"></p>
+    <div class="bblist" style="margin-top:14px"><button type="button" class="bbitem" data-go="main">Back</button></div>
+   </div>
+
    <div class="bbscr bbsubs" data-s="soon">
     <p class="bbeyebrow">Into the Deep</p>
     <h2 class="bbtitle" id="soonT">Coming soon</h2>
@@ -107,6 +117,8 @@
  </div>
  <footer class="bbfoot"><span><kbd>&uarr;&darr;</kbd>Move</span><span><kbd>Enter</kbd>Select</span><span><kbd>Esc</kbd>Back</span></footer>
 </div>
+<script src="../js/stats.js"></script>
+<script src="lb.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -115,7 +127,7 @@
 (function(){var M=document.getElementById('bbmenu'),cur='main',B=document.getElementById('back'),$=function(i){return document.getElementById(i)};
  function items(){return [].slice.call(M.querySelectorAll('.bbscr.on .bbitem'))}
  function select(b){items().forEach(function(x){x.classList.toggle('sel',x===b)});if(b)b.focus({preventScroll:true})}
- function show(n){cur=n;M.classList.toggle('cfgmode',n==='config');M.classList.toggle('setmode',n==='settings');[].slice.call(M.querySelectorAll('.bbscr')).forEach(function(s){s.classList.toggle('on',s.dataset.s===n)});B.hidden=n==='main';select(items()[0]);setTimeout(fit,0)}
+ function show(n){cur=n;M.classList.toggle('cfgmode',n==='config');M.classList.toggle('setmode',n==='settings'||n==='leaderboard');[].slice.call(M.querySelectorAll('.bbscr')).forEach(function(s){s.classList.toggle('on',s.dataset.s===n)});B.hidden=n==='main';select(items()[0]);setTimeout(fit,0)}
  M.addEventListener('click',function(e){var b=e.target.closest('.bbitem');if(!b)return;if(b.dataset.href){location.href=b.dataset.href;return}if(b.dataset.what)$('soonT').textContent=b.dataset.what;if(b.dataset.go)show(b.dataset.go)});
  M.addEventListener('mouseover',function(e){var b=e.target.closest('.bbitem');if(b)select(b)});
  B.addEventListener('click',function(){show('main')});
