@@ -159,7 +159,7 @@
  }catch(x){try{console.warn('Robot preview needs WebGL:',x&&x.message)}catch(y){}}
  /* ---------- SETTINGS: Into the Deep's own controls (itd_binds) and visuals (itd_vis) ---------- */
  var ACT=[['w','Drive forward',['KeyW','ArrowUp']],['s','Drive back',['KeyS','ArrowDown']],['a','Strafe left',['KeyA','ArrowLeft']],['d','Strafe right',['KeyD','ArrowRight']],['j','Turn left',['KeyJ']],['l','Turn right',['KeyL']],
-  ['shift','Intake (hold)',['ShiftLeft','ShiftRight']],['f','Score in basket / chamber',['KeyF','Space']],['q','Drop the sample',['KeyQ']],['i','Lift low / high',['KeyI']],['t','Ascend (hold, at a rung)',['KeyT']],
+  ['shift','Intake (hold)',['ShiftLeft','ShiftRight']],['f','Score in basket / chamber',['KeyF','Space']],['q','Outtake (spit it out the intake)',['KeyQ']],['m','Basket / specimen mode',['KeyM']],['i','Lift low / high',['KeyI']],['t','Ascend (hold, at a rung)',['KeyT']],
   ['c','Switch camera',['KeyC']],['zin','Zoom in',['Equal','NumpadAdd']],['zout','Zoom out',['Minus','NumpadSubtract']],['r','Restart match',['KeyR']]];
  var KB={},wait=null;try{KB=JSON.parse(localStorage.getItem('itd_binds')||'{}')||{}}catch(x){}
  function lab(c){var L={Space:'Space',ShiftLeft:'Shift',ShiftRight:'R-Shift',ControlLeft:'Ctrl',ControlRight:'R-Ctrl',AltLeft:'Alt',AltRight:'R-Alt',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',BracketLeft:'[',BracketRight:']',Minus:'\u2212',Equal:'+',Backquote:'`',ArrowUp:'\u2191',ArrowDown:'\u2193',ArrowLeft:'\u2190',ArrowRight:'\u2192',Enter:'Enter',Tab:'Tab',NumpadAdd:'Num +',NumpadSubtract:'Num \u2212'};return L[c]||(/^Key/.test(c)?c.slice(3):/^Digit/.test(c)?c.slice(5):/^Numpad/.test(c)?'Num '+c.slice(6):c)}
