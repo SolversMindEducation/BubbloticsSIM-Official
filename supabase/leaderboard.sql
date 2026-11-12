@@ -2,7 +2,7 @@
 -- Run this in Supabase: Dashboard -> SQL Editor -> New query -> paste -> Run.
 -- It is safe to run again (e.g. after an update): nothing on the leaderboard is lost, except names the filter blocks.
 --
--- One top-10 board per match mode and robot, e.g. 'solo:35858' or '2v2:118'.
+-- One top-10 board per match mode and robot, e.g. 'solo:35858' or '2v2:118', plus Into the Deep's 'itd:11329'.
 -- Every name appears at most once per board, with its best score: a lower score
 -- for the same name never replaces a higher one. Names are compared ignoring
 -- upper/lower case and spaces at the ends.
@@ -184,7 +184,7 @@ declare
   v_key  text := lower(v_name);
   v_old  integer;
 begin
-  if p_board !~ '^(solo|2v0|1v1|1v2|2v1|2v2):(35858|35857|118|36077)$' then
+  if p_board !~ '^((solo|2v0|1v1|1v2|2v1|2v2):(35858|35857|118|36077)|itd:11329)$' then  -- BIOBUZZ boards, and Into the Deep's (itd/lb.js)
     raise exception 'unknown board';
   end if;
   if length(v_name) < 1 or length(v_name) > 20 or v_name !~ '^[A-Za-z0-9 _.\-]+$' then
