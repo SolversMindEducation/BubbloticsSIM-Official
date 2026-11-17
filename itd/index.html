@@ -87,6 +87,8 @@
     <div class="stp" data-p="vis">
      <p class="sh">Arena</p><div class="sbox">
       <div class="srow"><span class="sl">Stage lights <small>moving colour spotlights over the field</small></span><div class="stog" data-itog="slt"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
+      <div class="srow"><span class="sl">Effects <small>score pop-ups, confetti, pulsing wall LEDs, hall light beams</small></span><div class="stog" data-itog="fx"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
+      <div class="srow"><span class="sl">Sound <small>start, score, pick-up, end-game warning, final buzzer</small></span><div class="stog" data-itog="snd"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
       <div class="srow"><span class="sl">Hide background <small>hall, grandstand, screens (faster)</small></span><div class="stog" data-itog="nobg"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
      </div>
      <p class="sh">Match</p><div class="sbox">
@@ -174,7 +176,7 @@
   $('itdKeyNote').textContent=clash.length?'Heads up: '+lab(c)+' is also '+clash.join(', ')+'. Change that one too if you don\u2019t want both.':'';
   try{localStorage.setItem('itd_binds',JSON.stringify(KB))}catch(x){}drawKeys()},true);
  $('itdKeyReset').addEventListener('click',function(){KB={};$('itdKeyNote').textContent='';try{localStorage.setItem('itd_binds','{}')}catch(x){}drawKeys()});
- var VIS={slt:0,nobg:0};try{Object.assign(VIS,JSON.parse(localStorage.getItem('itd_vis')||'{}'))}catch(x){}
+ var VIS={slt:0,nobg:0,snd:1,fx:1};try{Object.assign(VIS,JSON.parse(localStorage.getItem('itd_vis')||'{}'))}catch(x){}
  function drawVis(){[].slice.call(M.querySelectorAll('[data-itog]')).forEach(function(g){[].slice.call(g.children).forEach(function(b){b.classList.toggle('on',String(+!!VIS[g.dataset.itog])===b.dataset.v)})});
   var cm=(function(){try{return localStorage.getItem('itd_cam')||'0'}catch(x){return'0'}})();[].slice.call(M.querySelectorAll('[data-iseg="cam"] button')).forEach(function(b){b.classList.toggle('on',b.dataset.v===cm)})}
  M.addEventListener('click',function(e){var b=e.target.closest('[data-itog] button,[data-iseg] button');if(b){var g=b.parentNode;if(g.dataset.itog){VIS[g.dataset.itog]=+b.dataset.v;try{localStorage.setItem('itd_vis',JSON.stringify(VIS))}catch(x){}}else{try{localStorage.setItem('itd_cam',b.dataset.v)}catch(x){}$('cCam').value=b.dataset.v}drawVis();return}

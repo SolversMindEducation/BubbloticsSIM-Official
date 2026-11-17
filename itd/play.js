@@ -25,7 +25,7 @@ const STG={x:4.4,z:3,y0:-.75};
 const DEF={w:['KeyW','ArrowUp'],s:['KeyS','ArrowDown'],a:['KeyA','ArrowLeft'],d:['KeyD','ArrowRight'],j:['KeyJ'],l:['KeyL'],shift:['ShiftLeft','ShiftRight'],f:['KeyF','Space'],q:['KeyQ'],m:['KeyM'],h:['KeyH'],i:['KeyI'],t:['KeyT'],c:['KeyC'],r:['KeyR'],zin:['Equal','NumpadAdd'],zout:['Minus','NumpadSubtract']};
 let BIND={};try{BIND=JSON.parse(localStorage.getItem('itd_binds')||'{}')||{}}catch(x){}/* Into the Deep's own keys (ITD menu > Settings > Keyboard) */
 const codes=a=>BIND[a]?[BIND[a]]:DEF[a];const actOf=c=>Object.keys(DEF).find(a=>codes(a).indexOf(c)>=0);
-let VIS={slt:0,nobg:0};try{Object.assign(VIS,JSON.parse(localStorage.getItem('itd_vis')||'{}'))}catch(x){}/* ITD menu > Settings > Visuals */
+let VIS={slt:0,nobg:0,snd:1,fx:1};try{Object.assign(VIS,JSON.parse(localStorage.getItem('itd_vis')||'{}'))}catch(x){}/* ITD menu > Settings > Visuals */
 
 /* ---------- three.js ---------- */
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x05070f);scene.fog=new THREE.Fog(0x05070f,14,34);
@@ -121,6 +121,36 @@ const SL=[];[[0xff28be,-3.2,-2.2],[0x285aff,3.2,-2.2],[0xff283c,3.2,2.2],[0x8c3c
 function lights(t){SL.forEach(L=>{if(!L.s.visible)return;const tx=1.45*Math.sin(t*.47+L.i*1.9)*Math.cos(t*.17+L.i*.8),tz=1.2*Math.sin(t*.39+L.i*2.6+1);L.s.target.position.set(tx,0,tz);
   const p=L.s.position,d=new V3(tx-p.x,-p.y,tz-p.z),len=d.length();L.cone.position.copy(p);L.cone.scale.set(1,len,1);L.cone.quaternion.setFromUnitVectors(new V3(0,-1,0),d.normalize())})}
 
+/* ---------- A LIVELY FIELD (Settings > Visuals > Effects, Sound) ----------
+   - alliance LED strips along the tops of the walls breathe, flash when you score and blink in the last 10 seconds
+   - a score pops up where you scored ("+8") with a burst of confetti; confetti rains at the end of the match
+   - soft light beams sweep the hall behind the field (they don't light the field, so its colours stay true)
+   - sounds: start, score, pick-up, end-game warning, final buzzer */
+const FX={led:[],pops:[],flash:0,rain:0,beams:[]};
+{const mk=(col,len,x,z,rot)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(len,.014,.014),new THREE.MeshBasicMaterial({color:col}));m.position.set(x,.318,z);m.rotation.y=rot;m.userData.c=new THREE.Color(col);scene.add(m);FX.led.push(m);
+    const h=new THREE.Mesh(new THREE.PlaneGeometry(len,.09),glow(col,.16));h.position.set(x,.318,z);h.rotation.y=rot;scene.add(h)};
+  const RC=0xff2a35,BC=0x2a6bff,W=1.812;mk(RC,3.62,W,0,Math.PI/2);mk(BC,3.62,-W,0,Math.PI/2);for(const z of [W,-W]){mk(RC,1.81,.905,z,0);mk(BC,1.81,-.905,z,0)}
+  /* confetti: one pooled point cloud */
+  const N=420,g=new THREE.BufferGeometry(),pos=new Float32Array(N*3).fill(-50),col=new Float32Array(N*3);g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  FX.pts=new THREE.Points(g,new THREE.PointsMaterial({size:.03,vertexColors:true,transparent:true,opacity:.95,depthWrite:false}));FX.pts.frustumCulled=false;scene.add(FX.pts);FX.vel=new Float32Array(N*3);FX.life=new Float32Array(N);FX.next=0;FX.N=N;
+  if(!VIS.nobg)[[-9,-7,0x6f9cff],[-9,7,0xffffff],[9,-8,0xffffff],[9,8,0x6f9cff]].forEach(([x,z,c],i)=>{const cone=new THREE.Mesh(new THREE.CylinderGeometry(.03,1.1,1,20,1,true),glow(c,.045));cone.geometry.translate(0,-.5,0);cone.position.set(x,7.6,z);hall.add(cone);FX.beams.push({cone,i,x,z})})}
+function confetti(at,n,cols,spread,up){const p=FX.pts.geometry.attributes.position.array,c=FX.pts.geometry.attributes.color.array,C=new THREE.Color();for(let k=0;k<n;k++){const i=FX.next=(FX.next+1)%FX.N;p[i*3]=at.x+(Math.random()-.5)*spread;p[i*3+1]=at.y+Math.random()*.05;p[i*3+2]=at.z+(Math.random()-.5)*spread;
+    const a=Math.random()*6.283,v=.4+Math.random()*1.1;FX.vel[i*3]=Math.cos(a)*v*.6;FX.vel[i*3+1]=up*(.6+Math.random());FX.vel[i*3+2]=Math.sin(a)*v*.6;FX.life[i]=1.2+Math.random()*1.2;C.setHex(cols[k%cols.length]);c[i*3]=C.r;c[i*3+1]=C.g;c[i*3+2]=C.b}FX.pts.geometry.attributes.color.needsUpdate=true}
+/* sounds: tiny synth tones (no files); browsers only allow sound after the first key press, which is when the match starts anyway */
+let AC=null;function tone(f,d,type,vol,when,f2){if(!VIS.snd)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime+(when||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.12,t+.012);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.03)}catch(x){}}
+const SND={start(){tone(523,.14,'triangle',.13);tone(659,.14,'triangle',.13,.13);tone(784,.3,'triangle',.14,.26)},score(big){tone(880,.12,'triangle',.13);tone(1175,.22,'triangle',.13,.09);if(big)tone(1568,.3,'triangle',.11,.2)},grab(){tone(420,.07,'square',.05,0,640)},out(){tone(520,.12,'sawtooth',.05,0,220)},warn(){tone(740,.16,'square',.07);tone(740,.16,'square',.07,.24);tone(740,.3,'square',.07,.48)},end(){tone(196,.9,'sawtooth',.13,0,150)},miss(){tone(240,.2,'sine',.09,0,150)}};
+/* called wherever points are scored: a "+N" rising from the spot, confetti, an LED flash and a sound */
+function cheer(n,at){SND.score(n>=8);if(!VIS.fx||!at)return;FX.flash=1;confetti(at,n>=8?70:36,S>0?[0xff3344,0xffd23a,0xffffff]:[0x3a7bff,0xffd23a,0xffffff],.12,1.6);
+  const T=canvasTex(160,80,(x)=>{x.font='900 62px Nunito,Arial';x.textAlign='center';x.textBaseline='middle';x.lineWidth=8;x.strokeStyle='rgba(0,0,0,.75)';x.strokeText('+'+n,80,42);x.fillStyle='#fff';x.fillText('+'+n,80,42)});
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false}));sp.position.set(at.x,at.y+.12,at.z);sp.scale.set(.36,.18,1);sp.renderOrder=20;scene.add(sp);FX.pops.push({sp,t:0,T})}
+function fxStep(dt,t){/* LED strips */FX.flash=Math.max(0,FX.flash-dt*2.2);const left=150-T,blink=running&&!over&&left<10?(Math.sin(t*14)>0?1:.25):1,br=(.62+.18*Math.sin(t*1.7))*blink+FX.flash*1.2;
+  FX.led.forEach((m,i)=>{const c=m.userData.c,k=VIS.fx?br+.06*Math.sin(t*3.1+i*1.3):.7;m.material.color.setRGB(Math.min(1,c.r*k+FX.flash*.5),Math.min(1,c.g*k+FX.flash*.5),Math.min(1,c.b*k+FX.flash*.5))});
+  FX.beams.forEach(B=>{const tx=B.x*.45+3*Math.sin(t*.23+B.i*1.7),tz=B.z*.6+3.5*Math.sin(t*.19+B.i*2.3+1),d=new V3(tx-B.x,STG.y0-7.6,tz-B.z),len=d.length();B.cone.visible=!!VIS.fx;B.cone.scale.set(1,len,1);B.cone.quaternion.setFromUnitVectors(new V3(0,-1,0),d.normalize())});
+  /* confetti */if(FX.rain>0&&VIS.fx){FX.rain-=dt;confetti(new V3((Math.random()-.5)*3.2,2.6,(Math.random()-.5)*3.2),6,[0xff3344,0x3a7bff,0xffd23a,0xffffff,0x45d483],.6,0)}
+  const p=FX.pts.geometry.attributes.position.array;let any=false;for(let i=0;i<FX.N;i++){if(FX.life[i]<=0)continue;any=true;FX.life[i]-=dt;FX.vel[i*3+1]-=3.2*dt;const dr=1-1.6*dt;FX.vel[i*3]*=dr;FX.vel[i*3+2]*=dr;p[i*3]+=FX.vel[i*3]*dt;p[i*3+1]+=FX.vel[i*3+1]*dt;p[i*3+2]+=FX.vel[i*3+2]*dt;if(FX.life[i]<=0||p[i*3+1]<FLOOR)p[i*3+1]=-50,FX.life[i]=0}if(any)FX.pts.geometry.attributes.position.needsUpdate=true;
+  /* score pop-ups */FX.pops=FX.pops.filter(P=>{P.t+=dt;P.sp.position.y+=dt*.28;P.sp.material.opacity=Math.min(1,(1.3-P.t)*2.2);const k=1+.25*Math.max(0,.18-P.t)/.18;P.sp.scale.set(.36*k,.18*k,1);if(P.t>1.3){scene.remove(P.sp);P.T.t.dispose();P.sp.material.dispose();return false}return true})}
+
 /* ---------- game pieces (samples: 3.5 x 1.5 x 1.5 in open boxes in their alliance colour) ---------- */
 const pieces=[],COL={y:0xf2cd16,r:0xe0242a,b:0x1f55d6};let SBOX={s:[.0381,.0381,.089],c:[0,0,.0445]};
 /* A SAMPLE is an open-top box, 1.5 x 1.5 x 3.5 in, with thin walls, rounded corners and a soft top rim (open side = local +y, long axis = z).
@@ -184,16 +214,19 @@ function fail(e){$('loading').textContent='Could not load the 3D models.'+(locat
     for(const [x0,y0,x1,y1] of [[0,0,90,0],[W,0,W-90,0],[0,0,0,90],[0,W,0,W-90]]){const g=x.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(0,0,0,.34)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,W)}});
   T.t.anisotropy=renderer.capabilities.getMaxAnisotropy();const top=new THREE.MeshPhongMaterial({map:T.t,shininess:6,specular:0x0a0a0a}),side=new THREE.MeshPhongMaterial({color:0x3a3b40});
   const fl=new THREE.Mesh(new THREE.BoxGeometry(3.66,.0225,3.66),[side,side,top,side,side,side]);fl.position.y=FLOOR-.01125;scene.add(fl)}
-loader.load('field.glb',gltf=>{const floor=new THREE.MeshBasicMaterial({visible:false}),glass=new THREE.MeshPhongMaterial({color:0xdfe9f2,transparent:true,opacity:.2,shininess:90,specular:0x9aa6b4,side:THREE.DoubleSide,depthWrite:false}),bask=new THREE.MeshPhongMaterial({color:0xeef3f8,transparent:true,opacity:.34,shininess:60,specular:0x8a96a4,side:THREE.DoubleSide,depthWrite:false});
+loader.load('field.glb',gltf=>{const floor=new THREE.MeshBasicMaterial({visible:false}),glass=new THREE.MeshPhongMaterial({color:0xd6e8f8,transparent:true,opacity:.1,shininess:120,specular:0xb8c6d6,side:THREE.DoubleSide,depthWrite:false}),bask=new THREE.MeshPhongMaterial({color:0xeaf3fb,transparent:true,opacity:.13,shininess:90,specular:0xa8b6c6,side:THREE.DoubleSide,depthWrite:false}),EDG=[];/* clear polycarbonate: a faint fill, and bright edges drawn below so it reads as clear plastic even against the dark hall */
   [floor,glass,bask].forEach(m=>m.userData.keep=true);
-  scene.add(batch(gltf.scene,o=>{let n=nm(o),p=o.parent;while(p&&!/Tile|Perimeter Panel|Side Glass|Basket - am-3015/.test(n)){n=nm(p);p=p.parent}const c=o.material.color,bx=new THREE.Box3().setFromObject(o);if(/Tile/i.test(n)||(c&&Math.abs(c.r-.5)<.03&&Math.abs(c.g-.5)<.03&&Math.abs(c.b-.5)<.03&&bx.max.y<.03))o.material=floor;/* tiles: by name, or flat grey parts at floor level (the export left most tiles unnamed) */else if(/Perimeter Panel|Side Glass/i.test(n))o.material=glass;else if(/^Basket - am-3015/i.test(n))o.material=bask}));done()},undefined,fail);
+  scene.add(batch(gltf.scene,o=>{let n=nm(o),p=o.parent;while(p&&!/Tile|Perimeter Panel|Side Glass|Basket - am-3015/.test(n)){n=nm(p);p=p.parent}const c=o.material.color,bx=new THREE.Box3().setFromObject(o);if(/Tile/i.test(n)||(c&&Math.abs(c.r-.5)<.03&&Math.abs(c.g-.5)<.03&&Math.abs(c.b-.5)<.03&&bx.max.y<.03))o.material=floor;/* tiles: by name, or flat grey parts at floor level (the export left most tiles unnamed) */else if(/Perimeter Panel|Side Glass/i.test(n)||(()=>{const z=bx.getSize(new V3());return Math.min(z.x,z.z)<.008&&z.y>.2&&z.y<.4&&Math.max(z.x,z.z)>1})()/* the wall panels have no names in the export: thin, 28 cm tall, over a metre long */){o.material=glass;EDG.push([o,.55])}else if(/^Basket - am-3015/i.test(n)){o.material=bask;EDG.push([o,.8])}}));
+  {const pos=[],op=[];EDG.forEach(([o,a])=>{const e=new THREE.EdgesGeometry(o.geometry,28).applyMatrix4(o.matrixWorld),q=e.attributes.position;for(let i=0;i<q.count;i++){pos.push(q.getX(i),q.getY(i),q.getZ(i));op.push(a,a,a)}});
+   if(pos.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(op,3));scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xe6f2ff,vertexColors:true,transparent:true,opacity:.75})))}}
+  done()},undefined,fail);
 /* THE ROBOT, ARTICULATED (from the CAD's assemblies, matching the team's video): the intake slide ('02. Intake') runs out of the front.
    The intake head ('intake <1>': side plates, surgical-tubing rollers, gears, colour sensor) tips forward and down 90 degrees on its pivot
    shaft to intake, so the tubing rollers on its front face point at the floor, spin, and pull the sample up into it. Then the slide comes in while the head turns back up to
    its CAD position, where its back face sits against the holder (the X-Mounted Tray), and the rollers push the sample into the holder.
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
 /* BUILD: shown at the bottom left of the screen, so you can see which version of the game is running */
-const BUILD='Nov 17 · realistic field, no crowd, faster';
+const BUILD='Nov 17 · clear walls and baskets, lively field';
 {const b=document.getElementById('build');if(b)b.textContent='ITD dev build \u00b7 '+BUILD;console.log('Into the Deep build:',BUILD)}
 const HMAX=.7,CA=.05,/* CA: the step of the clearance table (rad) */READYH=.1,/* an empty claw waits this high over the holder */EXTCLR=.14,/* the slide must be out this far before the intake head may tip down (it would hit the chassis) */POP=.06,/* POP: how far the lift pops up to catch the bar with the specimen's clip *//* the lift's full height for samples (three box-tube stages) */CLAW={hHi:.2,hLo:0,back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62,a0:-2.45,R0:.26,pz:-.04,py:.43},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,wrist:0,roll:0,claw:1/* claw: 1 open, 0 closed */},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
 let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,holdPt=null,wristG=null,liftPost=null,CLR=null,rollers=[],fingers=[];const HPREL={p:new V3(-.3,.6,.3),q:new THREE.Quaternion()};
@@ -336,7 +369,7 @@ const K={};const down=a=>codes(a).some(c=>K[c]);
 addEventListener('keydown',e=>{if(paused){menuKey(e);return}
   if(e.code==='Escape'){e.preventDefault();pause(true);return}
   const a=actOf(e.code);K[e.code]=true;if(!a)return;e.preventDefault();if(e.repeat)return;
-  if(/^[wsadjl]$/.test(a)&&!running&&!over)running=true;
+  if(/^[wsadjl]$/.test(a)&&!running&&!over){running=true;SND.start()}
   if(a==='i')R.lift=R.lift?0:1;else if(a==='f')score();else if(a==='q')outtake();else if(a==='m')setMode(MODE==='basket'?'specimen':'basket');else if(a==='h')keysPanel(!KEYS_MIN);
   else if(a==='c'){cam=(cam+1)%4;try{localStorage.setItem('itd_cam',cam)}catch(x){}toast(['Third person','Front','Full field','Driver POV'][cam])}
   else if(a==='r'){reset()}else if(a==='zin')zoom=Math.max(.5,zoom*.85);else if(a==='zout')zoom=Math.min(2.2,zoom/.85)});
@@ -431,8 +464,8 @@ function physStep(dt){if(!physInit())return;
   for(let i=PB.length-1;i>=0;i--){const p=PB[i],b=p.body,g=p.g;g.position.set(b.position.x,b.position.y,b.position.z);g.quaternion.set(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w);
     if(p.state!=='falling')continue;p.ft+=dt;const hi=p.bk===2,bot=(hi?BASKET.high:BASKET.low)-.083;
     if(b.position.y<bot-.06||p.ft>4){/* bounced out: it carries on to the floor as a normal sample */PW.remove(b);p.body=null;PB.splice(i,1);p.state='floor';p.wake=1;
-      g.position.set(Math.max(-WALL+.05,Math.min(WALL-.05,b.position.x)),FLOOR+.019,Math.max(-WALL+.05,Math.min(WALL-.05,b.position.z)));g.quaternion.setFromEuler(new THREE.Euler(0,Math.random()*Math.PI*2,0));toast('It missed the basket');continue}
-    if(b.sleepState===CANNON.Body.SLEEPING||p.ft>2.5){if(Math.abs(b.position.x-BASKET.x)<.135&&Math.abs(b.position.z-BASKET.z)<.135&&b.position.y>bot-.02){p.state=hi?'bHigh':'bLow';toast((hi?'High':'Low')+' basket +'+(hi?PTS.bHigh:PTS.bLow))}}}}
+      g.position.set(Math.max(-WALL+.05,Math.min(WALL-.05,b.position.x)),FLOOR+.019,Math.max(-WALL+.05,Math.min(WALL-.05,b.position.z)));g.quaternion.setFromEuler(new THREE.Euler(0,Math.random()*Math.PI*2,0));toast('It missed the basket');SND.miss();continue}
+    if(b.sleepState===CANNON.Body.SLEEPING||p.ft>2.5){if(Math.abs(b.position.x-BASKET.x)<.135&&Math.abs(b.position.z-BASKET.z)<.135&&b.position.y>bot-.02){p.state=hi?'bHigh':'bLow';toast((hi?'High':'Low')+' basket +'+(hi?PTS.bHigh:PTS.bLow));cheer(hi?PTS.bHigh:PTS.bLow,new V3(BASKET.x,(hi?BASKET.high:BASKET.low)+.1,BASKET.z))}}}}
 function physClear(){if(!PW)return;pieces.forEach(p=>{if(p.body)PW.remove(p.body);p.body=null;p.moved=false});PB.length=0}
 function release(kind,p){
   if(kind==='basket'){const hi=R.lift===1;R.held=null;p.state='flying';/* the claw opens: it drops straight down into the basket (a little toward its middle) */
@@ -441,14 +474,14 @@ function release(kind,p){
     const bot=(hi?BASKET.high:BASKET.low)-.083,tx=BASKET.x+(Math.random()-.5)*.15,tz=BASKET.z+(Math.random()-.5)*.15;let y=bot+.019;
     pieces.forEach(q=>{if(q!==p&&(q.state===(hi?'bHigh':'bLow')||(q.state==='flying'&&q.bk===(hi?2:1)))&&Math.hypot(q.to?q.to.x-tx:q.g.position.x-tx,q.to?q.to.z-tz:q.g.position.z-tz)<.075)y=Math.max(y,(q.to?q.to.y:q.g.position.y)+.034)});
     p.to=new V3(tx,Math.min(y,bot+.16),tz);
-    fly(p,p.to.clone(),new THREE.Quaternion().setFromEuler(new THREE.Euler((Math.random()-.5)*.5,Math.random()*Math.PI*2,(Math.random()-.5)*.5)),.3,()=>{p.state=hi?'bHigh':'bLow'},true);toast((hi?'High':'Low')+' basket +'+(hi?PTS.bHigh:PTS.bLow));return}
+    fly(p,p.to.clone(),new THREE.Quaternion().setFromEuler(new THREE.Euler((Math.random()-.5)*.5,Math.random()*Math.PI*2,(Math.random()-.5)*.5)),.3,()=>{p.state=hi?'bHigh':'bLow'},true);toast((hi?'High':'Low')+' basket +'+(hi?PTS.bHigh:PTS.bLow));cheer(hi?PTS.bHigh:PTS.bLow,new V3(BASKET.x,(hi?BASKET.high:BASKET.low)+.1,BASKET.z));return}
   if(kind==='chamber'){const hi=R.lift===1;R.held=null;p.state='flying';
     /* it hangs from the bar by its clip, like the real thing: the clip's hook rises out of the sample's top end, curls over the bar (along z)
        and down the far side; the bar sits in the hook's 2.6 cm opening (from the clip's CAD profile: 6.15 cm past the sample's end, 3.15 cm
        toward the open side) and the sample hangs straight down below it, on the robot's side */
     const X=new V3(0,0,-S),Y=new V3(S,0,0),Z=new V3(0,-1,0),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)),
       hook=new V3(0,-.0315,-.0615).applyQuaternion(q),bz=barSpot(hi,p.g.position.z),bar=new V3(CHAMBER.x,hi?CHAMBER.high:CHAMBER.low,bz);p.barHi=hi;p.barZ=bz;
-    fly(p,bar.sub(hook),q,.22,()=>{p.state=hi?'cHigh':'cLow'},true);toast((hi?'High':'Low')+' chamber +'+(hi?PTS.cHigh:PTS.cLow));return}}
+    fly(p,bar.sub(hook),q,.22,()=>{p.state=hi?'cHigh':'cLow'},true);toast((hi?'High':'Low')+' chamber +'+(hi?PTS.cHigh:PTS.cLow));cheer(hi?PTS.cHigh:PTS.cLow,new V3(CHAMBER.x,(hi?CHAMBER.high:CHAMBER.low)+.05,bz));return}}
 /* MODES: in BASKET mode an alliance-colour sample you intake stays in the intake (it's no use in a basket), and in SPECIMEN mode a yellow
    one does: Q launches it straight back out. Anything else goes up to the claw as usual. M switches modes. */
 let MODE='basket';try{if(localStorage.getItem('itd_mode')==='specimen')MODE='specimen'}catch(x){}
@@ -470,7 +503,7 @@ const LAB={ShiftLeft:'Shift',ShiftRight:'R-Shift',Space:'Space',ArrowUp:'↑',Ar
 /* ---------- the match ---------- */
 function points(){const b={net:0,bLow:0,bHigh:0,cLow:0,cHigh:0};pieces.forEach(p=>{if(p.state==='floor'&&!p.spec&&p.color!==OPP&&inNet(p.g.position.x,p.g.position.z))b.net++;else if(b[p.state]!=null)b[p.state]++});
   const asc=PTS.asc[R.asc],park=!R.asc&&inObs(R.x,R.z)?PTS.park:0;return{b,asc,park,tot:b.net*PTS.net+b.bLow*PTS.bLow+b.bHigh*PTS.bHigh+b.cLow*PTS.cLow+b.cHigh*PTS.cHigh+asc+park}}
-function finish(){over=true;running=false;if(R.held)drop();const P=points(),b=P.b;$(S>0?'resRed':'resBlue').textContent=P.tot;$(S>0?'resBlue':'resRed').textContent=0;const mine=$(S>0?'winR':'winB'),theirs=$(S>0?'winB':'winR');mine.hidden=false;mine.textContent=P.tot>0?'WINNER':'TIE';theirs.hidden=P.tot>0;theirs.textContent='TIE';
+function finish(){over=true;running=false;SND.end();FX.rain=3.5;if(R.held)drop();const P=points(),b=P.b;$(S>0?'resRed':'resBlue').textContent=P.tot;$(S>0?'resBlue':'resRed').textContent=0;const mine=$(S>0?'winR':'winB'),theirs=$(S>0?'winB':'winR');mine.hidden=false;mine.textContent=P.tot>0?'WINNER':'TIE';theirs.hidden=P.tot>0;theirs.textContent='TIE';
   $('resTbl').innerHTML=[['Net zone samples',b.net,PTS.net],['Low basket',b.bLow,PTS.bLow],['High basket',b.bHigh,PTS.bHigh],['Low chamber',b.cLow,PTS.cLow],['High chamber',b.cHigh,PTS.cHigh]].map(r=>'<tr><td>'+r[0]+' &times; '+r[1]+'</td><td>'+r[1]*r[2]+'</td></tr>').join('')+'<tr><td>'+(R.asc?'Ascent level '+R.asc:P.park?'Parked in the observation zone':'No ascent or park')+'</td><td>'+(P.asc+P.park)+'</td></tr>';
   $('res').hidden=false;try{$('again').focus()}catch(x){}
   if(window.itdLbAfterMatch)itdLbAfterMatch(P.tot)/* a top-10 score asks for a name (itd/lb.js) */}
@@ -480,9 +513,9 @@ function step(dt){
   if(running){T+=dt;if(T>=150){T=150;finish()}}
   R.lh+=Math.sign(R.lift-R.lh)*Math.min(Math.abs(R.lift-R.lh),dt/.8);
   /* ascent: hold the ramp key (T) next to a rung */
-  if(!over&&down('t')&&atRung()){R.cp+=dt;if(R.asc<1&&R.cp>.5){R.asc=1;toast('Ascent level 1 +3')}
-    if(R.asc<2&&R.cp>2.5){if(T>=120){R.asc=2;toast('Ascent level 2 +15')}else if(R.cp<2.6)toast('Levels 2 and 3 are for the end game (last 30 s)')}
-    if(R.asc===2&&R.cp>5){if(R.lift===1&&R.lh>.95){R.asc=3;toast('Ascent level 3 +30')}else if(R.cp<5.1)toast('Raise the lift ('+lab('i')+') to reach the high rung for level 3')}}
+  if(!over&&down('t')&&atRung()){R.cp+=dt;if(R.asc<1&&R.cp>.5){R.asc=1;toast('Ascent level 1 +3');cheer(3,new V3(R.x,.5,R.z))}
+    if(R.asc<2&&R.cp>2.5){if(T>=120){R.asc=2;toast('Ascent level 2 +15');cheer(15,new V3(R.x,.6,R.z))}else if(R.cp<2.6)toast('Levels 2 and 3 are for the end game (last 30 s)')}
+    if(R.asc===2&&R.cp>5){if(R.lift===1&&R.lh>.95){R.asc=3;toast('Ascent level 3 +30');cheer(30,new V3(R.x,.8,R.z))}else if(R.cp<5.1)toast('Raise the lift ('+lab('i')+') to reach the high rung for level 3')}}
   else if(R.asc<2)R.cp=Math.min(R.cp,R.asc?.5:0);
   R.rise+=([0,0,.42,.82][R.asc]-R.rise)*Math.min(1,dt*2.5);
   /* DRIVING: mecanum on 312 rpm motors and 104 mm wheels, like a real FTC drivetrain: 1.7 m/s and 5.3 rad/s flat out, strafing at 72%
@@ -550,11 +583,11 @@ function step(dt){
     else{if(there||Q.pt!=null){Q.pt=(Q.pt||0)+dt;if(Q.pt>.16&&!Q.done){Q.done=true;release('chamber',Q.p)}}pop=Q.pt!=null?POP*sm(Q.pt,0,.14)*(1-sm(Q.pt,.3,.5)):0}/* under the bar: pop up, let go */
     if(Q.done&&(Q.t2=(Q.t2||0)+dt)>.4||(!Q.done&&Q.t>8))R.seq=null}
   if(Gb){Gb.t+=dt;if(there&&(Gb.c+=dt)>.18&&Gb.p.state==='transfer'){hold(Gb.p);toast('Got the specimen');R.grab=null}else if(Gb.t>6){Gb.p.state='hp';R.grab=null}}
-  if(X&&X.inTray&&there&&(X.c=(X.c||0)+dt)>.16){hold(X.p);R.xfer=null}/* the claw has closed on the sample in the holder: it's carried from here */
+  if(X&&X.inTray&&there&&(X.c=(X.c||0)+dt)>.16){hold(X.p);R.xfer=null;SND.grab()}/* the claw has closed on the sample in the holder: it's carried from here */
   /* THE OUTTAKE, the transfer in reverse: the arm puts the sample back down in the holder and the claw lets go ('down'), the head takes it
      ('feed'), the slide runs out with the head straight ahead and the rollers spit it out ('out'). A sample kept in the intake starts at 'out'. */
   if(E){E.t+=dt;if(E.ph==='down'){if(there&&(E.c=(E.c||0)+dt)>.16){E.ph='feed';E.f=0}}else if(E.ph==='feed'){if((E.f+=dt)>.3)E.ph='out'}
-    else if(MECH.ext>EJX-.015){E.o=(E.o||0)+dt;if(E.o>.08&&!E.out){E.out=true;launch(E.p)}if(E.o>.25)R.ej=null}if(E.t>8)R.ej=null}
+    else if(MECH.ext>EJX-.015){E.o=(E.o||0)+dt;if(E.o>.08&&!E.out){E.out=true;launch(E.p);SND.out()}if(E.o>.25)R.ej=null}if(E.t>8)R.ej=null}
   /* the claw: open when empty, closes on the sample in the holder / the human player's specimen, stays shut while carrying, opens to let go */
   {const cT=E?(E.ph==='down'&&!(E.c>0)?0:1):X?(X.c>0?0:1):Gb?(Gb.c>0?0:1):Q?(Q.done?1:0):held?0:1;MECH.claw+=(cT-MECH.claw)*Math.min(1,dt*14)}
   /* the tubing spins while intaking and feeding (backwards to spit a sample out), then winds down to rest where it was */
@@ -615,5 +648,5 @@ const DPRMAX=Math.min(devicePixelRatio||1,2);let DPR=DPRMAX,FT=16,FTN=0,DPRCAP=D
 function autoRes(raw){if(loaded!==3||paused||document.hidden||raw>.5)return;FT+=(raw*1000-FT)*.06;DPRCAPT-=raw;if(DPRCAPT<=0)DPRCAP=DPRMAX;if(++FTN<45)return;FTN=0;
   if(FT>22&&DPR>.6*DPRMAX+.001){if(DPRUP>0){DPRCAP=DPR*.87;DPRCAPT=60}DPR=Math.max(.6*DPRMAX,DPR*.87);renderer.setPixelRatio(DPR);DPRUP=0}
   else if(FT<17.6&&DPR<DPRCAP-.001){DPR=Math.min(DPRCAP,DPR*1.08);renderer.setPixelRatio(DPR);DPRUP=3}else if(DPRUP>0)DPRUP--}
-(function frame(){requestAnimationFrame(frame);const raw=clock.getDelta(),dt=Math.min(.05,raw);autoRes(raw);if(loaded===3&&!paused&&!(window.ITD&&ITD.freeze)){step(dt);hud(dt)}/* ITD.freeze: tests step the game themselves */lights(performance.now()/1000);camUpdate(dt);renderer.render(scene,camera)})();
+(function frame(){requestAnimationFrame(frame);const raw=clock.getDelta(),dt=Math.min(.05,raw);autoRes(raw);if(loaded===3&&!paused){const tt=performance.now()/1000;fxStep(Math.min(.05,raw),tt);if(running&&!over&&T>=120&&!FX.warned){FX.warned=true;SND.warn()}if(!running&&!over)FX.warned=false}if(loaded===3&&!paused&&!(window.ITD&&ITD.freeze)){step(dt);hud(dt)}/* ITD.freeze: tests step the game themselves */lights(performance.now()/1000);camUpdate(dt);renderer.render(scene,camera)})();
 })();
