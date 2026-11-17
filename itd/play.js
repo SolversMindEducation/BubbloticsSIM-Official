@@ -22,7 +22,7 @@ const PTS={net:2,bLow:4,bHigh:8,cLow:6,cHigh:10,park:3,asc:[0,3,15,30]};
 const STG={x:4.4,z:3,y0:-.75};
 
 /* ---------- keybinds: the same actions and keys as BIOBUZZ (Settings > Keyboard) ---------- */
-const DEF={w:['KeyW','ArrowUp'],s:['KeyS','ArrowDown'],a:['KeyA','ArrowLeft'],d:['KeyD','ArrowRight'],j:['KeyJ'],l:['KeyL'],shift:['ShiftLeft','ShiftRight'],f:['KeyF','Space'],q:['KeyQ'],m:['KeyM'],i:['KeyI'],t:['KeyT'],c:['KeyC'],r:['KeyR'],zin:['Equal','NumpadAdd'],zout:['Minus','NumpadSubtract']};
+const DEF={w:['KeyW','ArrowUp'],s:['KeyS','ArrowDown'],a:['KeyA','ArrowLeft'],d:['KeyD','ArrowRight'],j:['KeyJ'],l:['KeyL'],shift:['ShiftLeft','ShiftRight'],f:['KeyF','Space'],q:['KeyQ'],m:['KeyM'],h:['KeyH'],i:['KeyI'],t:['KeyT'],c:['KeyC'],r:['KeyR'],zin:['Equal','NumpadAdd'],zout:['Minus','NumpadSubtract']};
 let BIND={};try{BIND=JSON.parse(localStorage.getItem('itd_binds')||'{}')||{}}catch(x){}/* Into the Deep's own keys (ITD menu > Settings > Keyboard) */
 const codes=a=>BIND[a]?[BIND[a]]:DEF[a];const actOf=c=>Object.keys(DEF).find(a=>codes(a).indexOf(c)>=0);
 let VIS={slt:1,nobg:0};try{Object.assign(VIS,JSON.parse(localStorage.getItem('itd_vis')||'{}'))}catch(x){}/* ITD menu > Settings > Visuals */
@@ -186,8 +186,7 @@ loader.load('field.glb',gltf=>{const floor=new THREE.MeshStandardMaterial({color
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
 /* BUILD: shown at the bottom left of the screen, so you can see which version of the game is running */
 const BUILD='Nov 17 · planned arm moves, higher basket, clean HUD';
-{const m=document.createElement('div');m.id='itdMode';m.style.cssText='position:fixed;left:8px;bottom:22px;font:600 12px system-ui,sans-serif;color:#fff;opacity:.85;pointer-events:none;z-index:50;text-shadow:0 1px 2px #000';document.body.appendChild(m);setTimeout(()=>{m.textContent=(MODE==='basket'?'Basket':'Specimen')+' mode \u00b7 '+lab('m')+' to switch'},0)}
-{const b=document.createElement('div');b.id='build';b.textContent='ITD dev build: '+BUILD;b.style.cssText='position:fixed;left:8px;bottom:6px;font:11px system-ui,sans-serif;color:#fff;opacity:.55;pointer-events:none;z-index:50;text-shadow:0 1px 2px #000';document.body.appendChild(b);console.log('Into the Deep build:',BUILD)}
+{const b=document.getElementById('build');if(b)b.textContent='ITD dev build \u00b7 '+BUILD;console.log('Into the Deep build:',BUILD)}
 const HMAX=.7,CA=.05,/* CA: the step of the clearance table (rad) */READYH=.1,/* an empty claw waits this high over the holder */EXTCLR=.14,/* the slide must be out this far before the intake head may tip down (it would hit the chassis) */POP=.06,/* POP: how far the lift pops up to catch the bar with the specimen's clip *//* the lift's full height for samples (three box-tube stages) */CLAW={hHi:.2,hLo:0,back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62,a0:-2.45,R0:.26,pz:-.04,py:.43},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,wrist:0,roll:0,claw:1/* claw: 1 open, 0 closed */},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
 let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,holdPt=null,wristG=null,liftPost=null,CLR=null,rollers=[],fingers=[];const HPREL={p:new V3(-.3,.6,.3),q:new THREE.Quaternion()};
 function batchMeshes(list,off){const B=new Map();list.forEach(o=>{prepMat(o.material);const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(off)g.translate(-off.x,-off.y,-off.z);g.deleteAttribute('normal');
@@ -330,7 +329,7 @@ addEventListener('keydown',e=>{if(paused){menuKey(e);return}
   if(e.code==='Escape'){e.preventDefault();pause(true);return}
   const a=actOf(e.code);K[e.code]=true;if(!a)return;e.preventDefault();if(e.repeat)return;
   if(/^[wsadjl]$/.test(a)&&!running&&!over)running=true;
-  if(a==='i')R.lift=R.lift?0:1;else if(a==='f')score();else if(a==='q')outtake();else if(a==='m')setMode(MODE==='basket'?'specimen':'basket');
+  if(a==='i')R.lift=R.lift?0:1;else if(a==='f')score();else if(a==='q')outtake();else if(a==='m')setMode(MODE==='basket'?'specimen':'basket');else if(a==='h')keysPanel(!KEYS_MIN);
   else if(a==='c'){cam=(cam+1)%4;try{localStorage.setItem('itd_cam',cam)}catch(x){}toast(['Third person','Front','Full field','Driver POV'][cam])}
   else if(a==='r'){reset()}else if(a==='zin')zoom=Math.max(.5,zoom*.85);else if(a==='zout')zoom=Math.min(2.2,zoom/.85)});
 addEventListener('keyup',e=>{K[e.code]=false});addEventListener('blur',()=>{for(const k in K)K[k]=false});
@@ -445,7 +444,7 @@ function release(kind,p){
 /* MODES: in BASKET mode an alliance-colour sample you intake stays in the intake (it's no use in a basket), and in SPECIMEN mode a yellow
    one does: Q launches it straight back out. Anything else goes up to the claw as usual. M switches modes. */
 let MODE='basket';try{if(localStorage.getItem('itd_mode')==='specimen')MODE='specimen'}catch(x){}
-function setMode(m){MODE=m;try{localStorage.setItem('itd_mode',m)}catch(x){}const e=$('itdMode');if(e)e.textContent=(m==='basket'?'Basket':'Specimen')+' mode · '+lab('m')+' to switch';toast((m==='basket'?'Basket':'Specimen')+' mode: '+(m==='basket'?ALLY+' samples':'yellow samples')+' stay in the intake')}
+function setMode(m){MODE=m;try{localStorage.setItem('itd_mode',m)}catch(x){}hudStatus();toast((m==='basket'?'Basket':'Specimen')+' mode: '+(m==='basket'?ALLY+' samples':'yellow samples')+' stay in the intake')}
 const keepInIntake=p=>MODE==='basket'?p.color===OWN:p.color==='y';
 /* OUTTAKE (Q): the intake handoff in reverse. A sample in the claw goes back down into the holder, the head takes it, the slide runs out
    with the head facing straight ahead (not down at the floor) and the rollers spit it out across the field. A sample kept in the
@@ -577,7 +576,15 @@ function step(dt){
   if(toastT>0&&(toastT-=dt)<=0)$('toast').classList.remove('on')}
 
 let barT=0;
-function hud(dt){const P=points(),left=Math.max(0,150-T);const me=S>0?'r':'b';$(S>0?'score':'scoreB').textContent=P.tot;$(me+'Bk').textContent=P.b.bLow+P.b.bHigh;$(me+'Ch').textContent=P.b.cLow+P.b.cHigh;$(me+'As').textContent=R.asc?'L'+R.asc:'0';
+/* THE HUD: three chips at the bottom left (mode, what the claw or intake holds, lift) and a key legend at the bottom right (H hides it) */
+const COLN={y:'Yellow',r:'Red',b:'Blue'},COLC={y:'#f2cd16',r:'#e0242a',b:'#2f6bea'};let KEYS_MIN=false;try{KEYS_MIN=localStorage.getItem('itd_keys')==='0'}catch(x){}
+function hudStatus(){if(!$('hMode'))return;$('hMode').textContent=MODE==='basket'?'Basket':'Specimen';$('hModeK').textContent=lab('m');$('hLift').textContent=R.lift===1?'High':'Low';$('hLiftK').textContent=lab('i');
+  const p=R.held||(R.inHead&&R.inHead.p)||(R.xfer&&R.xfer.p)||(R.ej&&!R.ej.out&&R.ej.p)||null;
+  $('hClaw').textContent=!p?'Empty':R.inHead?COLN[p.color]+' sample in the intake':R.xfer?'Picking up\u2026':R.ej?'Giving back\u2026':p.spec?'Specimen':COLN[p.color]+' sample';$('hDot').style.background=p?COLC[p.color]:'#3a4660'}
+function keysPanel(min){KEYS_MIN=min;try{localStorage.setItem('itd_keys',min?'0':'1')}catch(x){}const el=$('keys');if(!el)return;const k=a=>'<kbd class="key">'+lab(a)+'</kbd>';
+  el.className='glass'+(min?' min':'');el.innerHTML='<div class="t"><span>CONTROLS</span><span>'+k('h')+' '+(min?'show':'hide')+'</span></div>'+[[['w','a','s','d'],'Drive'],[['j','l'],'Turn'],[['shift'],'Intake (hold)'],[['f'],'Score'],[['q'],'Outtake'],[['i'],'Lift low / high'],[['m'],'Basket / specimen mode'],[['t'],'Ascend (hold)'],[['c'],'Camera']].map(r=>'<span class="kk">'+r[0].map(k).join('')+'</span><span class="a">'+r[1]+'</span>').join('')}
+keysPanel(KEYS_MIN);let hudT=0;
+function hud(dt){if((hudT-=dt)<=0){hudT=.12;hudStatus()}const P=points(),left=Math.max(0,150-T);const me=S>0?'r':'b';$(S>0?'score':'scoreB').textContent=P.tot;$(me+'Bk').textContent=P.b.bLow+P.b.bHigh;$(me+'Ch').textContent=P.b.cLow+P.b.cHigh;$(me+'As').textContent=R.asc?'L'+R.asc:'0';
   $('clock').textContent=Math.floor(Math.ceil(left)/60)+':'+String(Math.ceil(left)%60).padStart(2,'0');$('per').textContent=over?'FINAL':!running?'READY':T<30?'AUTO':T<120?'TELEOP':'END GAME';$('per').setAttribute('fill',T>=120?'#c4141c':'#1f6fd6');
   if((barT-=dt)<=0){barT=.25;drawBar(P)}}
 
