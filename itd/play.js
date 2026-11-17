@@ -123,7 +123,6 @@ function lights(t){SL.forEach(L=>{if(!L.s.visible)return;const tx=1.45*Math.sin(
 
 /* ---------- A LIVELY FIELD (Settings > Visuals > Effects, Sound) ----------
    - alliance LED strips along the tops of the walls breathe, flash when you score and blink in the last 10 seconds
-   - a score pops up where you scored ("+8") with a burst of confetti; confetti rains at the end of the match
    - soft light beams sweep the hall behind the field (they don't light the field, so its colours stay true)
    - sounds: start, score, pick-up, end-game warning, final buzzer */
 const FX={led:[],pops:[],flash:0,rain:0,beams:[]};
@@ -141,9 +140,8 @@ let AC=null;function tone(f,d,type,vol,when,f2){if(!VIS.snd)return;try{AC=AC||ne
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.12,t+.012);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.03)}catch(x){}}
 const SND={start(){tone(523,.14,'triangle',.13);tone(659,.14,'triangle',.13,.13);tone(784,.3,'triangle',.14,.26)},score(big){tone(880,.12,'triangle',.13);tone(1175,.22,'triangle',.13,.09);if(big)tone(1568,.3,'triangle',.11,.2)},grab(){tone(420,.07,'square',.05,0,640)},out(){tone(520,.12,'sawtooth',.05,0,220)},warn(){tone(740,.16,'square',.07);tone(740,.16,'square',.07,.24);tone(740,.3,'square',.07,.48)},end(){tone(196,.9,'sawtooth',.13,0,150)},miss(){tone(240,.2,'sine',.09,0,150)}};
 /* called wherever points are scored: a "+N" rising from the spot, confetti, an LED flash and a sound */
-function cheer(n,at){SND.score(n>=8);if(!VIS.fx||!at)return;FX.flash=1;confetti(at,n>=8?70:36,S>0?[0xff3344,0xffd23a,0xffffff]:[0x3a7bff,0xffd23a,0xffffff],.12,1.6);
-  const T=canvasTex(160,80,(x)=>{x.font='900 62px Nunito,Arial';x.textAlign='center';x.textBaseline='middle';x.lineWidth=8;x.strokeStyle='rgba(0,0,0,.75)';x.strokeText('+'+n,80,42);x.fillStyle='#fff';x.fillText('+'+n,80,42)});
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false}));sp.position.set(at.x,at.y+.12,at.z);sp.scale.set(.36,.18,1);sp.renderOrder=20;scene.add(sp);FX.pops.push({sp,t:0,T})}
+/* called wherever points are scored: an LED flash and a sound (no pop-up numbers or confetti) */
+function cheer(n,at){SND.score(n>=8);if(VIS.fx)FX.flash=1}
 function fxStep(dt,t){/* LED strips */FX.flash=Math.max(0,FX.flash-dt*2.2);const left=150-T,blink=running&&!over&&left<10?(Math.sin(t*14)>0?1:.25):1,br=(.62+.18*Math.sin(t*1.7))*blink+FX.flash*1.2;
   FX.led.forEach((m,i)=>{const c=m.userData.c,k=VIS.fx?br+.06*Math.sin(t*3.1+i*1.3):.7;m.material.color.setRGB(Math.min(1,c.r*k+FX.flash*.5),Math.min(1,c.g*k+FX.flash*.5),Math.min(1,c.b*k+FX.flash*.5))});
   FX.beams.forEach(B=>{const tx=B.x*.45+3*Math.sin(t*.23+B.i*1.7),tz=B.z*.6+3.5*Math.sin(t*.19+B.i*2.3+1),d=new V3(tx-B.x,STG.y0-7.6,tz-B.z),len=d.length();B.cone.visible=!!VIS.fx;B.cone.scale.set(1,len,1);B.cone.quaternion.setFromUnitVectors(new V3(0,-1,0),d.normalize())});
@@ -226,7 +224,7 @@ loader.load('field.glb',gltf=>{const floor=new THREE.MeshBasicMaterial({visible:
    its CAD position, where its back face sits against the holder (the X-Mounted Tray), and the rollers push the sample into the holder.
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
 /* BUILD: shown at the bottom left of the screen, so you can see which version of the game is running */
-const BUILD='Nov 17 · clear walls and baskets, lively field';
+const BUILD='Nov 17 · no score pop-ups or confetti';
 {const b=document.getElementById('build');if(b)b.textContent='ITD dev build \u00b7 '+BUILD;console.log('Into the Deep build:',BUILD)}
 const HMAX=.7,CA=.05,/* CA: the step of the clearance table (rad) */READYH=.1,/* an empty claw waits this high over the holder */EXTCLR=.14,/* the slide must be out this far before the intake head may tip down (it would hit the chassis) */POP=.06,/* POP: how far the lift pops up to catch the bar with the specimen's clip *//* the lift's full height for samples (three box-tube stages) */CLAW={hHi:.2,hLo:0,back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62,a0:-2.45,R0:.26,pz:-.04,py:.43},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,wrist:0,roll:0,claw:1/* claw: 1 open, 0 closed */},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
 let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,holdPt=null,wristG=null,liftPost=null,CLR=null,rollers=[],fingers=[];const HPREL={p:new V3(-.3,.6,.3),q:new THREE.Quaternion()};
@@ -503,7 +501,7 @@ const LAB={ShiftLeft:'Shift',ShiftRight:'R-Shift',Space:'Space',ArrowUp:'↑',Ar
 /* ---------- the match ---------- */
 function points(){const b={net:0,bLow:0,bHigh:0,cLow:0,cHigh:0};pieces.forEach(p=>{if(p.state==='floor'&&!p.spec&&p.color!==OPP&&inNet(p.g.position.x,p.g.position.z))b.net++;else if(b[p.state]!=null)b[p.state]++});
   const asc=PTS.asc[R.asc],park=!R.asc&&inObs(R.x,R.z)?PTS.park:0;return{b,asc,park,tot:b.net*PTS.net+b.bLow*PTS.bLow+b.bHigh*PTS.bHigh+b.cLow*PTS.cLow+b.cHigh*PTS.cHigh+asc+park}}
-function finish(){over=true;running=false;SND.end();FX.rain=3.5;if(R.held)drop();const P=points(),b=P.b;$(S>0?'resRed':'resBlue').textContent=P.tot;$(S>0?'resBlue':'resRed').textContent=0;const mine=$(S>0?'winR':'winB'),theirs=$(S>0?'winB':'winR');mine.hidden=false;mine.textContent=P.tot>0?'WINNER':'TIE';theirs.hidden=P.tot>0;theirs.textContent='TIE';
+function finish(){over=true;running=false;SND.end();if(R.held)drop();const P=points(),b=P.b;$(S>0?'resRed':'resBlue').textContent=P.tot;$(S>0?'resBlue':'resRed').textContent=0;const mine=$(S>0?'winR':'winB'),theirs=$(S>0?'winB':'winR');mine.hidden=false;mine.textContent=P.tot>0?'WINNER':'TIE';theirs.hidden=P.tot>0;theirs.textContent='TIE';
   $('resTbl').innerHTML=[['Net zone samples',b.net,PTS.net],['Low basket',b.bLow,PTS.bLow],['High basket',b.bHigh,PTS.bHigh],['Low chamber',b.cLow,PTS.cLow],['High chamber',b.cHigh,PTS.cHigh]].map(r=>'<tr><td>'+r[0]+' &times; '+r[1]+'</td><td>'+r[1]*r[2]+'</td></tr>').join('')+'<tr><td>'+(R.asc?'Ascent level '+R.asc:P.park?'Parked in the observation zone':'No ascent or park')+'</td><td>'+(P.asc+P.park)+'</td></tr>';
   $('res').hidden=false;try{$('again').focus()}catch(x){}
   if(window.itdLbAfterMatch)itdLbAfterMatch(P.tot)/* a top-10 score asks for a name (itd/lb.js) */}
