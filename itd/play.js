@@ -25,23 +25,28 @@ const STG={x:4.4,z:3,y0:-.75};
 const DEF={w:['KeyW','ArrowUp'],s:['KeyS','ArrowDown'],a:['KeyA','ArrowLeft'],d:['KeyD','ArrowRight'],j:['KeyJ'],l:['KeyL'],shift:['ShiftLeft','ShiftRight'],f:['KeyF','Space'],q:['KeyQ'],m:['KeyM'],h:['KeyH'],i:['KeyI'],t:['KeyT'],c:['KeyC'],r:['KeyR'],zin:['Equal','NumpadAdd'],zout:['Minus','NumpadSubtract']};
 let BIND={};try{BIND=JSON.parse(localStorage.getItem('itd_binds')||'{}')||{}}catch(x){}/* Into the Deep's own keys (ITD menu > Settings > Keyboard) */
 const codes=a=>BIND[a]?[BIND[a]]:DEF[a];const actOf=c=>Object.keys(DEF).find(a=>codes(a).indexOf(c)>=0);
-let VIS={slt:1,nobg:0};try{Object.assign(VIS,JSON.parse(localStorage.getItem('itd_vis')||'{}'))}catch(x){}/* ITD menu > Settings > Visuals */
+let VIS={slt:0,nobg:0};try{Object.assign(VIS,JSON.parse(localStorage.getItem('itd_vis')||'{}'))}catch(x){}/* ITD menu > Settings > Visuals */
 
 /* ---------- three.js ---------- */
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x05070f);scene.fog=new THREE.Fog(0x05070f,14,34);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.03,80);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;document.body.prepend(renderer.domElement);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-scene.add(new THREE.HemisphereLight(0x8ea4ff,0x1a1420,.32));
-const key=new THREE.DirectionalLight(0xfff2dc,.75);key.position.set(2.5,6,1.5);scene.add(key);
-const fill=new THREE.DirectionalLight(0x6c88ff,.22);fill.position.set(-3,3,-2);scene.add(fill);
+/* venue lighting: soft, neutral white from above so the field's colours read true, with a little cool fill */
+scene.add(new THREE.HemisphereLight(0xe6ecff,0x2c2c34,.62));
+const key=new THREE.DirectionalLight(0xfff6ea,.62);key.position.set(2.5,6,1.5);scene.add(key);
+const fill=new THREE.DirectionalLight(0xbfd0ff,.2);fill.position.set(-3,3,-2);scene.add(fill);
 
 const nm=o=>(o&&o.name||'').replace(/_/g,' ');
-const dimmed=new WeakSet();
-function prepMat(m){if(!m||dimmed.has(m))return m;dimmed.add(m);m.flatShading=true;/* the models have no normals: flat shading, like BIOBUZZ's robots */if(m.color&&m.color.r>.7&&m.color.g>.7&&m.color.b>.7)m.color.multiplyScalar(.7);if('metalness' in m){m.metalness=Math.min(m.metalness,.2);m.roughness=Math.max(m.roughness,.55)}m.needsUpdate=true;return m}
+/* MATERIALS: the CAD models have no normals, so they are flat shaded. Each CAD material becomes one light Phong material (much cheaper
+   to draw than the physically-based ones, which matters with a million triangles on screen); near-white colours are dimmed a little.
+   Materials made here on purpose (userData.keep) are left alone. */
+const PMAT=new Map();
+function prepMat(m){if(!m||(m.userData&&m.userData.keep))return m;let q=PMAT.get(m.uuid);if(q)return q;const c=m.color?m.color.clone():new THREE.Color(0x888888);if(c.r>.7&&c.g>.7&&c.b>.7)c.multiplyScalar(.7);
+  const metal=m.metalness>.5;q=new THREE.MeshPhongMaterial({color:c,flatShading:true,shininess:metal?42:14,specular:metal?0x3a3a3a:0x101010,transparent:!!m.transparent,opacity:m.opacity==null?1:m.opacity,side:m.side});q.userData.keep=true;PMAT.set(m.uuid,q);return q}
 function batch(model,override){const B=new Map();model.updateMatrixWorld(true);
-  model.traverse(o=>{if(!o.isMesh||!o.geometry||!o.material)return;if(override)override(o);prepMat(o.material);const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);g.deleteAttribute('normal');
+  model.traverse(o=>{if(!o.isMesh||!o.geometry||!o.material)return;if(override)override(o);o.material=prepMat(o.material);const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);g.deleteAttribute('normal');
     const k=o.material.uuid+'|'+Object.keys(g.attributes).sort().join(',')+'|'+(g.index?1:0);if(!B.has(k))B.set(k,{m:o.material,g:[]});B.get(k).g.push(g)});
   const out=new THREE.Group();B.forEach(b=>{const mg=THREE.BufferGeometryUtils.mergeBufferGeometries(b.g,false);if(mg){mg.computeBoundingSphere();out.add(new THREE.Mesh(mg,b.m))}});return out}
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return{c,x,t}}
@@ -51,9 +56,9 @@ const glow=(col,op)=>new THREE.MeshBasicMaterial({color:col,transparent:true,opa
 const hall=new THREE.Group();scene.add(hall);
 function quad(a,b,c,d,mat){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c,...a,...c,...d],3));const m=new THREE.Mesh(g,mat);m.material.side=THREE.DoubleSide;return m}
 function buildHall(){const Y0=STG.y0;
-  const dark=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9,metalness:0});
+  const dark=c=>new THREE.MeshLambertMaterial({color:c});
   /* hall floor (a little shiny), walls and roof deck */
-  const fl=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color:0x0b0b10,roughness:.35,metalness:.2}));fl.rotation.x=-Math.PI/2;fl.position.y=Y0;hall.add(fl);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshPhongMaterial({color:0x17181d,shininess:8,specular:0x0c0c10}));/* dark event carpet */fl.rotation.x=-Math.PI/2;fl.position.y=Y0;hall.add(fl);
   const roof=new THREE.Mesh(new THREE.PlaneGeometry(40,40),dark(0x060b22));roof.rotation.x=Math.PI/2;roof.position.y=8.3;hall.add(roof);
   [[0,-13,0],[0,13,Math.PI],[13,0,-Math.PI/2],[-13,0,Math.PI/2]].forEach(([x,z,r])=>{const w=new THREE.Mesh(new THREE.PlaneGeometry(26,9.1),dark(0x0a0c16));w.position.set(x,Y0+4.5,z);w.rotation.y=r;hall.add(w)});
   const redp=new THREE.Mesh(new THREE.PlaneGeometry(9,3.4),dark(0x5a1216));redp.position.set(12.95,Y0+1.9,-6);redp.rotation.y=-Math.PI/2;hall.add(redp);
@@ -72,18 +77,13 @@ function buildHall(){const Y0=STG.y0;
     [[.02,-.70,.36,-.14],[.05,-.70,.37,-.27],[.09,-.70,.37,-.40],[.14,-.70,.37,-.53],[.98,-.70,.64,-.14],[.95,-.70,.63,-.27],[.91,-.70,.63,-.40],[.86,-.70,.63,-.53]].forEach(l=>{const x0=(l[0]-.5)*L,x1=(l[2]-.5)*L,len=Math.hypot(x1-x0,l[3]-l[1]),m=new THREE.Mesh(new THREE.PlaneGeometry(len,.008),amber);m.position.set((x0+x1)/2,(l[1]+l[3])/2,.003);m.rotation.z=Math.atan2(l[3]-l[1],x1-x0);g.add(m);
       const h2=new THREE.Mesh(new THREE.PlaneGeometry(len,.05),glow(0xff8a28,.12));h2.position.copy(m.position);h2.rotation.z=m.rotation.z;g.add(h2)});
     if(k<2){const sc=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.52),new THREE.MeshBasicMaterial({map:BAR.t}));sc.position.set(0,-.37,.006);g.add(sc)}});
-  /* THE GRANDSTAND behind the blue end (-x): tiered rows, white aisle stairs, a crowd, and the neon BUBBLOTICS sign along its front */
+  /* THE GRANDSTAND behind the blue end (-x): tiered rows, white aisle stairs, empty seats, and the neon BUBBLOTICS sign along its front */
   const GX0=-5.4,GX1=-11.5,GW=9,GH=5,rows=16;
   hall.add(quad([GX0,Y0+.3,-GW],[GX0,Y0+.3,GW],[GX1,Y0+.3+GH,GW],[GX1,Y0+.3+GH,-GW],dark(0x0d0c15)));
   const front=new THREE.Mesh(new THREE.PlaneGeometry(GW*2,.32),dark(0x08080c));front.position.set(GX0,Y0+.16,0);front.rotation.y=Math.PI/2;hall.add(front);
   [-6,0,6].forEach(z=>hall.add(quad([GX0-.01,Y0+.32,z-.45],[GX0-.01,Y0+.32,z+.45],[GX1-.01,Y0+.32+GH,z+.45],[GX1-.01,Y0+.32+GH,z-.45],dark(0x5d6270))));
   {const L=[];for(let r=0;r<rows;r++){const u=r/(rows-1),x=GX0-u*(GX0-GX1),y=Y0+.32+u*GH;L.push(x,y,-GW,x,y,GW)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(L,3));hall.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x3c3c55})))}
-  const shirts=[0x7a2a2e,0x2c4a86,0x8a7a3a,0x2f6a3a,0x5a3a7a,0x8a8a92,0x7a5030,0x2f6f70,0x9a3a3a,0x3a5a9a,0xc8c8cc,0x1e1e26],P=[];
-  for(let r=0;r<rows;r++){const u=r/(rows-1),x=GX0-.4-u*(GX0-GX1-.8),y=Y0+.3+.3+u*GH;for(let z=-GW+.3;z<GW-.3;z+=.36+Math.random()*.18){if(Math.random()<.07||[-6,0,6].some(a=>Math.abs(z-a)<.55))continue;P.push([x,y,z])}}
-  for(let x=-4;x<4.2;x+=.55)for(const s of [-1,1])for(let z=STG.z+1.6;z<9;z+=.5+Math.random()*.25){if(Math.random()<.15)continue;P.push([x+Math.random()*.2,Y0+.75,s*z])}/* fans standing on the floor beside the stage */
-  const body=new THREE.InstancedMesh(new THREE.BoxGeometry(.38,.62,.24),new THREE.MeshStandardMaterial({roughness:.9}),P.length),head=new THREE.InstancedMesh(new THREE.SphereGeometry(.11,8,6),new THREE.MeshStandardMaterial({color:0xc99a7a,roughness:.8}),P.length);
-  const M=new THREE.Matrix4(),C=new THREE.Color(),skins=[0xc99a7a,0xa8765a,0x7a5038,0xe0b898];
-  P.forEach((p,i)=>{M.makeTranslation(p[0],p[1],p[2]);body.setMatrixAt(i,M);body.setColorAt(i,C.setHex(shirts[i%shirts.length]));M.makeTranslation(p[0],p[1]+.43,p[2]);head.setMatrixAt(i,M);head.setColorAt(i,C.setHex(skins[(i*7)%4]))});hall.add(body,head);
+  /* (the stands are empty: no crowd) */
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(GW*2,.7),new THREE.MeshBasicMaterial({map:NEON.t}));sign.position.set(GX0+.02,Y0+.42,0);sign.rotation.y=Math.PI/2;hall.add(sign);
   /* three screens hung over the grandstand: score, bracket, score */
   [[-6.4,BAR],[0,BRK],[6.4,BAR]].forEach(([z,tex],k)=>{const w=k===1?4.6:5.4,h=k===1?2.6:1.08,y=Y0+(k===1?5.0:5.8),fr=new THREE.Mesh(new THREE.BoxGeometry(.1,h+.2,w+.2),dark(0x050507));fr.position.set(GX0-1.4,y+h/2,z);hall.add(fr);
@@ -176,8 +176,16 @@ const draco=new THREE.DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.n
 const loader=new THREE.GLTFLoader();loader.setDRACOLoader(draco);let loaded=0;
 function done(){if(++loaded===3){$('loading').style.display='none';reset()}}
 function fail(e){$('loading').textContent='Could not load the 3D models.'+(location.protocol==='file:'?' Open the game from the website: browsers block model files on a file:// page.':'');console.error(e)}
-loader.load('field.glb',gltf=>{const floor=new THREE.MeshStandardMaterial({color:0x56565b,roughness:.94,flatShading:true}),glass=new THREE.MeshPhysicalMaterial({color:0xdce7ef,transparent:true,opacity:.22,roughness:.2,side:THREE.DoubleSide,depthWrite:false}),bask=new THREE.MeshPhysicalMaterial({color:0xe8eef4,transparent:true,opacity:.32,roughness:.25,side:THREE.DoubleSide,depthWrite:false});
-  [floor,glass,bask].forEach(m=>dimmed.add(m));
+/* THE FLOOR: real FTC foam tiles. A 6 x 6 grid of 24 in tiles drawn once: speckled grey foam, dark seams with the interlocking teeth, and a
+   little shading along the walls. It replaces the CAD's plain grey tile tops. */
+{const T=canvasTex(2048,2048,(x,W)=>{x.fillStyle='#5b5c61';x.fillRect(0,0,W,W);for(let i=0;i<70000;i++){const v=Math.random();x.fillStyle=v<.5?'rgba(0,0,0,'+(.03+Math.random()*.07)+')':'rgba(255,255,255,'+(.02+Math.random()*.05)+')';x.fillRect(Math.random()*W,Math.random()*W,1+Math.random()*2,1+Math.random()*2)}
+    const t=W/6,pitch=t/16,amp=5;x.lineJoin='miter';for(const pass of [['rgba(0,0,0,.42)',2.2],['rgba(255,255,255,.07)',1]]){x.strokeStyle=pass[0];x.lineWidth=pass[1];const o=pass[1]===1?1.6:0;
+      for(let k=1;k<6;k++)for(const vert of [0,1]){x.beginPath();for(let q=0;q<=96;q++){const a=q*pitch,d=k*t+((q&1)?amp:-amp)+o,a2=a+pitch;if(vert){if(!q)x.moveTo(d,a);x.lineTo(d,a2);x.lineTo(k*t+((q&1)?-amp:amp)+o,a2)}else{if(!q)x.moveTo(a,d);x.lineTo(a2,d);x.lineTo(a2,k*t+((q&1)?-amp:amp)+o)}}x.stroke()}}
+    for(const [x0,y0,x1,y1] of [[0,0,90,0],[W,0,W-90,0],[0,0,0,90],[0,W,0,W-90]]){const g=x.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(0,0,0,.34)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,W)}});
+  T.t.anisotropy=renderer.capabilities.getMaxAnisotropy();const top=new THREE.MeshPhongMaterial({map:T.t,shininess:6,specular:0x0a0a0a}),side=new THREE.MeshPhongMaterial({color:0x3a3b40});
+  const fl=new THREE.Mesh(new THREE.BoxGeometry(3.66,.0225,3.66),[side,side,top,side,side,side]);fl.position.y=FLOOR-.01125;scene.add(fl)}
+loader.load('field.glb',gltf=>{const floor=new THREE.MeshBasicMaterial({visible:false}),glass=new THREE.MeshPhongMaterial({color:0xdfe9f2,transparent:true,opacity:.2,shininess:90,specular:0x9aa6b4,side:THREE.DoubleSide,depthWrite:false}),bask=new THREE.MeshPhongMaterial({color:0xeef3f8,transparent:true,opacity:.34,shininess:60,specular:0x8a96a4,side:THREE.DoubleSide,depthWrite:false});
+  [floor,glass,bask].forEach(m=>m.userData.keep=true);
   scene.add(batch(gltf.scene,o=>{let n=nm(o),p=o.parent;while(p&&!/Tile|Perimeter Panel|Side Glass|Basket - am-3015/.test(n)){n=nm(p);p=p.parent}const c=o.material.color,bx=new THREE.Box3().setFromObject(o);if(/Tile/i.test(n)||(c&&Math.abs(c.r-.5)<.03&&Math.abs(c.g-.5)<.03&&Math.abs(c.b-.5)<.03&&bx.max.y<.03))o.material=floor;/* tiles: by name, or flat grey parts at floor level (the export left most tiles unnamed) */else if(/Perimeter Panel|Side Glass/i.test(n))o.material=glass;else if(/^Basket - am-3015/i.test(n))o.material=bask}));done()},undefined,fail);
 /* THE ROBOT, ARTICULATED (from the CAD's assemblies, matching the team's video): the intake slide ('02. Intake') runs out of the front.
    The intake head ('intake <1>': side plates, surgical-tubing rollers, gears, colour sensor) tips forward and down 90 degrees on its pivot
@@ -185,11 +193,11 @@ loader.load('field.glb',gltf=>{const floor=new THREE.MeshStandardMaterial({color
    its CAD position, where its back face sits against the holder (the X-Mounted Tray), and the rollers push the sample into the holder.
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
 /* BUILD: shown at the bottom left of the screen, so you can see which version of the game is running */
-const BUILD='Nov 17 · planned arm moves, higher basket, clean HUD';
+const BUILD='Nov 17 · realistic field, no crowd, faster';
 {const b=document.getElementById('build');if(b)b.textContent='ITD dev build \u00b7 '+BUILD;console.log('Into the Deep build:',BUILD)}
 const HMAX=.7,CA=.05,/* CA: the step of the clearance table (rad) */READYH=.1,/* an empty claw waits this high over the holder */EXTCLR=.14,/* the slide must be out this far before the intake head may tip down (it would hit the chassis) */POP=.06,/* POP: how far the lift pops up to catch the bar with the specimen's clip *//* the lift's full height for samples (three box-tube stages) */CLAW={hHi:.2,hLo:0,back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62,a0:-2.45,R0:.26,pz:-.04,py:.43},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,wrist:0,roll:0,claw:1/* claw: 1 open, 0 closed */},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
 let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,holdPt=null,wristG=null,liftPost=null,CLR=null,rollers=[],fingers=[];const HPREL={p:new V3(-.3,.6,.3),q:new THREE.Quaternion()};
-function batchMeshes(list,off){const B=new Map();list.forEach(o=>{prepMat(o.material);const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(off)g.translate(-off.x,-off.y,-off.z);g.deleteAttribute('normal');
+function batchMeshes(list,off){const B=new Map();list.forEach(o=>{o.material=prepMat(o.material);const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(off)g.translate(-off.x,-off.y,-off.z);g.deleteAttribute('normal');
   const k=o.material.uuid+'|'+Object.keys(g.attributes).sort().join(',')+'|'+(g.index?1:0);if(!B.has(k))B.set(k,{m:o.material,g:[]});B.get(k).g.push(g)});
   const out=new THREE.Group();B.forEach(b=>{const mg=THREE.BufferGeometryUtils.mergeBufferGeometries(b.g,false);if(mg){mg.computeBoundingSphere();out.add(new THREE.Mesh(mg,b.m))}});return out}
 loader.load('robot.glb',gltf=>{const m=gltf.scene;m.updateMatrixWorld(true);let b=new THREE.Box3().setFromObject(m);const c=b.getCenter(new V3()),SH=new V3(-c.x,-b.min.y,-c.z);m.position.add(SH);m.updateMatrixWorld(true);
@@ -599,7 +607,13 @@ function camUpdate(dt){if(window.ITD&&ITD.camFix){const f=ITD.camFix;camera.posi
 /* the scoreboard and results show 11329 on your alliance's side */
 (function(){const me=$(S>0?'teamR':'teamB'),other=$(S>0?'teamB':'teamR');me.textContent='11329';me.setAttribute('fill','#0a0a0a');other.textContent='––––';other.setAttribute('fill','#9aa');
   $(S>0?'resRT':'resBT').textContent=(S>0?'RED':'BLUE')+' · 11329 ICE Robotics';[['r',S>0],['b',S<0]].forEach(([k,mine])=>['Bk','Ch','As'].forEach(t=>{$(k+t).textContent=mine?'0':'–'}))})();
-window.ITD={MECH,R,K,pieces,step,score,drop,points,get T(){return T}};/* for testing */
+window.ITD={renderer,scene,camera,MECH,R,K,pieces,step,score,drop,points,get T(){return T}};/* for testing */
 const clock=new THREE.Clock();camera.position.set(3*S,1.6,0);
-(function frame(){requestAnimationFrame(frame);const dt=Math.min(.05,clock.getDelta());if(loaded===3&&!paused&&!(window.ITD&&ITD.freeze)){step(dt);hud(dt)}/* ITD.freeze: tests step the game themselves */lights(performance.now()/1000);camUpdate(dt);renderer.render(scene,camera)})();
+/* SMOOTH FRAME RATE: the game watches how long frames take and lowers the drawing resolution a step at a time when they run slow (below
+   about 45 fps), down to 60%, and raises it again when there is room. If a raise makes it slow again, that level is left alone for a minute. */
+const DPRMAX=Math.min(devicePixelRatio||1,2);let DPR=DPRMAX,FT=16,FTN=0,DPRCAP=DPRMAX,DPRCAPT=0,DPRUP=0;
+function autoRes(raw){if(loaded!==3||paused||document.hidden||raw>.5)return;FT+=(raw*1000-FT)*.06;DPRCAPT-=raw;if(DPRCAPT<=0)DPRCAP=DPRMAX;if(++FTN<45)return;FTN=0;
+  if(FT>22&&DPR>.6*DPRMAX+.001){if(DPRUP>0){DPRCAP=DPR*.87;DPRCAPT=60}DPR=Math.max(.6*DPRMAX,DPR*.87);renderer.setPixelRatio(DPR);DPRUP=0}
+  else if(FT<17.6&&DPR<DPRCAP-.001){DPR=Math.min(DPRCAP,DPR*1.08);renderer.setPixelRatio(DPR);DPRUP=3}else if(DPRUP>0)DPRUP--}
+(function frame(){requestAnimationFrame(frame);const raw=clock.getDelta(),dt=Math.min(.05,raw);autoRes(raw);if(loaded===3&&!paused&&!(window.ITD&&ITD.freeze)){step(dt);hud(dt)}/* ITD.freeze: tests step the game themselves */lights(performance.now()/1000);camUpdate(dt);renderer.render(scene,camera)})();
 })();
