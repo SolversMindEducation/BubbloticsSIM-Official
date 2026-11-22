@@ -412,7 +412,7 @@ var FMESH=BBD.FMESH;
     the auto-intake and auto-shoot assists could act before it). Until it starts, nothing on the field may move: no driving, intake,
     shooting, ramp, lift or assists, for you or the AI robots (LOCK). It waits while a menu is open. */
  function LOCK(){return !!SB.el&&!SB.run&&!SB.over&&!NET.view}
- var CDEL=null;function cdShow(n){if(!CFG.camBtn)return;if(!CDEL){CDEL=document.createElement('div');CDEL.id='bbcd';CDEL.style.cssText='position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:40;pointer-events:none;font:900 120px/1 Fredoka,Nunito,system-ui,sans-serif;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6),0 0 40px rgba(111,211,255,.55);transition:opacity .25s';document.body.appendChild(CDEL)}
+ var CDEL=null;function cdShow(n){if(!CFG.camBtn)return;if(!CDEL){CDEL=document.createElement('div');CDEL.id='bbcd';CDEL.style.cssText='position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:40;pointer-events:none;font:900 120px/1 "Exo 2",Nunito,system-ui,sans-serif;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6),0 0 40px rgba(111,211,255,.55);transition:opacity .25s';document.body.appendChild(CDEL)}
   if(n==null){CDEL.style.opacity='0';return}CDEL.textContent=n;CDEL.style.opacity='1'}
  function sbStep(dt){if(!SB.el)return;
   if(!SB.run&&!SB.over&&!NET.view){if(!window.BBMENU_OPEN){SB.cdn=(SB.cdn==null?3:SB.cdn)-dt;if(SB.cdn<=0){SB.run=true;SB.cdn=null;SB.go=.7}}}
