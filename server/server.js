@@ -82,7 +82,7 @@ function launch(T) {
   const runner = present[0], flip = m.red.indexOf(runner) >= 0, B = flip ? m.red : m.blue, R = flip ? m.blue : m.red;
   const order = [B[0] === runner ? B[0] : B[1], B[0] === runner ? B[1] : B[0], R[0], R[1]];
   const slots = {}; ['b1', 'b2', 'r1', 'r2'].forEach((sl, k) => { const x = order[k], p = typeof x === 'number' ? T.players[x] : null;
-    slots[sl] = p && present.indexOf(x) >= 0 ? { pid: x, name: p.name, model: p.model, ready: true } : { ai: p ? p.model : Math.floor(Math.random() * 3) }; });
+    slots[sl] = p && present.indexOf(x) >= 0 ? { pid: x, name: p.name, model: p.model, ready: true } : { ai: p ? p.model : Math.floor(Math.random() * 4) }; });
   const L = { id: 'T' + T.id + '-' + m.n, name: T.name + ' \u00b7 Q' + m.n, mode: '2v2', dif: 'normal', owner: runner, started: true, slots, spec: new Map(), tour: T.id, tn: m.n, flip };
   lobbies.set(L.id, L); m.state = 'live'; m.noshow = humans.filter(p => present.indexOf(p) < 0); m.flip = flip;
   present.forEach(pid => { const w = wsOf(pid), c = clients.get(w); if (c) c.lobby = L.id; send(w, { t: 'start', lobby: fullInfo(L), tour: { id: T.id, n: m.n } }); });
