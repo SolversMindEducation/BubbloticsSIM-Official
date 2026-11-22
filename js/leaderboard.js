@@ -60,7 +60,7 @@
   $('lbAskSkip').addEventListener('click',closeAsk);
   D.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape'){e.preventDefault();closeAsk()}})}
  function afterMatch(d){if(!D||!window.BB_RANKED||!d)return;if(window.bbModsActive&&bbModsActive())return;/* modifiers on: not on the leaderboard */
-  var st=window.BBSIM&&BBSIM.state?BBSIM.state():{};if(st.host||st.view||st.spec)return;/* online */
+  var st=window.BBSIM&&BBSIM.net&&BBSIM.net.state?BBSIM.net.state():{};if(st.host||st.view||st.spec)return;/* online */
   var SL=d.slots||{b:[0],r:[]},team=(SL.r||[]).indexOf(0)>=0?'r':'b',CD=d.cards||{},dq=!window.bbQualDQ&&(SL[team]||[]).some(function(i){return CD[i]==='R'}),score=dq?0:Math.round(team==='r'?d.red:d.blue);
   if(!(score>=1))return;
   var mode=($('cfgMode')||{}).value||'solo',robot=String((d.nums||{})[0]||'35858');if(!MODES[mode]||!BOTS[robot])return;var board=mode+':'+robot;

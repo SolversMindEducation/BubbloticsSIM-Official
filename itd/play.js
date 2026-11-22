@@ -96,7 +96,7 @@ function buildHall(){const Y0=STG.y0;
 
 /* ---------- screens: the broadcast score bar (stage front and side screens), the bracket, the neon sign ---------- */
 var BAR,BRK,NEON;
-function drawBar(P){const x=BAR.x,left=Math.max(0,150-T),clock=Math.floor(Math.ceil(left)/60)+':'+String(Math.ceil(left)%60).padStart(2,'0'),per=over?'FINAL':!running?'READY':T<30?'AUTO':T<120?'TELEOP':'END GAME';
+function drawBar(P){const x=BAR.x,left=Math.max(0,150-T),clock=Math.floor(Math.ceil(left)/60)+':'+String(Math.ceil(left)%60).padStart(2,'0'),per=over?'FINAL':!running?'GET READY':T<30?'AUTO':T<120?'TELEOP':'END GAME';
   x.fillStyle='#0a0c14';x.fillRect(0,0,1000,200);x.fillStyle='#e9edf5';x.fillRect(0,0,1000,40);x.fillStyle='#111';x.font='italic 900 20px Arial';x.textAlign='left';x.fillText('FIRST TECH CHALLENGE',14,28);x.textAlign='right';x.font='800 20px Arial';x.fillText('QUALIFICATION 1',986,28);x.textAlign='center';x.font='900 24px Arial';x.fillText('INTO THE DEEP',500,29);
   [[0,1,'#e3262d','#8e1015',S>0?'11329':'----',S>0?P.tot:0,S>0?P.b:null],[600,-1,'#1f6fd6','#0b3f8f',S<0?'11329':'----',S<0?P.tot:0,S<0?P.b:null]].forEach(([x0,d,bg,dk,tm,sc,b])=>{x.fillStyle=bg;x.fillRect(x0,40,400,160);x.fillStyle=dk;x.fillRect(d>0?x0+290:x0,40,110,160);x.fillStyle='#fff';x.font='900 76px Arial Narrow,Arial';x.textAlign='center';x.fillText(String(sc),d>0?x0+345:x0+55,148);
     const tx=d>0?x0+12:x0+122;x.fillStyle='rgba(255,255,255,.92)';x.fillRect(tx,54,104,40);x.fillStyle=dk;x.font='800 30px Arial Narrow,Arial';x.fillText(tm,tx+52,85);
@@ -224,7 +224,7 @@ loader.load('field.glb',gltf=>{const floor=new THREE.MeshBasicMaterial({visible:
    its CAD position, where its back face sits against the holder (the X-Mounted Tray), and the rollers push the sample into the holder.
    The outtake arm ('Box Tube Arm Assembly') swings down on its servo, the claw closes on the sample in the holder, and the arm swings back up. The lift's Middle Stage rises half as far as its Final Stage. The intake is the front. */
 /* BUILD: shown at the bottom left of the screen, so you can see which version of the game is running */
-const BUILD='Nov 17 · no score pop-ups or confetti';
+const BUILD='Nov 22 · 3-2-1 countdown, clock starts by itself';
 {const b=document.getElementById('build');if(b)b.textContent='ITD dev build \u00b7 '+BUILD;console.log('Into the Deep build:',BUILD)}
 const HMAX=.7,CA=.05,/* CA: the step of the clearance table (rad) */READYH=.1,/* an empty claw waits this high over the holder */EXTCLR=.14,/* the slide must be out this far before the intake head may tip down (it would hit the chassis) */POP=.06,/* POP: how far the lift pops up to catch the bar with the specimen's clip *//* the lift's full height for samples (three box-tube stages) */CLAW={hHi:.2,hLo:0,back:.3,h:.43,fHi:.2,fLo:.2,bb:.2,bh:.62,a0:-2.45,R0:.26,pz:-.04,py:.43},SPECH=.2,/* SPECH: lift height for a specimen on the high bar */MECH={ext:0,flip:0,h:0,arm:0,wrist:0,roll:0,claw:1/* claw: 1 open, 0 closed */},ARM={rest:0,basket:1.68,chamber:.9,xfer:-.8},FLIP=Math.PI/2;/* FLIP: the head tipped forward and down to intake, its front tubing rollers facing the floor */
 let TIPF=.1,slideG=null,headP=null,headTip=null,headIn=null,tray=null,midG=null,finG=null,armP=null,claw=null,holdPt=null,wristG=null,liftPost=null,CLR=null,rollers=[],fingers=[];const HPREL={p:new V3(-.3,.6,.3),q:new THREE.Quaternion()};
@@ -351,11 +351,12 @@ function prof(k,target,dt){const c=PROF[k];let x=MECH[k],v=PL[k]!=null&&PL2[k]!=
   let nx=x+v*dt;if((target-x)*(target-nx)<0){nx=target;v=0}MECH[k]=nx;PV[k]=v}
 /* ---------- state ---------- */
 const R={x:0,z:0,yaw:0,vx:0,vz:0,u:0,v:0,om:0,lift:0,lh:0,held:null,asc:0,cp:0,rise:0};
-let T=0,running=false,over=false,paused=false,cam=0,zoom=1,grabT=0,anims=[],human=[],toastT=0;
+let CDN=null,GO=0,CDEL=null,T=0,running=false,over=false,paused=false,cam=0,zoom=1,grabT=0,anims=[],human=[],toastT=0;
 try{cam=+(localStorage.getItem('itd_cam')||0)%4}catch(x){}
 function reset(){physClear();pieces.slice().forEach(p=>{if(!p.orig){scene.remove(p.g);pieces.splice(pieces.indexOf(p),1)}else{p.state='floor';p.g.position.copy(p.home.p);p.g.quaternion.copy(p.home.q)}});
   R.seq=null;R.xfer=null;R.grab=null;R.ej=null;R.inHead=null;Object.assign(R,{x:1.45*S,z:-.3*S,yaw:Math.PI/2+(S<0?Math.PI:0),vx:0,vz:0,u:0,v:0,om:0,lift:0,lh:0,held:null,asc:0,cp:0,rise:0});hold(newPiece(OWN,true));
-  T=0;running=false;over=false;anims=[];human=[];$('res').hidden=true;toast('Drive to start · score the preloaded specimen on the '+ALLY+' chamber')}
+  T=0;running=false;over=false;CDN=null;GO=0;anims=[];human=[];$('res').hidden=true;toast('Get ready · score the preloaded specimen on the '+ALLY+' chamber')}
+function cdShow(n){if(!CDEL){CDEL=document.createElement('div');CDEL.style.cssText='position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;font:900 120px/1 Nunito,system-ui,sans-serif;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6),0 0 40px rgba(111,211,255,.55);transition:opacity .25s';document.body.appendChild(CDEL)}if(n==null){CDEL.style.opacity='0';return}CDEL.textContent=n;CDEL.style.opacity='1'}
 function hold(p){R.held=p;p.state='held'}
 const holdPose=g=>{rig.updateMatrixWorld(true);holdPt.getWorldPosition(g.position);holdPt.getWorldQuaternion(g.quaternion)};/* a piece in the claw */
 const clawPos=v=>{if(claw){rig.updateMatrixWorld(true);return claw.getWorldPosition(v)}const [x,z]=toWorld(0,HL);return v.set(x,FLOOR+.3,z)};
@@ -367,7 +368,7 @@ const K={};const down=a=>codes(a).some(c=>K[c]);
 addEventListener('keydown',e=>{if(paused){menuKey(e);return}
   if(e.code==='Escape'){e.preventDefault();pause(true);return}
   const a=actOf(e.code);K[e.code]=true;if(!a)return;e.preventDefault();if(e.repeat)return;
-  if(/^[wsadjl]$/.test(a)&&!running&&!over){running=true;SND.start()}
+  if(!running&&!over&&/^[ifq]$/.test(a)){e.preventDefault();return}/* nothing moves before the start */
   if(a==='i')R.lift=R.lift?0:1;else if(a==='f')score();else if(a==='q')outtake();else if(a==='m')setMode(MODE==='basket'?'specimen':'basket');else if(a==='h')keysPanel(!KEYS_MIN);
   else if(a==='c'){cam=(cam+1)%4;try{localStorage.setItem('itd_cam',cam)}catch(x){}toast(['Third person','Front','Full field','Driver POV'][cam])}
   else if(a==='r'){reset()}else if(a==='zin')zoom=Math.max(.5,zoom*.85);else if(a==='zout')zoom=Math.min(2.2,zoom/.85)});
@@ -413,7 +414,7 @@ function atChamber(){const x=S*R.x,c=S*CHAMBER.x,f=R.lift===1?CLAW.fHi:CLAW.fLo;
 function atRung(){const ext=Math.abs(Math.cos(R.yaw))*HL+Math.abs(Math.sin(R.yaw))*HW,gap=Math.abs(R.z)-RUNG.z-ext;return Math.abs(R.x)<RUNG.x-.05&&gap>-.02&&gap<.16}
 
 /* ---------- actions ---------- */
-function score(){const p=R.held;if(over)return;if(!p){toast('Nothing to score: hold '+lab('shift')+' in front of a sample');return}if(R.lh>.05&&R.lh<.95){toast('Wait for the lift');return}
+function score(){const p=R.held;if(over||!running)return;if(!p){toast('Nothing to score: hold '+lab('shift')+' in front of a sample');return}if(R.lh>.05&&R.lh<.95){toast('Wait for the lift');return}
   if(R.seq||R.ej)return;if(R.inHead){toast('Launch it out first ('+lab('q')+')');return}
   if(!p.spec&&Math.hypot(R.x-BASKET.x,R.z-BASKET.z)<1.2){const B=basketPlan();if(B.arm!=null){R.seq={t:0,kind:'basket',p,arm:B.arm,h:B.h,hi:B.hi};return}
     toast({front:'Turn around: baskets are scored with the back of the robot',line:'Line the back of the robot up with the basket',closer:'Back up closer to the basket',lift:'Raise the lift ('+lab('i')+')',back:'Too close: drive forward a little',far:''}[B.why]||'Back up to the basket');return}
@@ -488,7 +489,7 @@ const keepInIntake=p=>MODE==='basket'?p.color===OWN:p.color==='y';
 /* OUTTAKE (Q): the intake handoff in reverse. A sample in the claw goes back down into the holder, the head takes it, the slide runs out
    with the head facing straight ahead (not down at the floor) and the rollers spit it out across the field. A sample kept in the
    intake is launched straight away. A specimen is just let go of. */
-function outtake(){if(over||R.seq||R.xfer||R.grab||R.ej)return;
+function outtake(){if(over||!running||R.seq||R.xfer||R.grab||R.ej)return;
   if(R.inHead){const p=R.inHead.p;R.inHead=null;R.ej={p,t:0,ph:'out',head:true};return}
   const p=R.held;if(!p)return;if(p.spec){drop();return}R.held=null;p.state='transfer';R.ej={p,t:0,ph:'down'}}
 function launch(p){const m=new V3();headTip.getWorldPosition(m);const F=fwd(R.yaw);p.g.position.set(m.x+F[0]*.05,Math.max(FLOOR+.03,m.y),m.z+F[1]*.05);p.g.rotation.set(0,R.yaw+Math.PI/2,0);p.state='floor';p.moved=true;p.wake=1;p.launched=0;
@@ -508,10 +509,13 @@ function finish(){over=true;running=false;SND.end();if(R.held)drop();const P=poi
 addEventListener('keydown',e=>{if(!$('res').hidden&&actOf(e.code)==='r'){e.preventDefault();reset()}});
 
 function step(dt){
+  /* THE START: a 3-2-1 countdown, then the clock starts by itself (it used to wait for the first drive key). Nothing on the robot moves
+     until it does. It waits while the pause menu is open (step() doesn't run then). */
+  if(!running&&!over){CDN=(CDN==null?3:CDN)-dt;if(CDN<=0){CDN=null;running=true;GO=.7;SND.start()}}if(GO>0)GO-=dt;cdShow(CDN!=null?String(Math.max(1,Math.ceil(CDN))):GO>0?'GO!':null);
   if(running){T+=dt;if(T>=150){T=150;finish()}}
   R.lh+=Math.sign(R.lift-R.lh)*Math.min(Math.abs(R.lift-R.lh),dt/.8);
   /* ascent: hold the ramp key (T) next to a rung */
-  if(!over&&down('t')&&atRung()){R.cp+=dt;if(R.asc<1&&R.cp>.5){R.asc=1;toast('Ascent level 1 +3');cheer(3,new V3(R.x,.5,R.z))}
+  if(running&&!over&&down('t')&&atRung()){R.cp+=dt;if(R.asc<1&&R.cp>.5){R.asc=1;toast('Ascent level 1 +3');cheer(3,new V3(R.x,.5,R.z))}
     if(R.asc<2&&R.cp>2.5){if(T>=120){R.asc=2;toast('Ascent level 2 +15');cheer(15,new V3(R.x,.6,R.z))}else if(R.cp<2.6)toast('Levels 2 and 3 are for the end game (last 30 s)')}
     if(R.asc===2&&R.cp>5){if(R.lift===1&&R.lh>.95){R.asc=3;toast('Ascent level 3 +30');cheer(30,new V3(R.x,.8,R.z))}else if(R.cp<5.1)toast('Raise the lift ('+lab('i')+') to reach the high rung for level 3')}}
   else if(R.asc<2)R.cp=Math.min(R.cp,R.asc?.5:0);
@@ -521,7 +525,7 @@ function step(dt){
      312 rpm: the whole command is scaled down together, like a real motor controller. The robot speeds up and slows down at a real
      robot's rate (ACC: 4.2 m/s^2 forward, 3 sideways, 16 rad/s^2 turning) and moves in steps of at most 3 cm, each followed by its
      collisions. Robot-centric in the robot cameras; in the full-field and driver cameras forward is away from your drivers. */
-  const can=!over&&R.asc<2,ax=can?(down('w')-down('s')):0,ay=can?(down('d')-down('a')):0,at=can?(down('j')-down('l')):0;
+  const can=running&&!over&&R.asc<2,ax=can?(down('w')-down('s')):0,ay=can?(down('d')-down('a')):0,at=can?(down('j')-down('l')):0;
   const f=fwd(R.yaw),rt=[Math.cos(R.yaw),-Math.sin(R.yaw)];
   let uT=ax*VMAX*UC.d,vT=ay*VMAX*STRAFE*UC.d,oT=at*OMAX*UC.t;
   if(cam===1){uT=-uT;vT=-vT}/* front camera: the controls flip, like BIOBUZZ */
@@ -539,9 +543,9 @@ function step(dt){
   if(!PW)pieceCollide(dt);
   /* intake: hold the intake key to reach out and grab the nearest piece in front */
   /* taking a specimen from the human player: back up to it and press intake; the arm swings straight back and the claw closes on it */
-  let hpSp=null;if(!over&&down('shift')&&!R.held&&!R.xfer&&!R.grab&&!R.ej&&!R.inHead&&R.asc<2){const [cx,cz]=toWorld(HPREL.p.x,HPREL.p.z);hpSp=pieces.find(p=>p.state==='hp'&&Math.hypot(p.g.position.x-cx,p.g.position.z-cz)<.14);
+  let hpSp=null;if(running&&!over&&down('shift')&&!R.held&&!R.xfer&&!R.grab&&!R.ej&&!R.inHead&&R.asc<2){const [cx,cz]=toWorld(HPREL.p.x,HPREL.p.z);hpSp=pieces.find(p=>p.state==='hp'&&Math.hypot(p.g.position.x-cx,p.g.position.z-cz)<.14);
     if(hpSp){R.grab={p:hpSp,t:0,c:0};hpSp.state='transfer'}}
-  const intake=!over&&down('shift')&&!R.held&&!R.xfer&&!R.grab&&!R.ej&&!R.inHead&&R.asc<2;let extT=0;
+  const intake=running&&!over&&down('shift')&&!R.held&&!R.xfer&&!R.grab&&!R.ej&&!R.inHead&&R.asc<2;let extT=0;
   if(intake){let best=null,bd=9,near=null;const F2=fwd(R.yaw);pieces.forEach(p=>{if(p.state!=='floor'||p.spec)return;/* specimens only come from the human player, never off the floor */const [lx,lz]=toLocal(p.g.position.x,p.g.position.z);if(!(lz<-(HL-.03)&&lz>-(HL+.45)))return;
       /* NOT touch-it-own-it: the head's mouth is 8.4 cm wide, so a sample only goes in lengthwise (its long side within 25 degrees of the
          robot's heading) and centred under the head (within 3.5 cm); anything else just gets pushed */
@@ -624,7 +628,7 @@ function keysPanel(min){KEYS_MIN=min;try{localStorage.setItem('itd_keys',min?'0'
   el.className='glass'+(min?' min':'');el.innerHTML='<div class="t"><span>CONTROLS</span><span>'+k('h')+' '+(min?'show':'hide')+'</span></div>'+[[['w','a','s','d'],'Drive'],[['j','l'],'Turn'],[['shift'],'Intake (hold)'],[['f'],'Score'],[['q'],'Outtake'],[['i'],'Lift low / high'],[['m'],'Basket / specimen mode'],[['t'],'Ascend (hold)'],[['c'],'Camera']].map(r=>'<span class="kk">'+r[0].map(k).join('')+'</span><span class="a">'+r[1]+'</span>').join('')}
 keysPanel(KEYS_MIN);let hudT=0;
 function hud(dt){if((hudT-=dt)<=0){hudT=.12;hudStatus()}const P=points(),left=Math.max(0,150-T);const me=S>0?'r':'b';$(S>0?'score':'scoreB').textContent=P.tot;$(me+'Bk').textContent=P.b.bLow+P.b.bHigh;$(me+'Ch').textContent=P.b.cLow+P.b.cHigh;$(me+'As').textContent=R.asc?'L'+R.asc:'0';
-  $('clock').textContent=Math.floor(Math.ceil(left)/60)+':'+String(Math.ceil(left)%60).padStart(2,'0');$('per').textContent=over?'FINAL':!running?'READY':T<30?'AUTO':T<120?'TELEOP':'END GAME';$('per').setAttribute('fill',T>=120?'#c4141c':'#1f6fd6');
+  $('clock').textContent=Math.floor(Math.ceil(left)/60)+':'+String(Math.ceil(left)%60).padStart(2,'0');$('per').textContent=over?'FINAL':!running?'GET READY':T<30?'AUTO':T<120?'TELEOP':'END GAME';$('per').setAttribute('fill',T>=120?'#c4141c':'#1f6fd6');
   if((barT-=dt)<=0){barT=.25;drawBar(P)}}
 
 /* ---------- BIOBUZZ's cameras: third person, front, full field, driver POV ---------- */
@@ -638,7 +642,7 @@ function camUpdate(dt){if(window.ITD&&ITD.camFix){const f=ITD.camFix;camera.posi
 /* the scoreboard and results show 11329 on your alliance's side */
 (function(){const me=$(S>0?'teamR':'teamB'),other=$(S>0?'teamB':'teamR');me.textContent='11329';me.setAttribute('fill','#0a0a0a');other.textContent='––––';other.setAttribute('fill','#9aa');
   $(S>0?'resRT':'resBT').textContent=(S>0?'RED':'BLUE')+' · 11329 ICE Robotics';[['r',S>0],['b',S<0]].forEach(([k,mine])=>['Bk','Ch','As'].forEach(t=>{$(k+t).textContent=mine?'0':'–'}))})();
-window.ITD={renderer,scene,camera,MECH,R,K,pieces,step,score,drop,points,get T(){return T}};/* for testing */
+window.ITD={start(){CDN=null;running=true},/* tests: skip the countdown */renderer,scene,camera,MECH,R,K,pieces,step,score,drop,points,get T(){return T}};/* for testing */
 const clock=new THREE.Clock();camera.position.set(3*S,1.6,0);
 /* SMOOTH FRAME RATE: the game watches how long frames take and lowers the drawing resolution a step at a time when they run slow (below
    about 45 fps), down to 60%, and raises it again when there is room. If a raise makes it slow again, that level is left alone for a minute. */

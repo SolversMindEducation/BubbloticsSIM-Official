@@ -1,13 +1,13 @@
 /* CONTROLLER (Gamepad API, standard Xbox / PlayStation layout).
    In a match: left stick drives (forward/back, strafe), right stick turns. Every button action can be moved to another button in
-   Settings > Controller (click it, then press the controller button; saved as bb_padbinds). Defaults: RT/R2 intake, LT/L2 shoot,
+   Settings > Controller (click it, then press the controller button; saved as bb_padbinds). Defaults: LT/L2 intake, RT/R2 shoot,
    B/Circle eject, LB/L1 ramp (35858) or bar (118), RB/R1 lift (35858) or drop into flower (118), Y/Triangle flower mode (118),
    X/Square camera, D-pad up/down zoom, Back/Share restart, Start/Options pause menu.
    In the menus and on the results board: D-pad or left stick moves, A selects, B goes back, LB/RB or D-pad left/right change robot. */
 (function(){
  var toast=document.getElementById('bbpad'),tt=0,prev={},held={},rep={},last=0,known={};
  function say(t){toast.textContent=t;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){toast.classList.remove('on')},2200)}
- addEventListener('gamepadconnected',function(e){known[e.gamepad.index]=1;say('\ud83c\udfae Controller connected: LT shoot, RT intake, Start menu')});
+ addEventListener('gamepadconnected',function(e){known[e.gamepad.index]=1;say('\ud83c\udfae Controller connected: LT intake, RT shoot, Start menu')});
  addEventListener('gamepaddisconnected',function(){say('Controller disconnected')});
  var KC={t:'KeyT',i:'KeyI',';':'Semicolon',c:'KeyC',r:'KeyR',Escape:'Escape',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',Enter:'Enter','=':'Equal','-':'Minus'};
  var ACT={t:'t',i:'i',';':';',c:'c',r:'r','=':'zin','-':'zout',pass:'pass'};function key(k){var cd=KC[k]||k;if(ACT[k]&&window.bbBindCode)cd=bbBindCode(ACT[k]);var o={key:k,code:cd,bubbles:true,cancelable:true};window.dispatchEvent(new KeyboardEvent('keydown',o));window.dispatchEvent(new KeyboardEvent('keyup',o))}
@@ -16,7 +16,7 @@
  var gpKeys=['w','s','a','d','j','l','shift','f','q','pass'];
  /* BUTTON BINDS: which controller button does each action. Hold actions (intake, shoot, eject, pass) act while the button is held;
     the others act once per press, through the same keyboard handling as their keys. Binding a button that another action uses swaps them. */
- var PACT=[['shift','Intake (hold)',7,1],['f','Shoot (hold)',6,1],['q','Eject a ball (hold)',1,1],['pass','Pass over the hive (hold)',-1,1],['t','Ramp (35858) / bar (118)',4],['i','Lift (35858) / drop in flower (118)',5],[';','Flower mode (118)',3],['c','Switch camera',2],['=','Zoom in',12],['-','Zoom out',13],['r','Restart match',8],['Escape','Pause menu',9]];
+ var PACT=[['shift','Intake (hold)',6,1],['f','Shoot (hold)',7,1],['q','Eject a ball (hold)',1,1],['pass','Pass over the hive (hold)',-1,1],['t','Ramp (35858) / bar (118)',4],['i','Lift (35858) / drop in flower (118)',5],[';','Flower mode (118)',3],['c','Switch camera',2],['=','Zoom in',12],['-','Zoom out',13],['r','Restart match',8],['Escape','Pause menu',9]];
  var BN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L-stick press','R-stick press','D-pad \u2191','D-pad \u2193','D-pad \u2190','D-pad \u2192','Home'];
  var PB={};try{PB=JSON.parse(localStorage.getItem('bb_padbinds')||'{}')||{}}catch(x){PB={}}
  function pbtn(a){if(PB[a]!=null)return PB[a];for(var i=0;i<PACT.length;i++)if(PACT[i][0]===a)return PACT[i][2];return -1}
