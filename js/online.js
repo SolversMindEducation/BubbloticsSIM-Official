@@ -9,7 +9,7 @@
  function status(t){$('onStatus').textContent=t}
  function sendWS(o){if(WS&&WS.readyState===1)WS.send(JSON.stringify(o))}
  function myName(){return ($('onName').value.trim()||'Player').slice(0,16)}
- function myModel(){try{var v=localStorage.getItem('bb_model');return v==='1'?1:v==='2'?2:0}catch(x){return 0}}
+ function myModel(){try{var v=+localStorage.getItem('bb_model');return v>=1&&v<RB.length?v:0}catch(x){return 0}}/* any robot in the list (not just the first three) */
  function url(){var u=$('onUrl').value.trim();if(!u)return '';if(/^https:\/\//i.test(u))u='wss://'+u.slice(8);else if(/^http:\/\//i.test(u))u='ws://'+u.slice(7);else if(!/^wss?:\/\//i.test(u))u=(/^(localhost|127\.|192\.168\.)/.test(u)?'ws://':'wss://')+u;return u.replace(/\/+$/,'')}
  var CN={tries:0,t0:0,timer:0,busy:false,wake:false};
  function connect(manual){save();var u=url();if(!u){status('Type the server address in Server settings.');return}CN.timer=0;if(manual){CN.tries=0;CN.t0=0}if(!CN.t0)CN.t0=Date.now();if(!CN.wake){CN.wake=true;try{fetch(u.replace(/^ws/,'http'),{mode:'no-cors',cache:'no-store'}).catch(function(){})}catch(e){}}$('onConnect').style.display='none';

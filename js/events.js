@@ -3,7 +3,7 @@
    the top teams become ALLIANCE leads and each picks one partner (2, 4, 6 or 8 alliances by team count), then a double elimination playoff.
    Your matches are played for real in the sim; every AI-only match is simulated from the teams' skill levels and robots. */
 (function(){var O=document.getElementById('bbev');if(!O)return;function $(i){return document.getElementById(i)}
- var RN=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Omega','19705 Vespa'],MF=[1,.86,.9],E=null,tab='rank';
+ var RN=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Omega','19705 Vespa'],MF=[1,.86,.9,1.1,.95,.95,1.05]/* how strong each robot is in simulated matches (35858, 35857, 118, 36077, 11329, 22242, 19705) */,E=null,tab='rank';
  window.bbSetTitle=function(t){['sbQT','rsQT'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=t})};
  var ADJ=['Buzzing','Golden','Hex','Pollen','Turbo','Iron','Quantum','Rapid','Electric','Hyper','Cosmic','Wild','Brave','Nectar','Clever','Lucky','Atomic','Silver','Neon','Rocket'],NOUN=['Bees','Bots','Hornets','Drones','Gears','Wasps','Titans','Knights','Comets','Falcons','Rovers','Sparks','Engineers','Hive','Stingers','Owls','Pistons','Circuits','Builders','Makers'];
  var HEADLESS=false,VIEW=null;
@@ -18,7 +18,7 @@
   var b=$('evBody');b.innerHTML='<div class="setup">'+(RD?'<label>Event<select id="esEv">'+opts+'<option value="custom">Custom event (made-up teams)</option></select><span></span></label>':'')+'<label id="esNameRow">Event name<input type="text" id="esName" maxlength="40" value="Bubblotics BIOBUZZ Qualifier"><span></span></label>'+
    '<label>AI teams<input type="range" id="esN" min="10" max="60" step="1" value="23"><b id="esNV"></b></label>'+
    '<label>Average AI level<input type="range" id="esAvg" min="5" max="95" step="1" value="50"><b id="esAvgV"></b></label>'+
-   '<label>Your robot<select id="esRobot"><option value="0">'+RN[0]+'</option><option value="1">'+RN[1]+'</option><option value="2">'+RN[2]+'</option></select><span></span></label>'+
+   '<label>Your robot<select id="esRobot">'+RN.map(function(n,i){return '<option value="'+i+'">'+n+'</option>'}).join('')+'</select><span></span></label>'+
    '<label>Your team number<input type="text" id="esNum" maxlength="6" value="35858"><span></span></label>'+
    '<label style="grid-template-columns:170px 1fr"><span>Legend team</span><span><input type="checkbox" id="esLeg" checked> include one level 1000 team (perfect driving, blocks everything)</span></label>'+
    '<p class="note">Pick a real 2026\u201327 Ontario qualifier and you play it with the real Ontario teams from near that event (or the strongest teams, for Provincials). Team strength is estimated from experience, shifted by the average level you pick. You play 6 qualification matches (2 vs 2, partners and opponents change every match). After qualifications the top teams pick their alliance partners, then the alliances play a double elimination playoff.</p></div>';
