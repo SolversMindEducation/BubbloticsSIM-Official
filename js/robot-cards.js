@@ -4,7 +4,7 @@
  var PACKS=[{n:'Canadian Pack',r:[5,1,0,3]},{n:'Indiana Pack',r:[4]},{n:'Chinese Pack',r:[6]},{n:'Texas Pack',r:[2]}];
  function packOf(v){for(var k=0;k<PACKS.length;k++)if(PACKS[k].r.indexOf(+v)>=0)return k;return 0}
  function build(sel,box){if(box.dataset.pack==null)box.dataset.pack='';draw(sel,box)}
- function draw(sel,box){box.innerHTML='';var pk=box.dataset.pack;box.classList.toggle('packs',pk==='');
+ function draw(sel,box){box.innerHTML='';var pk=box.dataset.pack;box.classList.toggle('packs',pk==='');if(box.closest&&box.closest('#bbStrip')){var mn=document.getElementById('bbmenu');if(mn)mn.classList.toggle('packpick',pk==='')}/* while choosing a pack, match settings step aside and the packs get the whole width */
   if(pk===''){PACKS.forEach(function(P,k){var c=document.createElement('button');c.type='button';c.className='rpack';c.dataset.k=String(k);
     c.innerHTML='<span class="rpimg" aria-hidden="true"></span><b>'+P.n+'</b><small>'+P.r.map(function(i){return RB[i][0]}).join(' · ')+'</small><em>'+P.r.length+' robot'+(P.r.length>1?'s':'')+'</em>';
     c.setAttribute('aria-label',P.n+': '+P.r.map(function(i){return RB[i][0]+' '+RB[i][1]}).join(', '));

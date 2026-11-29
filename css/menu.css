@@ -237,3 +237,4 @@ body.rec-nohud #sb2{display:none!important}body.bb-shade #simstage2 canvas{filte
 .rpback{border:1px solid #2d4b7d;background:#0e1d3b;color:#cfe0ff;border-radius:999px;padding:4px 12px;font:700 12px Nunito,system-ui,sans-serif;cursor:pointer}.rpback:hover{border-color:#6fd3ff;color:#fff}
 #bbev .rpack,#bbsn .rpack{width:170px}
 @media (max-width:520px){.rpack{width:calc(50% - 5px)}}
+#bbmenu.cfgmode.packpick .bbbody{grid-template-columns:minmax(0,1fr)!important}#bbmenu.cfgmode.packpick .bbleft{display:none!important}
