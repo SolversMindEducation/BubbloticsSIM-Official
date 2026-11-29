@@ -4,16 +4,20 @@
    Your matches are played for real in the sim; every AI-only match is simulated from the teams' skill levels and robots. */
 (function(){var O=document.getElementById('bbev');if(!O)return;function $(i){return document.getElementById(i)}
  var RN=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Omega','19705 Vespa'],MF=[1,.86,.9,1.1,.95,.95,1.05]/* how strong each robot is in simulated matches (35858, 35857, 118, 36077, 11329, 22242, 19705) */,E=null,tab='rank';
+ var BAG=[];function deal(){if(!BAG.length){BAG=RN.map(function(_,i){return i});for(var i=BAG.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=BAG[i];BAG[i]=BAG[j];BAG[j]=t}}return BAG.pop()}/* robots for AI teams are dealt from a shuffled deck of all seven, so every robot appears about equally often (counts never differ by more than one per deck) */
  window.bbSetTitle=function(t){['sbQT','rsQT'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=t})};
  var ADJ=['Buzzing','Golden','Hex','Pollen','Turbo','Iron','Quantum','Rapid','Electric','Hyper','Cosmic','Wild','Brave','Nectar','Clever','Lucky','Atomic','Silver','Neon','Rocket'],NOUN=['Bees','Bots','Hornets','Drones','Gears','Wasps','Titans','Knights','Comets','Falcons','Rovers','Sparks','Engineers','Hive','Stingers','Owls','Pistons','Circuits','Builders','Makers'];
  var HEADLESS=false,VIEW=null;
- function save(){if(HEADLESS||VIEW)return;try{localStorage.setItem('bb_event',JSON.stringify(E))}catch(x){}}
+ /* SEASON EPA, MATCH BY MATCH: in a season event, every match result updates the teams' season EPA as soon as it is in (not only when the event ends) */
+ function epaSync(){if(!E||E.season==null||!window.bbSeasonMatch)return;var D=E.epaDone=E.epaDone||{};evMatches(E).forEach(function(m){if(D[m.k])return;D[m.k]=1;bbSeasonMatch(m,E.name)})}
+ function save(){epaSync();if(HEADLESS||VIEW)return;try{localStorage.setItem('bb_event',JSON.stringify(E))}catch(x){}}
  function load(){try{var e=JSON.parse(localStorage.getItem('bb_event')||'null');if(e&&e.teams)return e}catch(x){}return null}
  function rnd(a,b){return a+Math.random()*(b-a)}function pick(a){return a[Math.floor(Math.random()*a.length)]}
  function team(id){return E.teams[id]}function tn(id){var t=team(id);return t?t.num:'?'}
  function lvTag(t){return '<span class="lvl'+(t.lvl>=1000?' leg':'')+'">'+t.lvl+'</span>'}
  /* ---------- setup ---------- */
  function setup(){E=null;O.hidden=false;$('evTitle').textContent='New event';$('evPhase').textContent='';$('evTabs').style.display='none';$('evMain').textContent='Start event';
+  var F=window.BBFTC;if(F){FT_setup();return}
   var RD=window.bbRealData?bbRealData():null,opts=RD?RD.events.map(function(e,i){return '<option value="'+i+'">'+e[0]+' ('+e[1]+')</option>'}).join('')+'<option value="prov">Ontario Provincial Championship (Feb 20\u201321)</option>':'';
   var b=$('evBody');b.innerHTML='<div class="setup">'+(RD?'<label>Event<select id="esEv">'+opts+'<option value="custom">Custom event (made-up teams)</option></select><span></span></label>':'')+'<label id="esNameRow">Event name<input type="text" id="esName" maxlength="40" value="Bubblotics BIOBUZZ Qualifier"><span></span></label>'+
    '<label>AI teams<input type="range" id="esN" min="10" max="60" step="1" value="23"><b id="esNV"></b></label>'+
@@ -25,16 +29,51 @@
   try{$('esRobot').value=localStorage.getItem('bb_model')||'0'}catch(x){}
   if($('esEv')){var sw=function(){var c=$('esEv').value==='custom';$('esNameRow').style.display=c?'':'none';$('esN').value=c?23:($('esEv').value==='prov'?35:Math.min(27,+$('esN').value||20));$('esN').dispatchEvent(new Event('input'))};$('esEv').addEventListener('change',sw);sw()}
   function u(){$('esNV').textContent=$('esN').value+' teams';$('esAvgV').textContent=$('esAvg').value}['esN','esAvg'].forEach(function(i){$(i).addEventListener('input',u)});u()}
+ /* ---------- REAL EVENTS, WORLDWIDE (js/data/ftc-season.js): pick a region, then any of its real events; you play it with the teams really registered there ---------- */
+ var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];function fdate(iso){var p=(iso||'').split('-');return p.length===3?MON[+p[1]-1]+' '+(+p[2]):''}
+ var TYN={Q:'Qualifier',L:'League tournament',S:'Super-qualifier',C:'Championship',W:'FIRST Championship'};
+ function ftRegions(){var F=window.BBFTC,has={};F.ev.forEach(function(e){if(e[2]!=='W')has[e[3]]=1});return F.regions.filter(function(r){return has[r[0]]})}
+ function ftHome(num){var F=window.BBFTC,n=+num,c={},best='CAON',bn=0;F.ev.forEach(function(e){if(e[2]!=='W'&&e[6].indexOf(n)>=0)c[e[3]]=(c[e[3]]||0)+1});Object.keys(c).forEach(function(k){if(c[k]>bn){bn=c[k];best=k}});return best}
+ function ftLvl(rookie,avg){var yrs=(BBFTC.season+1)-(rookie||BBFTC.season),base=yrs>=7?72:yrs>=5?63:yrs>=3?53:yrs>=2?45:36;return Math.round(Math.max(5,Math.min(98,base+rnd(-14,14)+(avg-50)*.6)))}
+ function FT_setup(){var F=window.BBFTC,RS=ftRegions();
+  $('evBody').innerHTML='<div class="setup"><div class="sgrid"><div class="scol"><h3>Event</h3>'+
+   '<label>Region<select id="esRg">'+RS.map(function(r){return '<option value="'+r[0]+'">'+r[1]+'</option>'}).join('')+'<option value="W">FIRST Championship (Worlds)</option></select><span></span></label>'+
+   '<label>Event<select id="esEv"></select><span></span></label>'+
+   '<label id="esNameRow">Event name<input type="text" id="esName" maxlength="40" value="Bubblotics BIOBUZZ Qualifier"><span></span></label>'+
+   '<div class="card" id="esInfo"></div>'+
+   '<label>AI teams<input type="range" id="esN" min="10" max="60" step="1" value="23"><b id="esNV"></b></label>'+
+   '<label>Average AI level<input type="range" id="esAvg" min="5" max="95" step="1" value="50"><b id="esAvgV"></b></label>'+
+   '<label style="grid-template-columns:170px 1fr"><span>Legend team</span><span><input type="checkbox" id="esLeg" checked> include one level 1000 team (perfect driving, blocks everything)</span></label></div>'+
+   '<div class="scol"><h3>Your team</h3><label>Team number<input type="text" id="esNum" maxlength="6" value="35858"><span></span></label>'+
+   '<label>Your robot<select id="esRobot">'+RN.map(function(n,i){return '<option value="'+i+'">'+n+'</option>'}).join('')+'</select><span></span></label></div></div>'+
+   '<p class="note">Every real '+F.season+'–'+String(F.season+1).slice(2)+' FTC event in the world (from FIRST’s event data via FTCScout, '+F.fetched+'). You play it with the teams really registered there; if its team list isn’t published yet (championships are filled by advancement), it is filled with teams from that region, strongest first for a championship. Team strength is estimated from experience, shifted by the average level. Or pick <b>Custom event</b> for made-up teams. You play 6 qualification matches (2 vs 2), then alliance selection and playoffs.</p></div>';
+  function evs(){var rc=$('esRg').value;return F.ev.filter(function(e){return rc==='W'?e[2]==='W':(e[3]===rc&&e[2]!=='W')})}
+  function fillEv(){var L=evs();$('esEv').innerHTML=L.map(function(e){return '<option value="'+e[0]+'">'+fdate(e[4])+' · '+e[1]+(e[6].length?' ('+e[6].length+' teams)':'')+'</option>'}).join('')+'<option value="custom">Custom event (made-up teams)</option>';info()}
+  function info(){var c=$('esEv').value==='custom',e=F.ev.filter(function(x){return x[0]===$('esEv').value})[0];$('esNameRow').style.display=c?'':'none';$('esInfo').style.display=c||!e?'none':'';
+   if(e){var real=e[6].length>=8;$('esN').value=real?Math.min(60,Math.max(10,e[6].filter(function(n){return String(n)!==$('esNum').value}).length)):($('esN').value>=10?$('esN').value:23);$('esN').disabled=real;
+    $('esInfo').innerHTML='<h3>'+e[1]+'</h3><div class="kv"><div><small>Date</small><b>'+fdate(e[4])+'</b></div><div><small>Type</small><b>'+TYN[e[2]]+'</b></div><div><small>Where</small><b>'+(e[5]||'–')+'</b></div><div><small>Teams registered</small><b>'+e[6].length+'</b></div></div>'+(e[6].indexOf(+$('esNum').value)>=0?'<p class="note" style="margin:8px 0 0">Your team is registered for this event.</p>':'')}else $('esN').disabled=false;
+   $('esN').dispatchEvent(new Event('input'))}
+  $('esRg').value=ftHome('35858');$('esRg').addEventListener('change',fillEv);$('esEv').addEventListener('change',info);$('esNum').addEventListener('change',function(){var h=ftHome($('esNum').value.replace(/\D/g,''));if(RS.some(function(r){return r[0]===h}))$('esRg').value=h;fillEv()});
+  function u(){$('esNV').textContent=$('esN').value+' teams'+($('esN').disabled?' (registered)':'');$('esAvgV').textContent=$('esAvg').value}['esN','esAvg'].forEach(function(i){$(i).addEventListener('input',u)});
+  try{$('esRobot').value=localStorage.getItem('bb_model')||'0'}catch(x){}fillEv();u()}
+ function FT_create(){var F=window.BBFTC,code=$('esEv').value,e=F.ev.filter(function(x){return x[0]===code})[0],avg=+$('esAvg').value,me=($('esNum').value.replace(/\D/g,'')||'35858'),n=+$('esN').value,used={};used[me]=1;
+  var nums=e[6].map(String).filter(function(x){return x!==me});nums.forEach(function(x){used[x]=1});
+  if(nums.length<8){/* team list not published yet: teams from the same region (strongest first for a championship; anyone, for Worlds) */
+   var pool={};Object.keys(F.t).forEach(function(t){if(!used[t]&&(e[2]==='W'?F.t[t][6]:F.t[t][5]===e[3]))pool[t]=1});/* the district's real teams (for Worlds: anyone registered this season) */var P=Object.keys(pool).map(function(t){var r=F.t[t];return{t:t,lv:ftLvl(r?r[4]:F.season,avg),k:Math.random()}});
+   P.sort(function(a,b){return e[2]==='C'?(b.lv-a.lv):(a.k-b.k)});P.slice(0,Math.max(0,n-nums.length)).forEach(function(p){nums.push(p.t)})}
+  BAG=[];var T=[{id:0,num:me,name:'Your team',lvl:'you',model:+$('esRobot').value,me:1}];nums.forEach(function(x,i){var r=F.t[x]||['Team '+x,'','','',F.season];T.push({id:i+1,num:x,name:r[0],lvl:ftLvl(r[4],avg),model:deal()})});
+  if($('esLeg').checked&&T.length>1){var lg=1+Math.floor(Math.random()*(T.length-1));T[lg].lvl=1000}
+  E={name:e[1],teams:T,phase:'qual',quals:sched(T.length),q:0,alli:[],sel:null,po:null,champ:null};save();hub()}
  /* real event: the real Ontario teams near that qualifier (or the strongest ones for Provincials), with strength estimated from how long each team has competed */
  function createReal(){var RD=bbRealData(),ev=$('esEv').value,n=+$('esN').value,avg=+$('esAvg').value,me=($('esNum').value.replace(/\D/g,'')||'35858'),prov=ev==='prov',ei=prov?-1:+ev;
   var pool=RD.roster.filter(function(r){return String(r[0])!==me}).map(function(r){var yrs=2027-r[3],base=yrs>=7?72:yrs>=5?63:yrs>=3?53:yrs>=2?45:36;return{r:r,lv:Math.round(Math.max(5,Math.min(98,base+rnd(-14,14)+(avg-50)*.6))),near:!prov&&RD.near[RD.areaOf(r[2])].indexOf(ei)>=0,k:Math.random()}});
   pool.sort(function(a,b){return prov?(b.lv-a.lv):((b.near-a.near)||(a.k-b.k))});var pickd=pool.slice(0,n);
-  var T=[{id:0,num:me,name:'Your team',lvl:'you',model:+$('esRobot').value,me:1}];pickd.forEach(function(p,i){T.push({id:i+1,num:String(p.r[0]),name:p.r[1],lvl:p.lv,model:Math.random()<.55?0:Math.random()<.5?1:2})});
+  BAG=[];var T=[{id:0,num:me,name:'Your team',lvl:'you',model:+$('esRobot').value,me:1}];pickd.forEach(function(p,i){T.push({id:i+1,num:String(p.r[0]),name:p.r[1],lvl:p.lv,model:deal()})});
   if($('esLeg').checked){var lg=1+Math.floor(Math.random()*n);T[lg].lvl=1000}
   E={name:prov?'Ontario Provincial Championship':RD.events[ei][0],teams:T,phase:'qual',quals:sched(T.length),q:0,alli:[],sel:null,po:null,champ:null};save();hub()}
- function create(){if($('esEv')&&$('esEv').value!=='custom'&&window.bbRealData){createReal();return}var n=+$('esN').value,avg=+$('esAvg').value,me=($('esNum').value.replace(/\D/g,'')||'35858'),used={};used[me]=1;
-  var T=[{id:0,num:me,name:'Your team',lvl:'you',model:+$('esRobot').value,me:1}];
-  for(var i=1;i<=n;i++){var num;do{num=String(Math.floor(rnd(1000,40000)))}while(used[num]);used[num]=1;var lv=Math.round(Math.max(1,Math.min(100,avg+(Math.random()+Math.random()+Math.random()-1.5)*42)));T.push({id:i,num:num,name:pick(ADJ)+' '+pick(NOUN),lvl:lv,model:Math.random()<.55?0:Math.random()<.5?1:2})}
+ function create(){if($('esEv')&&$('esEv').value!=='custom'&&window.BBFTC&&$('esRg')){FT_create();return}if($('esEv')&&$('esEv').value!=='custom'&&window.bbRealData){createReal();return}var n=+$('esN').value,avg=+$('esAvg').value,me=($('esNum').value.replace(/\D/g,'')||'35858'),used={};used[me]=1;
+  BAG=[];var T=[{id:0,num:me,name:'Your team',lvl:'you',model:+$('esRobot').value,me:1}];
+  for(var i=1;i<=n;i++){var num;do{num=String(Math.floor(rnd(1000,40000)))}while(used[num]);used[num]=1;var lv=Math.round(Math.max(1,Math.min(100,avg+(Math.random()+Math.random()+Math.random()-1.5)*42)));T.push({id:i,num:num,name:pick(ADJ)+' '+pick(NOUN),lvl:lv,model:deal()})}
   if($('esLeg').checked){var lg=1+Math.floor(Math.random()*n);T[lg].lvl=1000;T[lg].name='The Legends'}
   E={name:$('esName').value.trim()||'Event',teams:T,phase:'qual',quals:sched(T.length),q:0,alli:[],sel:null,po:null,champ:null};save();hub()}
  /* qualification schedule: 6 rounds; in every round each team plays once, shuffled into 2v2 matches; spare spots are filled by SURROGATE teams (their result does not count for them) */
@@ -125,7 +164,7 @@
    poAdvance();hub();return}
   if(E.phase==='done'){if(E.season!=null){var ev=E;localStorage.removeItem('bb_event');E=null;O.hidden=true;if(window.bbSeasonDone)bbSeasonDone(ev);return}localStorage.removeItem('bb_event');setup()}}
  /* ---------- pages ---------- */
- function hub(){if(HEADLESS)return;O.hidden=false;$('evSeason').hidden=!(E&&E.season!=null&&!VIEW);$('evTabs').style.display='';$('evTitle').textContent=E.name;var ph=E.phase,b=$('evMain'),played=E.quals.filter(function(m){return m.res}).length;
+ function hub(){if(HEADLESS)return;O.hidden=false;$('evSeason').hidden=!(E&&E.season!=null&&!VIEW);$('evTabs').style.display='';$('evTitle').textContent=E.name;if($('evSimRest'))$('evSimRest').hidden=!!VIEW||E.phase==='done';var ph=E.phase,b=$('evMain'),played=E.quals.filter(function(m){return m.res}).length;
   var myN=E.quals.filter(function(m){return m.red.concat(m.blue).some(function(id){return team(id).me})}),myDone=myN.filter(function(m){return m.res}).length;
   $('evPhase').textContent=ph==='qual'?'Qualifications \u00b7 your matches '+myDone+'/6 \u00b7 '+played+'/'+E.quals.length+' played':ph==='sel'?'Alliance selection':ph==='po'?'Playoffs':'Event complete';
   b.disabled=false;if(VIEW){b.textContent='Back to the season'}else b.textContent=ph==='qual'?(myDone<6?'Play Q'+(nextMine()+1)+' (your match)':'Finish qualifications'):ph==='sel'?(E.sel.offer?'Waiting for you':(E.sel.turn<E.sel.alli.length&&team(E.sel.alli[E.sel.turn].cap).me?'Your pick':'Next pick')):ph==='po'?'Next playoff round':(E.season!=null?'Back to the season':'New event');
@@ -256,6 +295,14 @@
  $('evBody').addEventListener('click',function(e){var t=e.target.closest('[data-tp]');if(t&&E){e.preventDefault();evProf(+t.dataset.tp);return}var q=e.target.closest('[data-qm]');if(q&&E)showBreak(+q.dataset.qm)});
  $('evTabs').addEventListener('click',function(e){var t=e.target.closest('[data-t]');if(!t||!E)return;tab=t.dataset.t;hub()});
  $('evMain').addEventListener('click',function(){next()});
+ /* SIMULATE THE REST: everything left in the event (your matches too, alliance selection and playoffs) is simulated. While it runs your team is treated
+    like any other team, at about the event's average strength, so the usual rules pick and accept alliances for it; every match still counts for season EPA. */
+ (function(){var mb=$('evMain');if(!mb||$('evSimRest'))return;var sb=document.createElement('button');sb.type='button';sb.id='evSimRest';sb.textContent='Simulate rest of event';sb.hidden=true;mb.parentNode.insertBefore(sb,mb);
+  sb.addEventListener('click',function(){if(!E||VIEW||E.phase==='done')return;if(!confirm('Simulate the rest of '+E.name+'? Your remaining matches, alliance selection and playoffs will be simulated.'))return;simRest()})})();
+ function simRest(){var me=E.teams.filter(function(t){return t.me})[0],nums=E.teams.filter(function(t){return !t.me&&typeof t.lvl==='number'&&t.lvl<1000}).map(function(t){return t.lvl}),avg=nums.length?nums.reduce(function(a,b){return a+b},0)/nums.length:50;
+  if(E.sel&&E.sel.offer){var o=E.sel.offer;E.sel.offer=null;capPick(o.i,o.id)}/* an alliance offer waiting for you is accepted */
+  var kl=me?me.lvl:null;if(me){me.me=0;me.lvl=Math.round(avg)}HEADLESS=true;var g=0;try{while(E&&E.phase!=='done'&&g++<3000)next()}finally{HEADLESS=false;if(me){me.me=1;me.lvl=kl}}
+  save();tab='rank';hub()}
  $('evQuit').addEventListener('click',function(){if(VIEW){next();return}O.hidden=true;if(window.bbMenu)bbMenu.show('main')});
  addEventListener('keydown',function(e){if(O.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!$('evProf').hidden){$('evProf').hidden=true;return}if(VIEW){next();return}O.hidden=true;if(window.bbMenu)bbMenu.show('main');return}if(!/^(INPUT|SELECT)$/.test(e.target.tagName))e.stopImmediatePropagation()},true);
 
@@ -273,8 +320,8 @@
   AW.forEach(function(a){var c=ev.teams.filter(function(t){return !got[t.id]}).map(function(t){return{id:t.id,s:(t.judge||50)+res[t.id].qp*1.6+res[t.id].po*.3+Math.random()*45}}).sort(function(p,q){return q.s-p.s});
    for(var pl=0;pl<3&&pl<c.length;pl++){var id=c[pl].id;got[id]=1;res[id].aw+=a[1+pl];res[id].awards.push(a[0]+(pl===1?' \u00b7 2ND':pl===2?' \u00b7 3RD':''))}});
   Object.keys(res).forEach(function(k){var r=res[k];r.total=r.qp+r.al+r.po+r.aw});E=kE;return res}
- function evMatches(ev){var out=[];ev.quals.forEach(function(m){if(!m.res)return;out.push({a:m.red.map(function(i){return ev.teams[i].rid}),b:m.blue.map(function(i){return ev.teams[i].rid}),sa:m.res.R.nf,sb:m.res.B.nf,aa:m.res.R.auto,ab:m.res.B.auto,ea:m.res.R.end,eb:m.res.B.end,ra:m.res.red,rb:m.res.blue})});
-  var P=ev.po;if(P){var kE=E;E=ev;P.rounds.forEach(function(rd){rd.ms.forEach(function(m){if(m.bye||!m.res)return;out.push({a:alliT(m.r).map(function(i){return ev.teams[i].rid}),b:alliT(m.b).map(function(i){return ev.teams[i].rid}),sa:m.res.red,sb:m.res.blue,ra:m.res.red,rb:m.res.blue,po:1})})});E=kE}return out}
+ function evMatches(ev){var out=[];ev.quals.forEach(function(m,qi){if(!m.res)return;out.push({k:'q'+qi,a:m.red.map(function(i){return ev.teams[i].rid}),b:m.blue.map(function(i){return ev.teams[i].rid}),sa:m.res.R.nf,sb:m.res.B.nf,aa:m.res.R.auto,ab:m.res.B.auto,ea:m.res.R.end,eb:m.res.B.end,ra:m.res.red,rb:m.res.blue})});
+  var P=ev.po;if(P){var kE=E;E=ev;P.rounds.forEach(function(rd,ri){rd.ms.forEach(function(m,mi){if(m.bye||!m.res)return;out.push({k:'p'+ri+'-'+mi,a:alliT(m.r).map(function(i){return ev.teams[i].rid}),b:alliT(m.b).map(function(i){return ev.teams[i].rid}),sa:m.res.red,sb:m.res.blue,ra:m.res.red,rb:m.res.blue,po:1})})});E=kE}return out}
  window.bbEvt={view:function(ev,back){VIEW={keepE:E,back:back};E=ev;tab='rank';hub()},simPair:function(A,B){var kE=E;E=evFrom(A.concat(B),'x');var x;do{x=simAll(A.map(function(_,i){return i}),B.map(function(_,i){return A.length+i}))}while(x.red===x.blue&&Math.random()<.85);E=kE;return{a:x.red,b:x.blue}},
   liveMatch:function(A,B,title,cb){var kE=E;E=evFrom(A.concat(B),'x');playLive(A.map(function(_,i){return i}),B.map(function(_,i){return A.length+i}),{kind:'x',title:title,cb:cb,keepE:kE})},
   sim:function(list,name){var ev=evFrom(list,name),kE=E,kt=tab;HEADLESS=true;E=ev;var g=0;try{while(E.phase!=='done'&&g++<3000)next()}finally{ev=E;E=kE;tab=kt;HEADLESS=false}return ev},

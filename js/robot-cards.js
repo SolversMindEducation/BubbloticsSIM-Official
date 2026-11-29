@@ -1,8 +1,20 @@
 /* ROBOT CARDS: wherever you choose a robot (match settings, events, season, online lobbies and events), the choice is a row of robot cards instead of a drop-down */
 (function(){var RB=[['35858','Bubblebee','Bubblotics \u00b7 FTC'],['35857','Bubbleworks','FTC'],['118','Everybot','Robonauts \u00b7 FRC'],['36077','Supernova','FTC'],['11329','ICE Robotics','FTC'],['22242','Omega','Alpha Dogs \u00b7 FTC'],['19705','Vespa','WXYZ \u00b7 FTC']];
- function build(sel,box){box.innerHTML='';RB.forEach(function(r,i){var b=document.createElement('button');b.type='button';b.className='rcard';b.dataset.v=String(i);b.innerHTML='<b>'+r[0]+'</b>'+r[1]+'<small>'+r[2]+'</small>';b.setAttribute('aria-label',r[0]+' '+r[1]);
+ /* PACKS: robots come in packs. You pick a pack first (its card has room for a cover image), then a robot from it; "Packs" goes back */
+ var PACKS=[{n:'Canadian Pack',r:[5,1,0,3]},{n:'Indiana Pack',r:[4]},{n:'Chinese Pack',r:[6]},{n:'Texas Pack',r:[2]}];
+ function packOf(v){for(var k=0;k<PACKS.length;k++)if(PACKS[k].r.indexOf(+v)>=0)return k;return 0}
+ function build(sel,box){if(box.dataset.pack==null)box.dataset.pack='';draw(sel,box)}
+ function draw(sel,box){box.innerHTML='';var pk=box.dataset.pack;box.classList.toggle('packs',pk==='');if(box.closest&&box.closest('#bbStrip')){var mn=document.getElementById('bbmenu');if(mn)mn.classList.toggle('packpick',pk==='')}/* while choosing a pack, match settings step aside and the packs get the whole width */
+  if(pk===''){PACKS.forEach(function(P,k){var c=document.createElement('button');c.type='button';c.className='rpack';c.dataset.k=String(k);
+    c.innerHTML='<span class="rpimg" aria-hidden="true"></span><b>'+P.n+'</b><small>'+P.r.map(function(i){return RB[i][0]}).join(' · ')+'</small><em>'+P.r.length+' robot'+(P.r.length>1?'s':'')+'</em>';
+    c.setAttribute('aria-label',P.n+': '+P.r.map(function(i){return RB[i][0]+' '+RB[i][1]}).join(', '));
+    c.addEventListener('click',function(){box.dataset.pack=String(k);draw(sel,box)});box.appendChild(c)});sync(sel,box);return}
+  var P=PACKS[+pk],h=document.createElement('div');h.className='rphead';h.innerHTML='<button type="button" class="rpback">‹ Packs</button><span>'+P.n+'</span>';
+  h.firstChild.addEventListener('click',function(){box.dataset.pack='';draw(sel,box)});box.appendChild(h);
+  P.r.forEach(function(i){var r=RB[i],b=document.createElement('button');b.type='button';b.className='rcard';b.dataset.v=String(i);b.innerHTML='<b>'+r[0]+'</b>'+r[1]+'<small>'+r[2]+'</small>';b.setAttribute('aria-label',r[0]+' '+r[1]);
    b.addEventListener('click',function(){if(sel.disabled)return;sel.value=String(i);sel.dispatchEvent(new Event('change',{bubbles:true}));sync(sel,box)});box.appendChild(b)});sync(sel,box)}
- function sync(sel,box){[].slice.call(box.children).forEach(function(b){b.classList.toggle('on',b.dataset.v===String(sel.value));b.disabled=!!sel.disabled})}
+ function sync(sel,box){var cur=packOf(sel.value);[].slice.call(box.querySelectorAll('.rcard')).forEach(function(b){b.classList.toggle('on',b.dataset.v===String(sel.value));b.disabled=!!sel.disabled});
+  [].slice.call(box.querySelectorAll('.rpack')).forEach(function(c){c.classList.toggle('on',+c.dataset.k===cur)})}/* the pack holding your robot is highlighted */
  var IDS=['esRobot','snRob','ocRobot','olRobot','otRobot'];
  function scan(){var mb=document.querySelector('.rcards[data-sel="bbRobot"]'),ms=document.getElementById('bbRobot');if(mb&&ms){if(!mb.children.length)build(ms,mb);else sync(ms,mb)}
   IDS.forEach(function(id){var s=document.getElementById(id);if(!s)return;var row=s.closest('label,.bbrow')||s.parentNode;if(!s._strip){var st=document.createElement('div');st.className='rstrip';st.innerHTML='<div class="rsh"><span class="rlab">Your robot</span></div><div class="rcards"></div>';row.parentNode.insertBefore(st,row.nextSibling);row.style.display='none';s._strip=st.lastChild;build(s,s._strip)}else sync(s,s._strip)})}

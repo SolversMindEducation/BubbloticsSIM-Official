@@ -1,0 +1,68 @@
+/* EVENTS & SEASON LOOK: one theme over the event, online-event and season windows (loaded last, so it refines the base styles in planner.css, events.css and season.css).
+   Same navy palette and fonts as the main menu: soft panels, pill tabs, readable tables. */
+:is(#bbev,#bbonev,#bbsn){--bg:#081226;--panel:#0f1d3a;--panel2:#13254a;--line:#22406f;--line2:#1a3157;--txt:#e8f0ff;--mut:#93a7cc;--acc:#6fd3ff;--pri:#2f7fd0;
+ background:radial-gradient(1200px 700px at 80% -10%,#16336b 0%,#0b1834 45%,var(--bg) 100%);color:var(--txt)}
+
+/* header */
+:is(#bbev,#bbonev,#bbsn) .eh{padding:16px 26px;border-bottom:1px solid var(--line2);background:linear-gradient(180deg,rgba(15,29,58,.85),rgba(8,18,38,.6));backdrop-filter:blur(6px)}
+:is(#bbev,#bbonev,#bbsn) .eh h2{font:700 26px Fredoka,system-ui,sans-serif;letter-spacing:.01em}
+:is(#bbev,#bbonev,#bbsn) .eh .evph{display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(111,211,255,.1);border:1px solid rgba(111,211,255,.25);color:#cfe7ff;font-weight:700;font-size:13px}
+:is(#bbev,#bbonev,#bbsn) .eh .evph:empty{display:none}
+
+/* buttons */
+:is(#bbev,#bbonev,#bbsn) button{border-radius:10px;background:var(--panel);border-color:var(--line);transition:border-color .15s,background .15s}
+:is(#bbev,#bbonev,#bbsn) button:hover{border-color:var(--acc);background:var(--panel2)}
+:is(#bbev,#bbonev,#bbsn) button.go{background:linear-gradient(180deg,#3a8fe4,#2368c0);border-color:#4aa0f0;box-shadow:0 4px 14px rgba(47,127,208,.35)}
+:is(#bbev,#bbonev,#bbsn) button.go:hover{background:linear-gradient(180deg,#4b9df0,#2a74d0)}
+:is(#bbev,#bbonev,#bbsn) button.lnk{background:none;border:0;padding:0;color:#bfe3ff;font-weight:700}
+:is(#bbev,#bbonev,#bbsn) button.lnk:hover{color:var(--acc);text-decoration:underline}
+
+/* tabs: pills */
+:is(#bbev,#bbonev,#bbsn) .tabs{gap:6px;padding:12px 26px;border-bottom:1px solid var(--line2)}
+:is(#bbev,#bbonev,#bbsn) .tabs button{border-radius:999px;border:1px solid transparent;background:transparent;color:var(--mut);padding:7px 18px}
+:is(#bbev,#bbonev,#bbsn) .tabs button:hover{color:#fff;border-color:var(--line)}
+:is(#bbev,#bbonev,#bbsn) .tabs button.on{background:var(--panel2);color:#fff;border-color:var(--acc);box-shadow:none}
+
+:is(#bbev,#bbonev,#bbsn) .body{padding:20px 26px 30px}
+
+/* tables: the body font with even digits, a soft panel, a highlighted header, hover rows */
+:is(#bbev,#bbonev,#bbsn) table{font:600 13px Nunito,system-ui,sans-serif;font-variant-numeric:tabular-nums;background:rgba(15,29,58,.55);border:1px solid var(--line2);border-radius:12px;border-collapse:separate;border-spacing:0;overflow:hidden}
+:is(#bbev,#bbonev,#bbsn) th{background:rgba(19,37,74,.9);color:var(--mut);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:9px 10px;border-bottom:1px solid var(--line)}
+:is(#bbev,#bbonev,#bbsn) td{padding:8px 10px;border-bottom:1px solid rgba(34,64,111,.45)}
+:is(#bbev,#bbonev,#bbsn) tbody tr:last-child td{border-bottom:0}
+:is(#bbev,#bbonev,#bbsn) tbody tr:hover td{background:rgba(111,211,255,.05)}
+:is(#bbev,#bbonev,#bbsn) tr.me td{background:rgba(111,211,255,.12)}
+
+/* cards and stat tiles (both windows) */
+:is(#bbev,#bbonev,#bbsn) .card{background:linear-gradient(180deg,rgba(19,37,74,.85),rgba(15,29,58,.85));border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+:is(#bbev,#bbonev,#bbsn) .card h3{margin:0 0 10px;font:700 18px Fredoka,system-ui,sans-serif}
+:is(#bbev,#bbonev,#bbsn) .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:6px}
+:is(#bbev,#bbonev,#bbsn) .kv div{background:rgba(8,18,38,.55);border:1px solid var(--line2);border-radius:10px;padding:9px 12px}
+:is(#bbev,#bbonev,#bbsn) .kv small{display:block;color:var(--mut);font-size:12px}
+:is(#bbev,#bbonev,#bbsn) .kv b{display:block;font-size:18px;margin-top:2px}
+:is(#bbev,#bbonev,#bbsn) .kv2 div{background:rgba(8,18,38,.55);border-color:var(--line2);border-radius:10px}
+:is(#bbev,#bbonev,#bbsn) .note{color:var(--mut)}
+
+/* setup screens: two columns of cards (event on the left, your team on the right) */
+:is(#bbev,#bbonev,#bbsn) .setup{max-width:1100px;margin:0 auto;gap:16px}
+:is(#bbev,#bbonev,#bbsn) .setup>label,:is(#bbev,#bbonev,#bbsn) .scol label{grid-template-columns:150px minmax(0,1fr) auto}
+:is(#bbev,#bbonev,#bbsn) .sgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+:is(#bbev,#bbonev,#bbsn) .scol{display:flex;flex-direction:column;gap:14px;background:linear-gradient(180deg,rgba(19,37,74,.85),rgba(15,29,58,.85));border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 8px 24px rgba(0,0,0,.25);min-width:0}
+:is(#bbev,#bbonev,#bbsn) .scol>h3{margin:0;font:700 20px Fredoka,system-ui,sans-serif}
+:is(#bbev,#bbonev,#bbsn) .scol .card{background:rgba(8,18,38,.45);box-shadow:none}
+:is(#bbev,#bbonev,#bbsn) input[type=text],:is(#bbev,#bbonev,#bbsn) select{background:#0a1530;border-color:var(--line);border-radius:10px;padding:8px 12px;min-width:0}
+:is(#bbev,#bbonev,#bbsn) input[type=text]:focus,:is(#bbev,#bbonev,#bbsn) select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(111,211,255,.18)}
+:is(#bbev,#bbonev,#bbsn) input[type=range]:disabled{opacity:.5}
+:is(#bbev,#bbonev,#bbsn) .scol .rstrip{margin:0}
+:is(#bbev,#bbonev,#bbsn) .scol .rcards.packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+:is(#bbev,#bbonev,#bbsn) .scol .rpack{width:auto}
+
+/* qualification match cards and bracket boxes: the same navy */
+:is(#bbev,#bbonev,#bbsn) .qm,:is(#bbev,#bbonev,#bbsn) .mc{background:rgba(15,29,58,.8);border-color:var(--line2)}
+:is(#bbev,#bbonev,#bbsn) .seg{border-color:var(--line2);background:rgba(8,18,38,.5)}
+:is(#bbev,#bbonev,#bbsn) .seg button.on{background:var(--acc);color:#05213a}
+
+@media (max-width:860px){:is(#bbev,#bbonev,#bbsn) .sgrid{grid-template-columns:1fr}:is(#bbev,#bbonev,#bbsn) .eh{flex-wrap:wrap;padding:12px 16px}:is(#bbev,#bbonev,#bbsn) .body,:is(#bbev,#bbonev,#bbsn) .tabs{padding-left:16px;padding-right:16px}}
+/* season overview: event tiles */
+#bbsn .evc{background:rgba(8,18,38,.55);border-color:var(--line2);border-radius:12px}
+#bbsn .evc:hover{border-color:var(--acc);background:rgba(19,37,74,.9)}
