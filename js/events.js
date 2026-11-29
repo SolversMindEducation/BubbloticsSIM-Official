@@ -15,6 +15,7 @@
  function lvTag(t){return '<span class="lvl'+(t.lvl>=1000?' leg':'')+'">'+t.lvl+'</span>'}
  /* ---------- setup ---------- */
  function setup(){E=null;O.hidden=false;$('evTitle').textContent='New event';$('evPhase').textContent='';$('evTabs').style.display='none';$('evMain').textContent='Start event';
+  var F=window.BBFTC;if(F){FT_setup();return}
   var RD=window.bbRealData?bbRealData():null,opts=RD?RD.events.map(function(e,i){return '<option value="'+i+'">'+e[0]+' ('+e[1]+')</option>'}).join('')+'<option value="prov">Ontario Provincial Championship (Feb 20\u201321)</option>':'';
   var b=$('evBody');b.innerHTML='<div class="setup">'+(RD?'<label>Event<select id="esEv">'+opts+'<option value="custom">Custom event (made-up teams)</option></select><span></span></label>':'')+'<label id="esNameRow">Event name<input type="text" id="esName" maxlength="40" value="Bubblotics BIOBUZZ Qualifier"><span></span></label>'+
    '<label>AI teams<input type="range" id="esN" min="10" max="60" step="1" value="23"><b id="esNV"></b></label>'+
@@ -26,6 +27,41 @@
   try{$('esRobot').value=localStorage.getItem('bb_model')||'0'}catch(x){}
   if($('esEv')){var sw=function(){var c=$('esEv').value==='custom';$('esNameRow').style.display=c?'':'none';$('esN').value=c?23:($('esEv').value==='prov'?35:Math.min(27,+$('esN').value||20));$('esN').dispatchEvent(new Event('input'))};$('esEv').addEventListener('change',sw);sw()}
   function u(){$('esNV').textContent=$('esN').value+' teams';$('esAvgV').textContent=$('esAvg').value}['esN','esAvg'].forEach(function(i){$(i).addEventListener('input',u)});u()}
+ /* ---------- REAL EVENTS, WORLDWIDE (js/data/ftc-season.js): pick a region, then any of its real events; you play it with the teams really registered there ---------- */
+ var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];function fdate(iso){var p=(iso||'').split('-');return p.length===3?MON[+p[1]-1]+' '+(+p[2]):''}
+ var TYN={Q:'Qualifier',L:'League tournament',S:'Super-qualifier',C:'Championship',W:'FIRST Championship'};
+ function ftRegions(){var F=window.BBFTC,has={};F.ev.forEach(function(e){if(e[2]!=='W')has[e[3]]=1});return F.regions.filter(function(r){return has[r[0]]})}
+ function ftHome(num){var F=window.BBFTC,n=+num,c={},best='CAON',bn=0;F.ev.forEach(function(e){if(e[2]!=='W'&&e[6].indexOf(n)>=0)c[e[3]]=(c[e[3]]||0)+1});Object.keys(c).forEach(function(k){if(c[k]>bn){bn=c[k];best=k}});return best}
+ function ftLvl(rookie,avg){var yrs=(BBFTC.season+1)-(rookie||BBFTC.season),base=yrs>=7?72:yrs>=5?63:yrs>=3?53:yrs>=2?45:36;return Math.round(Math.max(5,Math.min(98,base+rnd(-14,14)+(avg-50)*.6)))}
+ function FT_setup(){var F=window.BBFTC,RS=ftRegions();
+  $('evBody').innerHTML='<div class="setup"><div class="sgrid"><div class="scol"><h3>Event</h3>'+
+   '<label>Region<select id="esRg">'+RS.map(function(r){return '<option value="'+r[0]+'">'+r[1]+'</option>'}).join('')+'<option value="W">FIRST Championship (Worlds)</option></select><span></span></label>'+
+   '<label>Event<select id="esEv"></select><span></span></label>'+
+   '<label id="esNameRow">Event name<input type="text" id="esName" maxlength="40" value="Bubblotics BIOBUZZ Qualifier"><span></span></label>'+
+   '<div class="card" id="esInfo"></div>'+
+   '<label>AI teams<input type="range" id="esN" min="10" max="60" step="1" value="23"><b id="esNV"></b></label>'+
+   '<label>Average AI level<input type="range" id="esAvg" min="5" max="95" step="1" value="50"><b id="esAvgV"></b></label>'+
+   '<label style="grid-template-columns:170px 1fr"><span>Legend team</span><span><input type="checkbox" id="esLeg" checked> include one level 1000 team (perfect driving, blocks everything)</span></label></div>'+
+   '<div class="scol"><h3>Your team</h3><label>Team number<input type="text" id="esNum" maxlength="6" value="35858"><span></span></label>'+
+   '<label>Your robot<select id="esRobot">'+RN.map(function(n,i){return '<option value="'+i+'">'+n+'</option>'}).join('')+'</select><span></span></label></div></div>'+
+   '<p class="note">Every real '+F.season+'–'+String(F.season+1).slice(2)+' FTC event in the world (from FIRST’s event data via FTCScout, '+F.fetched+'). You play it with the teams really registered there; if its team list isn’t published yet (championships are filled by advancement), it is filled with teams from that region, strongest first for a championship. Team strength is estimated from experience, shifted by the average level. Or pick <b>Custom event</b> for made-up teams. You play 6 qualification matches (2 vs 2), then alliance selection and playoffs.</p></div>';
+  function evs(){var rc=$('esRg').value;return F.ev.filter(function(e){return rc==='W'?e[2]==='W':(e[3]===rc&&e[2]!=='W')})}
+  function fillEv(){var L=evs();$('esEv').innerHTML=L.map(function(e){return '<option value="'+e[0]+'">'+fdate(e[4])+' · '+e[1]+(e[6].length?' ('+e[6].length+' teams)':'')+'</option>'}).join('')+'<option value="custom">Custom event (made-up teams)</option>';info()}
+  function info(){var c=$('esEv').value==='custom',e=F.ev.filter(function(x){return x[0]===$('esEv').value})[0];$('esNameRow').style.display=c?'':'none';$('esInfo').style.display=c||!e?'none':'';
+   if(e){var real=e[6].length>=8;$('esN').value=real?Math.min(60,Math.max(10,e[6].filter(function(n){return String(n)!==$('esNum').value}).length)):($('esN').value>=10?$('esN').value:23);$('esN').disabled=real;
+    $('esInfo').innerHTML='<h3>'+e[1]+'</h3><div class="kv"><div><small>Date</small><b>'+fdate(e[4])+'</b></div><div><small>Type</small><b>'+TYN[e[2]]+'</b></div><div><small>Where</small><b>'+(e[5]||'–')+'</b></div><div><small>Teams registered</small><b>'+e[6].length+'</b></div></div>'+(e[6].indexOf(+$('esNum').value)>=0?'<p class="note" style="margin:8px 0 0">Your team is registered for this event.</p>':'')}else $('esN').disabled=false;
+   $('esN').dispatchEvent(new Event('input'))}
+  $('esRg').value=ftHome('35858');$('esRg').addEventListener('change',fillEv);$('esEv').addEventListener('change',info);$('esNum').addEventListener('change',function(){var h=ftHome($('esNum').value.replace(/\D/g,''));if(RS.some(function(r){return r[0]===h}))$('esRg').value=h;fillEv()});
+  function u(){$('esNV').textContent=$('esN').value+' teams'+($('esN').disabled?' (registered)':'');$('esAvgV').textContent=$('esAvg').value}['esN','esAvg'].forEach(function(i){$(i).addEventListener('input',u)});
+  try{$('esRobot').value=localStorage.getItem('bb_model')||'0'}catch(x){}fillEv();u()}
+ function FT_create(){var F=window.BBFTC,code=$('esEv').value,e=F.ev.filter(function(x){return x[0]===code})[0],avg=+$('esAvg').value,me=($('esNum').value.replace(/\D/g,'')||'35858'),n=+$('esN').value,used={};used[me]=1;
+  var nums=e[6].map(String).filter(function(x){return x!==me});nums.forEach(function(x){used[x]=1});
+  if(nums.length<8){/* team list not published yet: teams from the same region (strongest first for a championship; anyone, for Worlds) */
+   var pool={};F.ev.forEach(function(x){if(e[2]==='W'||x[3]===e[3])x[6].forEach(function(t){t=String(t);if(!used[t])pool[t]=1})});var P=Object.keys(pool).map(function(t){var r=F.t[t];return{t:t,lv:ftLvl(r?r[4]:F.season,avg),k:Math.random()}});
+   P.sort(function(a,b){return e[2]==='C'?(b.lv-a.lv):(a.k-b.k)});P.slice(0,Math.max(0,n-nums.length)).forEach(function(p){nums.push(p.t)})}
+  BAG=[];var T=[{id:0,num:me,name:'Your team',lvl:'you',model:+$('esRobot').value,me:1}];nums.forEach(function(x,i){var r=F.t[x]||['Team '+x,'','','',F.season];T.push({id:i+1,num:x,name:r[0],lvl:ftLvl(r[4],avg),model:deal()})});
+  if($('esLeg').checked&&T.length>1){var lg=1+Math.floor(Math.random()*(T.length-1));T[lg].lvl=1000}
+  E={name:e[1],teams:T,phase:'qual',quals:sched(T.length),q:0,alli:[],sel:null,po:null,champ:null};save();hub()}
  /* real event: the real Ontario teams near that qualifier (or the strongest ones for Provincials), with strength estimated from how long each team has competed */
  function createReal(){var RD=bbRealData(),ev=$('esEv').value,n=+$('esN').value,avg=+$('esAvg').value,me=($('esNum').value.replace(/\D/g,'')||'35858'),prov=ev==='prov',ei=prov?-1:+ev;
   var pool=RD.roster.filter(function(r){return String(r[0])!==me}).map(function(r){var yrs=2027-r[3],base=yrs>=7?72:yrs>=5?63:yrs>=3?53:yrs>=2?45:36;return{r:r,lv:Math.round(Math.max(5,Math.min(98,base+rnd(-14,14)+(avg-50)*.6))),near:!prov&&RD.near[RD.areaOf(r[2])].indexOf(ei)>=0,k:Math.random()}});
@@ -33,7 +69,7 @@
   BAG=[];var T=[{id:0,num:me,name:'Your team',lvl:'you',model:+$('esRobot').value,me:1}];pickd.forEach(function(p,i){T.push({id:i+1,num:String(p.r[0]),name:p.r[1],lvl:p.lv,model:deal()})});
   if($('esLeg').checked){var lg=1+Math.floor(Math.random()*n);T[lg].lvl=1000}
   E={name:prov?'Ontario Provincial Championship':RD.events[ei][0],teams:T,phase:'qual',quals:sched(T.length),q:0,alli:[],sel:null,po:null,champ:null};save();hub()}
- function create(){if($('esEv')&&$('esEv').value!=='custom'&&window.bbRealData){createReal();return}var n=+$('esN').value,avg=+$('esAvg').value,me=($('esNum').value.replace(/\D/g,'')||'35858'),used={};used[me]=1;
+ function create(){if($('esEv')&&$('esEv').value!=='custom'&&window.BBFTC&&$('esRg')){FT_create();return}if($('esEv')&&$('esEv').value!=='custom'&&window.bbRealData){createReal();return}var n=+$('esN').value,avg=+$('esAvg').value,me=($('esNum').value.replace(/\D/g,'')||'35858'),used={};used[me]=1;
   BAG=[];var T=[{id:0,num:me,name:'Your team',lvl:'you',model:+$('esRobot').value,me:1}];
   for(var i=1;i<=n;i++){var num;do{num=String(Math.floor(rnd(1000,40000)))}while(used[num]);used[num]=1;var lv=Math.round(Math.max(1,Math.min(100,avg+(Math.random()+Math.random()+Math.random()-1.5)*42)));T.push({id:i,num:num,name:pick(ADJ)+' '+pick(NOUN),lvl:lv,model:deal()})}
   if($('esLeg').checked){var lg=1+Math.floor(Math.random()*n);T[lg].lvl=1000;T[lg].name='The Legends'}
