@@ -4,6 +4,7 @@
    Your matches are played for real in the sim; every AI-only match is simulated from the teams' skill levels and robots. */
 (function(){var O=document.getElementById('bbev');if(!O)return;function $(i){return document.getElementById(i)}
  var RN=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Omega','19705 Vespa'],MF=[1,.86,.9,1.1,.95,.95,1.05]/* how strong each robot is in simulated matches (35858, 35857, 118, 36077, 11329, 22242, 19705) */,E=null,tab='rank';
+ var BAG=[];function deal(){if(!BAG.length){BAG=RN.map(function(_,i){return i});for(var i=BAG.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=BAG[i];BAG[i]=BAG[j];BAG[j]=t}}return BAG.pop()}/* robots for AI teams are dealt from a shuffled deck of all seven, so every robot appears about equally often (counts never differ by more than one per deck) */
  window.bbSetTitle=function(t){['sbQT','rsQT'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=t})};
  var ADJ=['Buzzing','Golden','Hex','Pollen','Turbo','Iron','Quantum','Rapid','Electric','Hyper','Cosmic','Wild','Brave','Nectar','Clever','Lucky','Atomic','Silver','Neon','Rocket'],NOUN=['Bees','Bots','Hornets','Drones','Gears','Wasps','Titans','Knights','Comets','Falcons','Rovers','Sparks','Engineers','Hive','Stingers','Owls','Pistons','Circuits','Builders','Makers'];
  var HEADLESS=false,VIEW=null;
@@ -29,12 +30,12 @@
  function createReal(){var RD=bbRealData(),ev=$('esEv').value,n=+$('esN').value,avg=+$('esAvg').value,me=($('esNum').value.replace(/\D/g,'')||'35858'),prov=ev==='prov',ei=prov?-1:+ev;
   var pool=RD.roster.filter(function(r){return String(r[0])!==me}).map(function(r){var yrs=2027-r[3],base=yrs>=7?72:yrs>=5?63:yrs>=3?53:yrs>=2?45:36;return{r:r,lv:Math.round(Math.max(5,Math.min(98,base+rnd(-14,14)+(avg-50)*.6))),near:!prov&&RD.near[RD.areaOf(r[2])].indexOf(ei)>=0,k:Math.random()}});
   pool.sort(function(a,b){return prov?(b.lv-a.lv):((b.near-a.near)||(a.k-b.k))});var pickd=pool.slice(0,n);
-  var T=[{id:0,num:me,name:'Your team',lvl:'you',model:+$('esRobot').value,me:1}];pickd.forEach(function(p,i){T.push({id:i+1,num:String(p.r[0]),name:p.r[1],lvl:p.lv,model:Math.floor(Math.random()*RN.length)/* any of the robots, evenly (1 in 7 each) */})});
+  BAG=[];var T=[{id:0,num:me,name:'Your team',lvl:'you',model:+$('esRobot').value,me:1}];pickd.forEach(function(p,i){T.push({id:i+1,num:String(p.r[0]),name:p.r[1],lvl:p.lv,model:deal()})});
   if($('esLeg').checked){var lg=1+Math.floor(Math.random()*n);T[lg].lvl=1000}
   E={name:prov?'Ontario Provincial Championship':RD.events[ei][0],teams:T,phase:'qual',quals:sched(T.length),q:0,alli:[],sel:null,po:null,champ:null};save();hub()}
  function create(){if($('esEv')&&$('esEv').value!=='custom'&&window.bbRealData){createReal();return}var n=+$('esN').value,avg=+$('esAvg').value,me=($('esNum').value.replace(/\D/g,'')||'35858'),used={};used[me]=1;
-  var T=[{id:0,num:me,name:'Your team',lvl:'you',model:+$('esRobot').value,me:1}];
-  for(var i=1;i<=n;i++){var num;do{num=String(Math.floor(rnd(1000,40000)))}while(used[num]);used[num]=1;var lv=Math.round(Math.max(1,Math.min(100,avg+(Math.random()+Math.random()+Math.random()-1.5)*42)));T.push({id:i,num:num,name:pick(ADJ)+' '+pick(NOUN),lvl:lv,model:Math.floor(Math.random()*RN.length)/* any of the robots, evenly (1 in 7 each) */})}
+  BAG=[];var T=[{id:0,num:me,name:'Your team',lvl:'you',model:+$('esRobot').value,me:1}];
+  for(var i=1;i<=n;i++){var num;do{num=String(Math.floor(rnd(1000,40000)))}while(used[num]);used[num]=1;var lv=Math.round(Math.max(1,Math.min(100,avg+(Math.random()+Math.random()+Math.random()-1.5)*42)));T.push({id:i,num:num,name:pick(ADJ)+' '+pick(NOUN),lvl:lv,model:deal()})}
   if($('esLeg').checked){var lg=1+Math.floor(Math.random()*n);T[lg].lvl=1000;T[lg].name='The Legends'}
   E={name:$('esName').value.trim()||'Event',teams:T,phase:'qual',quals:sched(T.length),q:0,alli:[],sel:null,po:null,champ:null};save();hub()}
  /* qualification schedule: 6 rounds; in every round each team plays once, shuffled into 2v2 matches; spare spots are filled by SURROGATE teams (their result does not count for them) */
