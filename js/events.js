@@ -84,7 +84,7 @@
  function pw(t){return t.lvl>=1000?1.8:t.lvl/100}
  function pois(l){var L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random()}while(p>L&&k<40);return k-1}
  function simAll(a,b){var A=a.map(team),Bt=b.map(team),def=function(X){var m=0;X.forEach(function(t){var p=pw(t);m=Math.max(m,t.lvl>=1000?.42:p>=.85?.12*p:p>=.6?.05:0)});return m};
-  function side(X,Y){var O=0;X.forEach(function(t){O+=Math.pow(Math.min(pw(t),1.8),1.2)*MF[t.model||0]});var tips=pois(Math.max(.05,(O*5.5+.5)*(1-def(Y))*rnd(.8,1.2))),
+  function side(X,Y){var O=0;X.forEach(function(t){var r=Math.random(),bk=r<.045?.85:r<.0495?.6:r<.05?.3:1;/* breakdowns: 5% (90% minor, 9% medium, 1% major) */if(Math.random()<.154)bk*=.92;/* brownouts */O+=Math.pow(Math.min(pw(t),1.8),1.2)*MF[t.model||0]*bk});var tips=pois(Math.max(.05,(O*5.5+.5)*(1-def(Y))*rnd(.8,1.2))),
    leave=0,ap=0,tp=0,fouls=0,auto=0;X.forEach(function(t){var p=Math.min(pw(t),1);if(Math.random()<.55+.45*p)leave+=3;if(Math.random()<.15+.6*p)ap+=5;if(Math.random()<.2+.75*p)tp+=5;fouls+=t.lvl>=1000?0:pois(Math.pow(1-p,2)*1.3)});
    var atips=0;for(var i=0;i<tips;i++)if(Math.random()<.12)atips++;var cell=Math.min(6,pois(.6+O*.8)),garden=0;for(var g=0;g<4;g++)if(Math.random()<.72)garden++;var fl=0;X.forEach(function(t){if(t.model===2&&pw(t)>.5&&Math.random()<.35)fl+=5+2*Math.floor(rnd(2,6))});
    return{tips:tips,leave:leave,park:ap+tp,hive:tips*20+cell*2,cellP:cell*2,flower:fl,garden:garden,fouls:fouls,auto:leave+ap+atips*20,ap:ap}}
@@ -135,7 +135,7 @@
   LIVE=info;try{localStorage.setItem('bb_model',String(mt.model))}catch(x){}
   if(window.bbApplyAuto)bbApplyAuto(mt.model);BBSIM.setModel(mt.model);var o={};o[mode]=slots.map(function(s){return team(ids[s]).model});BBSIM.setAIModels(o);BBSIM.setAILevels(slots.map(function(s){return team(ids[s]).lvl}));BBSIM.setAINames(slots.map(function(s){return tn(ids[s])}));if(mt.yc)CC[0]='Y';slots.forEach(function(s,k){var t=team(ids[s]);if(t&&t.yc)CC[k+1]='Y'});BBSIM.setCarryCards(info.kind==='q'?CC:{});LIVE.ids=[me].concat(slots.map(function(s){return ids[s]}));LIVE.slots=slots;
   var cm=document.getElementById('cfgMode');cm.value=mode;cm.dispatchEvent(new Event('change'));BBSIM.setLabels({b1:mt.num,b2:ids.b2!=null?tn(ids.b2):'',r1:ids.r1!=null?tn(ids.r1):'',r2:ids.r2!=null?tn(ids.r2):''});
-  var sp=window.bbStartPose?bbStartPose():{x:.6,z:-1.587,psi:-Math.PI/2};BBSIM.setStart(sp.x,sp.z,sp.psi);window.BB_RANKED=false;/* event matches are not on the leaderboard */BBSIM.restart();
+  var sp=window.bbStartPose?bbStartPose():{x:.6,z:-1.587,psi:-Math.PI/2};BBSIM.setStart(sp.x,sp.z,sp.psi);window.BB_RANKED=false;/* event matches are not on the leaderboard */window.BB_FORCEBRK=true;/* breakdowns and brownouts are always on at events */BBSIM.restart();
   O.hidden=true;if(window.bbMenu){bbMenu.st.inGame=true;bbMenu.close()}}
  var origRes=window.bbShowResults;window.bbShowResults=function(d){if(LIVE&&LIVE.kind==='q'&&E&&E.quals[LIVE.i]){try{var mq=E.quals[LIVE.i],keep=mq.res,meRed=mq.red.some(function(id){return team(id).me}),br=d.br||{b:{},r:{}},S2=function(t,tips){var x=br[t]||{};return{leave:x.leave||0,park:x.park||0,tips:tips}};
    var my={nf:d.blue-(br.b.foul||0),tips:d.bt,auto:br.b.leave||0,end:br.b.park||0,rp:rp(d.blue,d.red,S2('b',d.bt))},op={nf:d.red-(br.r.foul||0),tips:d.rt,auto:br.r.leave||0,end:br.r.park||0,rp:rp(d.red,d.blue,S2('r',d.rt))};

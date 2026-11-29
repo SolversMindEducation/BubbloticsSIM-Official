@@ -15,17 +15,17 @@
   turn:{l:'Turn speed',u:'rpm',min:20,max:300,step:5,dp:0},
   bps:{l:'Fire rate',u:'bps',min:.5,max:60,step:.5,dp:1},
   sotm:{l:'Shoot on the move',u:'%',min:0,max:100,step:5,dp:0}};
- var M={balls:null,nopen:false,bot:false,stats:{}};
- try{var sv=JSON.parse(localStorage.getItem('bb_mods')||'null');if(sv){M.balls=sv.balls==null?null:+sv.balls;M.nopen=!!sv.nopen;M.bot=!!sv.bot;M.stats=sv.stats||{}}}catch(x){}
+ var M={balls:null,nopen:false,bot:false,brk:false,stats:{}};
+ try{var sv=JSON.parse(localStorage.getItem('bb_mods')||'null');if(sv){M.balls=sv.balls==null?null:+sv.balls;M.nopen=!!sv.nopen;M.bot=!!sv.bot;M.brk=!!sv.brk;M.stats=sv.stats||{}}}catch(x){}
  window.BB_MODS=M;
  function robot(){var r=$('bbRobot');var v=r?+r.value:0;return v>=0&&v<=6?v:0}
  function stats(m){var d=DEF.bots[m],s=M.stats[m]||{};return{drive:s.drive!=null?s.drive:d.drive,turn:s.turn!=null?s.turn:d.turn,bps:s.bps!=null?s.bps:d.bps,sotm:s.sotm!=null?s.sotm:d.sotm}}
  /* M.full: the stats sim.js uses for the modded robot, complete for every robot (your changes over the normal stats) */
  function publish(){var st={};for(var m=0;m<7;m++)st[m]=stats(m);M.full=st}
  function ballsOn(){return M.balls!=null&&M.balls!==DEF.pollen}
- window.bbModsActive=function(){return ballsOn()||M.nopen||M.bot};
- function summary(){var o=[];if(ballsOn())o.push(M.balls+' balls');if(M.nopen)o.push('no penalties');if(M.bot)o.push('modded robot');return o.length?o.join(' · ')+' · not on the leaderboard':'Off'}
- function save(){publish();try{localStorage.setItem('bb_mods',JSON.stringify({balls:M.balls,nopen:M.nopen,bot:M.bot,stats:M.stats}))}catch(x){}[].slice.call(document.querySelectorAll('.bbModsSub')).forEach(function(e){e.textContent=summary()})}
+ window.bbModsActive=function(){return ballsOn()||M.nopen||M.bot||M.brk};
+ function summary(){var o=[];if(ballsOn())o.push(M.balls+' balls');if(M.nopen)o.push('no penalties');if(M.bot)o.push('modded robot');if(M.brk)o.push('breakdowns');return o.length?o.join(' · ')+' · not on the leaderboard':'Off'}
+ function save(){publish();try{localStorage.setItem('bb_mods',JSON.stringify({balls:M.balls,nopen:M.nopen,bot:M.bot,brk:M.brk,stats:M.stats}))}catch(x){}[].slice.call(document.querySelectorAll('.bbModsSub')).forEach(function(e){e.textContent=summary()})}
  var scr=document.querySelector('[data-s="mods"]');
  function fmt(k,v){var b=BARS[k];return (b.dp?v.toFixed(b.dp):Math.round(v))+' '+b.u}
  function valOf(k){return k==='balls'?(M.balls==null?DEF.pollen:M.balls):stats(robot())[k]}
@@ -47,7 +47,7 @@
  if(scr){
   scr.addEventListener('click',function(e){var b=e.target.closest('[data-mt] button');if(!b)return;M[b.parentNode.dataset.mt]=b.dataset.v==='1';save();draw()});
   $('mdRevert').addEventListener('click',function(){delete M.stats[robot()];save();draw()});
-  $('mdOff').addEventListener('click',function(){M.balls=null;M.nopen=false;M.bot=false;save();draw()});
+  $('mdOff').addEventListener('click',function(){M.balls=null;M.nopen=false;M.bot=false;M.brk=false;save();draw()});
   $('mdBack').addEventListener('click',function(){if(window.bbMenuBack)bbMenuBack()});
   new MutationObserver(function(){if(scr.classList.contains('on'))draw()}).observe(scr,{attributes:true,attributeFilter:['class']});
   var rs=$('bbRobot');if(rs)rs.addEventListener('change',function(){if(scr.classList.contains('on'))draw()})}

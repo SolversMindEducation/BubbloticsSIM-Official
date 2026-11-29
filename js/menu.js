@@ -80,7 +80,7 @@
   if(window.BBSIM){var sp=bbStartPose();BBSIM.setStart(sp.x,sp.z,sp.psi)}
   setSel('cfgD',D.value,'input');setSel('cfgT',T.value,'input');
   var LV=$('bbLeg').checked?1000:+$('bbLvl').value;setSel('cfgDif',LV>=97?'impossible':LV>=70?'hard':LV>=35?'normal':'easy','change');if(window.BBSIM&&BBSIM.setAILevels){BBSIM.setLabels(null);BBSIM.setAINames(null);BBSIM.setAILevels([LV,LV,LV])}setSel('cfgMode',st.play==='solo'?'solo':$('bbMode').value,'change');
-  if(window.BBSIM)BBSIM.restart();window.BB_RANKED=true;/* a singleplayer match from the menu: its score can go on the leaderboard */st.inGame=true;chip();close()}
+  window.BB_FORCEBRK=false;/* solo and AI matches: breakdowns only if the modifier is on */if(window.BBSIM)BBSIM.restart();window.BB_RANKED=true;/* a singleplayer match from the menu: its score can go on the leaderboard */st.inGame=true;chip();close()}
 
  /* ---------- navigation ---------- */
  M.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(b){if(b.getAttribute('data-go')==='settings')st.setFrom=b.getAttribute('data-from')||'main';if(b.getAttribute('data-go')==='mods')st.modFrom=b.getAttribute('data-from')||'config';show(b.getAttribute('data-go'));return}
