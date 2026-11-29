@@ -238,3 +238,8 @@ body.rec-nohud #sb2{display:none!important}body.bb-shade #simstage2 canvas{filte
 #bbev .rpack,#bbsn .rpack{width:170px}
 @media (max-width:520px){.rpack{width:calc(50% - 5px)}}
 #bbmenu.cfgmode.packpick .bbbody{grid-template-columns:minmax(0,1fr)!important}#bbmenu.cfgmode.packpick .bbleft{display:none!important}
+/* pack page: the robot in its bubble on the left, the packs in a column on the right */
+#bbmenu.cfgmode.packpick #bbStrip{top:0;bottom:0;left:auto;right:0;width:min(46%,620px);border-top:0;border-left:1px solid #1f3560;overflow:auto;display:flex;flex-direction:column;justify-content:center;padding:18px 18px}
+#bbmenu.cfgmode.packpick #bbStrip .rcards.packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#bbmenu.cfgmode.packpick #bbStrip .rpack{width:auto}
+#bbmenu.cfgmode.packpick #bbstageGL,#bbmenu.cfgmode.packpick #bbstage2D,#bbmenu.cfgmode.packpick #bbstageFX{transform:translateX(-23%) scale(.85)}
