@@ -3,6 +3,7 @@
 <script src="js/data/robot-35857.js"></script>
 <script src="js/data/robot-118.js"></script>
 <script src="js/data/robot-36077.js"></script>
+<script src="js/data/robot-11329.js"></script>
 <script src="js/config.js"></script><script src="js/sim.js"></script><link rel="stylesheet" href="css/fullscreen.css">
 
 <link rel="stylesheet" href="css/menu.css">
@@ -72,7 +73,7 @@
       <div class="msrow"><label>Alliance</label><select disabled><option>Blue</option></select></div>
       <div class="msrow"><label for="bbCamSel">Camera</label><select id="bbCamSel"><option value="0">Third person</option><option value="1">Front</option><option value="2">Full field</option><option value="3">Driver POV</option></select></div>
       <div class="msrow"><label>Spawnpoint</label><button type="button" id="bbSpawnBtn" class="msbtn">Customize</button></div>
-      <div class="bbrow" data-strip-src><label for="bbRobot">Robot</label><select id="bbRobot"><option value="0">35858 Bubblebee</option><option value="1">35857 Bubbleworks</option><option value="2">118 Everybot</option><option value="3">36077 Supernova</option></select></div>
+      <div class="bbrow" data-strip-src><label for="bbRobot">Robot</label><select id="bbRobot"><option value="0">35858 Bubblebee</option><option value="1">35857 Bubbleworks</option><option value="2">118 Everybot</option><option value="3">36077 Supernova</option><option value="4">11329 ICE Robotics</option></select></div>
       <h3 class="bbh3">Robot speed</h3>
       <div class="bbrow"><label for="bbD">Drive</label><input type="range" id="bbD" min="10" max="100" step="1" value="100"><output id="bbDV" for="bbD"></output></div>
       <div class="bbrow"><label for="bbT">Turn</label><input type="range" id="bbT" min="10" max="100" step="1" value="100"><output id="bbTV" for="bbT"></output></div>
@@ -135,7 +136,7 @@
     <div style="max-width:560px;margin-top:6px">
      <div class="bbrow"><label for="otName">New event</label><input type="text" id="otName" maxlength="28" placeholder="Event name"></div>
      <div class="bbrow"><label for="otPer">Matches each</label><select id="otPer"><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option></select></div>
-     <div class="bbrow"><label for="otRobot">Your robot</label><select id="otRobot"><option value="0">35858 Bubblebee</option><option value="1">35857 Bubbleworks</option><option value="2">118 Everybot</option><option value="3">36077 Supernova</option></select></div>
+     <div class="bbrow"><label for="otRobot">Your robot</label><select id="otRobot"><option value="0">35858 Bubblebee</option><option value="1">35857 Bubbleworks</option><option value="2">118 Everybot</option><option value="3">36077 Supernova</option><option value="4">11329 ICE Robotics</option></select></div>
     </div>
     <div class="bblist">
      <button type="button" class="bbitem go" id="otCreate">Create event</button>
@@ -161,7 +162,7 @@
      <div class="bbrow"><label for="ocName">Name</label><input type="text" id="ocName" maxlength="24" placeholder="My lobby"></div>
      <div class="bbrow"><label for="ocMode">Match</label><select id="ocMode"><option value="1v1">1v1</option><option value="1v2">1v2</option><option value="2v1">2v1</option><option value="2v2" selected>2v2</option></select></div>
      <div class="bbrow"><label for="ocDif">AI level</label><select id="ocDif"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="impossible">Impossibly impossible</option></select></div>
-     <div class="bbrow"><label for="ocRobot">Your robot</label><select id="ocRobot"><option value="0">35858 Bubblebee</option><option value="1">35857 Bubbleworks</option><option value="2">118 Everybot</option><option value="3">36077 Supernova</option></select></div>
+     <div class="bbrow"><label for="ocRobot">Your robot</label><select id="ocRobot"><option value="0">35858 Bubblebee</option><option value="1">35857 Bubbleworks</option><option value="2">118 Everybot</option><option value="3">36077 Supernova</option><option value="4">11329 ICE Robotics</option></select></div>
      <h3 class="bbh3" style="margin-top:6px">Robots for empty spots (AI)</h3><div id="ocAi"></div>
      <p class="bbnote">You are Blue 1 and your computer runs the match. Anyone can join from the lobby list; spots nobody takes are played by AI.</p>
     </div>
@@ -177,7 +178,7 @@
     <h2 class="bbtitle" id="olName">Lobby</h2>
     <div id="olSlots" class="onslots"></div>
     <div style="max-width:560px;margin-top:10px">
-     <div class="bbrow"><label for="olRobot">Your robot</label><select id="olRobot"><option value="0">35858 Bubblebee</option><option value="1">35857 Bubbleworks</option><option value="2">118 Everybot</option><option value="3">36077 Supernova</option></select></div>
+     <div class="bbrow"><label for="olRobot">Your robot</label><select id="olRobot"><option value="0">35858 Bubblebee</option><option value="1">35857 Bubbleworks</option><option value="2">118 Everybot</option><option value="3">36077 Supernova</option><option value="4">11329 ICE Robotics</option></select></div>
      <div class="bbrow" id="olDifRow"><label for="olDif">AI level</label><select id="olDif"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option><option value="impossible">Impossibly impossible</option></select></div>
     </div>
     <p class="bbnote" id="olMsg"></p>
@@ -202,7 +203,7 @@
    <div class="bbscr bbsubs" data-s="leaderboard">
     <h2 class="bbtitle">Leaderboard</h2>
     <div class="lbtabs" id="lbModes" role="group" aria-label="Match mode"><button type="button" data-m="solo">Solo</button><button type="button" data-m="2v0">2v0</button></div>
-    <div class="lbbots" id="lbBots" role="group" aria-label="Robot"><button type="button" data-r="35858"><b>35858</b><span>Bubblebee</span></button><button type="button" data-r="35857"><b>35857</b><span>Bubbleworks</span></button><button type="button" data-r="118"><b>118</b><span>Everybot</span></button><button type="button" data-r="36077"><b>36077</b><span>Supernova</span></button></div>
+    <div class="lbbots" id="lbBots" role="group" aria-label="Robot"><button type="button" data-r="35858"><b>35858</b><span>Bubblebee</span></button><button type="button" data-r="35857"><b>35857</b><span>Bubbleworks</span></button><button type="button" data-r="118"><b>118</b><span>Everybot</span></button><button type="button" data-r="36077"><b>36077</b><span>Supernova</span></button><button type="button" data-r="11329"><b>11329</b><span>ICE</span></button></div>
     <div class="lbhead"><span id="lbTitle">Solo</span><span id="lbSub">35858 Bubblebee</span></div>
     <div class="lbpod" id="lbPod"></div>
     <div class="lbcols" id="lbCols"><span>#</span><span>Driver</span><span>Score</span></div>
@@ -237,6 +238,7 @@
      <div class="crdr"><b>35857</b><span>Bubbleworks</span><small>FTC</small></div>
      <div class="crdr"><b>118</b><span>Robonauts</span><small>FRC</small></div>
      <div class="crdr"><b>36077</b><span>Supernova</span><small>FTC</small></div>
+     <div class="crdr"><b>11329</b><span>ICE Robotics</span><small>FTC</small></div>
     </div>
     <div class="bblist" style="margin-top:22px">
      <button type="button" class="bbitem" data-go="main">Back</button>
@@ -292,7 +294,7 @@
   <div class="bbright">
    <div class="rstrip big" id="bbStrip"><div class="rsh"><h3>Robots</h3><span>Pick the robot you drive</span></div><div class="rcards" data-sel="bbRobot"></div></div>
    <canvas id="bbstage2D" aria-hidden="true"></canvas><canvas id="bbstageGL" aria-hidden="true"></canvas><canvas id="bbstageFX" aria-hidden="true"></canvas>
-   <div class="bbinfo"><button type="button" class="bbarrow" id="bbPrev" aria-label="Previous robot">&lsaquo;</button><div class="bbnum" id="bbNum">35858</div><div><b id="bbRName">Bubblebee</b><span id="bbRSub">Bubblotics, FTC</span><span class="bbcount"><span class="bbdots2" id="bbDots"><i></i><i></i><i></i><i></i></span><span id="bbCount">1/4</span></span></div><button type="button" class="bbarrow" id="bbNext" aria-label="Next robot">&rsaquo;</button></div>
+   <div class="bbinfo"><button type="button" class="bbarrow" id="bbPrev" aria-label="Previous robot">&lsaquo;</button><div class="bbnum" id="bbNum">35858</div><div><b id="bbRName">Bubblebee</b><span id="bbRSub">Bubblotics, FTC</span><span class="bbcount"><span class="bbdots2" id="bbDots"><i></i><i></i><i></i><i></i><i></i></span><span id="bbCount">1/5</span></span></div><button type="button" class="bbarrow" id="bbNext" aria-label="Next robot">&rsaquo;</button></div>
   </div>
  </div>
  <footer class="bbfoot"><span><kbd>&uarr;&darr;</kbd>Move</span><span><kbd>&larr;&rarr;</kbd>Robot</span><span><kbd>Enter</kbd>Select</span><span><kbd>Esc</kbd>Back</span></footer>

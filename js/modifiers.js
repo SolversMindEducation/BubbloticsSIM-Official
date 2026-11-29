@@ -7,8 +7,8 @@
    Saved in this browser (bb_mods). */
 (function(){
  function $(i){return document.getElementById(i)}
- var DEF=(window.BBSIM&&BBSIM.modDefaults)?BBSIM.modDefaults():{pollen:60,turn:81,bots:[{drive:500,turn:81,bps:12.5,sotm:100},{drive:500,turn:81,bps:3.1,sotm:100},{drive:500,turn:81,bps:.8,sotm:40},{drive:500,turn:81,bps:57,sotm:100}]};
- var NAMES=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova'];
+ var DEF=(window.BBSIM&&BBSIM.modDefaults)?BBSIM.modDefaults():{pollen:60,turn:81,bots:[{drive:500,turn:81,bps:12.5,sotm:100},{drive:500,turn:81,bps:3.1,sotm:100},{drive:500,turn:81,bps:.8,sotm:40},{drive:500,turn:81,bps:57,sotm:100},{drive:500,turn:81,bps:40,sotm:100}]};
+ var NAMES=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics'];
  /* each bar: label, unit, range and the step of one arrow click */
  var BARS={balls:{l:'Balls on the field',u:'pollen',min:0,max:Math.max(30,DEF.pollen*3),step:Math.max(1,Math.round(DEF.pollen/12)),dp:0},
   drive:{l:'Drive speed',u:'rpm',min:100,max:1500,step:25,dp:0},
@@ -18,10 +18,10 @@
  var M={balls:null,nopen:false,bot:false,stats:{}};
  try{var sv=JSON.parse(localStorage.getItem('bb_mods')||'null');if(sv){M.balls=sv.balls==null?null:+sv.balls;M.nopen=!!sv.nopen;M.bot=!!sv.bot;M.stats=sv.stats||{}}}catch(x){}
  window.BB_MODS=M;
- function robot(){var r=$('bbRobot');var v=r?+r.value:0;return v>=0&&v<=3?v:0}
+ function robot(){var r=$('bbRobot');var v=r?+r.value:0;return v>=0&&v<=4?v:0}
  function stats(m){var d=DEF.bots[m],s=M.stats[m]||{};return{drive:s.drive!=null?s.drive:d.drive,turn:s.turn!=null?s.turn:d.turn,bps:s.bps!=null?s.bps:d.bps,sotm:s.sotm!=null?s.sotm:d.sotm}}
  /* M.full: the stats sim.js uses for the modded robot, complete for every robot (your changes over the normal stats) */
- function publish(){var st={};for(var m=0;m<4;m++)st[m]=stats(m);M.full=st}
+ function publish(){var st={};for(var m=0;m<5;m++)st[m]=stats(m);M.full=st}
  function ballsOn(){return M.balls!=null&&M.balls!==DEF.pollen}
  window.bbModsActive=function(){return ballsOn()||M.nopen||M.bot};
  function summary(){var o=[];if(ballsOn())o.push(M.balls+' balls');if(M.nopen)o.push('no penalties');if(M.bot)o.push('modded robot');return o.length?o.join(' · ')+' · not on the leaderboard':'Off'}

@@ -1,7 +1,7 @@
 :is(#bbev,#bbonev){position:fixed;inset:0;z-index:1400;background:#0d0f14;color:#e6e9f0;font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 :is(#bbev,#bbonev)[hidden]{display:none}
 :is(#bbev,#bbonev) .eh{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid #262b36}
-:is(#bbev,#bbonev) .eh h2{margin:0;font:700 24px "Exo 2",system-ui,sans-serif}:is(#bbev,#bbonev) .eh .evph{color:#9aa6bd;font-size:14px}
+:is(#bbev,#bbonev) .eh h2{margin:0;font:700 24px Fredoka,system-ui,sans-serif}:is(#bbev,#bbonev) .eh .evph{color:#9aa6bd;font-size:14px}
 :is(#bbev,#bbonev) .eh .sp{flex:1}
 :is(#bbev,#bbonev) button{font:700 14px Nunito,system-ui,sans-serif;color:#e6e9f0;background:#1a1f2a;border:1px solid #333b4b;border-radius:8px;padding:7px 14px;cursor:pointer}
 :is(#bbev,#bbonev) button:hover{border-color:#6fd3ff}:is(#bbev,#bbonev) button.go{background:#2f7fd0;border-color:#2f7fd0}:is(#bbev,#bbonev) button.go:hover{background:#3a8fe4}
@@ -38,7 +38,7 @@
 :is(#bbev,#bbonev) .qm [data-tp],:is(#bbev,#bbonev) .rk [data-tp],:is(#bbev,#bbonev) .ac [data-tp],:is(#bbev,#bbonev) .ai [data-tp]{text-decoration:none}:is(#bbev,#bbonev) .qm [data-tp]:hover,:is(#bbev,#bbonev) .rk [data-tp]:hover{text-decoration:underline}
 :is(#bbev,#bbonev) table.rk{font:600 13px Nunito,system-ui,sans-serif}:is(#bbev,#bbonev) table.rk td:nth-child(2){max-width:220px;overflow:hidden;text-overflow:ellipsis}:is(#bbev,#bbonev) .qv>div:last-child{overflow:auto}
 :is(#bbev,#bbonev) .qv{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:26px}
-:is(#bbev,#bbonev) .qh{display:flex;align-items:baseline;gap:12px;margin:0 0 8px}:is(#bbev,#bbonev) .qh h3{margin:0;font:800 22px "Exo 2",system-ui,sans-serif;letter-spacing:.02em}:is(#bbev,#bbonev) .qh span{color:#9aa6bd;font-size:14px}
+:is(#bbev,#bbonev) .qh{display:flex;align-items:baseline;gap:12px;margin:0 0 8px}:is(#bbev,#bbonev) .qh h3{margin:0;font:800 22px Fredoka,system-ui,sans-serif;letter-spacing:.02em}:is(#bbev,#bbonev) .qh span{color:#9aa6bd;font-size:14px}
 :is(#bbev,#bbonev) .qbar{height:5px;border-radius:99px;background:#232a38;overflow:hidden;margin-bottom:12px}:is(#bbev,#bbonev) .qbar i{display:block;height:100%;background:#f5c542}
 :is(#bbev,#bbonev) .seg{display:inline-flex;gap:4px;padding:4px;border:1px solid #2d3340;border-radius:12px;margin-bottom:12px}:is(#bbev,#bbonev) .seg button{border:0;background:transparent;color:#9aa6bd;border-radius:8px;padding:6px 14px}:is(#bbev,#bbonev) .seg button.on{background:#f2ead6;color:#14171f}
 :is(#bbev,#bbonev) .qlist{display:flex;flex-direction:column;gap:8px}
@@ -53,7 +53,7 @@
 :is(#bbev,#bbonev) .dots{display:inline-flex;gap:3px}:is(#bbev,#bbonev) .dots i{width:7px;height:7px;border-radius:50%;background:#444c5e}:is(#bbev,#bbonev) .dots i.on{background:#f5c542}
 :is(#bbev,#bbonev) table.rk td,:is(#bbev,#bbonev) table.rk th{padding:7px 8px}:is(#bbev,#bbonev) .rsv{color:#fff;font-weight:800}:is(#bbev,#bbonev) .cd{display:inline-block;width:8px;height:11px;border-radius:2px;vertical-align:middle}:is(#bbev,#bbonev) .cd.r{background:#ff3b3b}:is(#bbev,#bbonev) .cd.y{background:#ffd400}
 :is(#bbev,#bbonev) .as{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(260px,1fr);gap:24px}:is(#bbev,#bbonev) .ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-content:start}
-:is(#bbev,#bbonev) .ac{border:1px solid #2d3340;border-radius:12px;background:#141823;padding:10px 12px}:is(#bbev,#bbonev) .ac.on{border-color:#f5c542}:is(#bbev,#bbonev) .ac h4{margin:0 0 8px;font:800 15px "Exo 2",system-ui,sans-serif}
+:is(#bbev,#bbonev) .ac{border:1px solid #2d3340;border-radius:12px;background:#141823;padding:10px 12px}:is(#bbev,#bbonev) .ac.on{border-color:#f5c542}:is(#bbev,#bbonev) .ac h4{margin:0 0 8px;font:800 15px Fredoka,system-ui,sans-serif}
 :is(#bbev,#bbonev) .ar{display:flex;align-items:center;gap:10px;background:#1a1f2a;border-radius:8px;padding:8px 10px;margin-top:6px;min-height:20px;overflow:hidden;white-space:nowrap}:is(#bbev,#bbonev) .ar small{width:62px;color:#8590a6;font-weight:800;font-size:11px;flex:none}:is(#bbev,#bbonev) .ar .tnm{overflow:hidden;text-overflow:ellipsis}:is(#bbev,#bbonev) .aph{color:#6d7790;font-style:italic}
 :is(#bbev,#bbonev) .av{display:flex;flex-direction:column;gap:6px}:is(#bbev,#bbonev) .ai{display:flex;align-items:center;gap:10px;border:1px solid #2d3340;border-radius:10px;background:#141823;padding:9px 12px;white-space:nowrap}:is(#bbev,#bbonev) .ai.me{border-color:#2f7fd0}:is(#bbev,#bbonev) .ai .n{color:#8590a6;width:22px}:is(#bbev,#bbonev) .ai .tnm{flex:1;overflow:hidden;text-overflow:ellipsis}:is(#bbev,#bbonev) .ai button{padding:3px 12px}
 :is(#bbev,#bbonev) .brk2{position:relative}:is(#bbev,#bbonev) .bl{position:absolute;left:0;top:0;pointer-events:none}:is(#bbev,#bbonev) .bl path{fill:none;stroke:#c9c2b0;stroke-width:1.5}

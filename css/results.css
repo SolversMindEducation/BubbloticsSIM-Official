@@ -1,5 +1,5 @@
 #rsStatsP{position:absolute;inset:0;z-index:50;background:#070c1a;color:#eaf6ff;font-family:Nunito,system-ui,sans-serif;padding:3% 4%;overflow:auto;box-sizing:border-box}#rsStatsP[hidden]{display:none}
-#rsStatsP h3{margin:0 0 4px;font:800 26px "Exo 2",system-ui,sans-serif}#rsStatsP .sub{color:#9bb6da;font-size:13px;margin:0 0 12px}
+#rsStatsP h3{margin:0 0 4px;font:800 26px Fredoka,system-ui,sans-serif}#rsStatsP .sub{color:#9bb6da;font-size:13px;margin:0 0 12px}
 #rsStatsP table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:14px}#rsStatsP th{text-align:right;color:#9bb6da;font-weight:700;font-size:12px;letter-spacing:.04em;padding:6px 8px;border-bottom:1px solid #22365c}#rsStatsP th:first-child,#rsStatsP td:first-child{text-align:left}
 #rsStatsP td{text-align:right;padding:7px 8px;border-bottom:1px solid #16233f;font-variant-numeric:tabular-nums}#rsStatsP tr.blue td:first-child{border-left:4px solid #2f7fd0}#rsStatsP tr.red td:first-child{border-left:4px solid #e0242a}#rsStatsP tr.me td{color:#8fd8ff;font-weight:800}#rsStatsP tr.tot td{color:#9bb6da;font-weight:800}
 #rsStatsP .bk{float:right;font:800 14px Nunito,system-ui,sans-serif;color:#0a1428;background:#eaf6ff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
