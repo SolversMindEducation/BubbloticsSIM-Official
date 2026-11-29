@@ -1,7 +1,7 @@
 /* ONLINE: lobby browser, lobby room and match traffic, talking to the Bubblotics lobby server */
 (function(){
  function $(i){return document.getElementById(i)}if(!$('onList'))return;
- var ORDER={'1v1':['b1','r1'],'1v2':['b1','r1','r2'],'2v1':['b1','b2','r1'],'2v2':['b1','b2','r1','r2']},SLN={b1:'Blue 1',b2:'Blue 2',r1:'Red 1',r2:'Red 2'},RB=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics'],DN={easy:'Easy',normal:'Normal',hard:'Hard',impossible:'Impossibly impossible'};
+ var ORDER={'1v1':['b1','r1'],'1v2':['b1','r1','r2'],'2v1':['b1','b2','r1'],'2v2':['b1','b2','r1','r2']},SLN={b1:'Blue 1',b2:'Blue 2',r1:'Red 1',r2:'Red 2'},RB=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Omega','19705 Vespa'],DN={easy:'Easy',normal:'Normal',hard:'Hard',impossible:'Impossibly impossible'};
  var WS=null,ME={id:null},LOB=null,N={snapT:0,inT:0,pingT:0,lastIn:'',lastInT:0};
  var SV={};try{SV=JSON.parse(localStorage.getItem('bb_net')||'{}')||{}}catch(x){}
  var DEFURL='bubblotics-sim.onrender.com';if(!SV.name)SV.name='Player'+Math.floor(100+Math.random()*900);$('onName').value=SV.name;$('onUrl').value=SV.url||DEFURL;
@@ -9,7 +9,7 @@
  function status(t){$('onStatus').textContent=t}
  function sendWS(o){if(WS&&WS.readyState===1)WS.send(JSON.stringify(o))}
  function myName(){return ($('onName').value.trim()||'Player').slice(0,16)}
- function myModel(){try{var v=localStorage.getItem('bb_model');return v==='1'?1:v==='2'?2:0}catch(x){return 0}}
+ function myModel(){try{var v=+localStorage.getItem('bb_model');return v>=1&&v<RB.length?v:0}catch(x){return 0}}/* any robot in the list (not just the first three) */
  function url(){var u=$('onUrl').value.trim();if(!u)return '';if(/^https:\/\//i.test(u))u='wss://'+u.slice(8);else if(/^http:\/\//i.test(u))u='ws://'+u.slice(7);else if(!/^wss?:\/\//i.test(u))u=(/^(localhost|127\.|192\.168\.)/.test(u)?'ws://':'wss://')+u;return u.replace(/\/+$/,'')}
  var CN={tries:0,t0:0,timer:0,busy:false,wake:false};
  function connect(manual){save();var u=url();if(!u){status('Type the server address in Server settings.');return}CN.timer=0;if(manual){CN.tries=0;CN.t0=0}if(!CN.t0)CN.t0=Date.now();if(!CN.wake){CN.wake=true;try{fetch(u.replace(/^ws/,'http'),{mode:'no-cors',cache:'no-store'}).catch(function(){})}catch(e){}}$('onConnect').style.display='none';
@@ -50,7 +50,7 @@
    var jb=row.querySelector('.jn'),wb=row.querySelector('.wt');jb.disabled=!canJoin;jb.textContent=l.started?'Playing':full?'Full':'Join';jb.setAttribute('aria-label','Join '+l.name);wb.setAttribute('aria-label','Watch '+l.name);
    jb.addEventListener('click',function(){sendWS({t:'hello',name:myName()});sendWS({t:'join',id:l.id,model:myModel()})});wb.addEventListener('click',function(){sendWS({t:'hello',name:myName()});sendWS({t:'spectate',id:l.id})});box.appendChild(row)})}
  $('obAll').addEventListener('change',function(){drawList(LASTL)});$('obRefresh').addEventListener('click',function(){if(!WS)connect(true);else sendWS({t:'list'})});
- function drawCreateAi(){var md=$('ocMode').value,box=$('ocAi');box.innerHTML='';ORDER[md].slice(1).forEach(function(s){var row=document.createElement('div');row.className='bbrow';row.innerHTML='<label></label><select data-s="'+s+'"><option value="0">'+RB[0]+'</option><option value="1">'+RB[1]+'</option><option value="2">'+RB[2]+'</option><option value="3">'+RB[3]+'</option><option value="4">'+RB[4]+'</option></select>';row.querySelector('label').textContent=SLN[s];box.appendChild(row)})}
+ function drawCreateAi(){var md=$('ocMode').value,box=$('ocAi');box.innerHTML='';ORDER[md].slice(1).forEach(function(s){var row=document.createElement('div');row.className='bbrow';row.innerHTML='<label></label><select data-s="'+s+'"><option value="0">'+RB[0]+'</option><option value="1">'+RB[1]+'</option><option value="2">'+RB[2]+'</option><option value="3">'+RB[3]+'</option><option value="4">'+RB[4]+'</option><option value="5">'+RB[5]+'</option><option value="6">'+RB[6]+'</option></select>';row.querySelector('label').textContent=SLN[s];box.appendChild(row)})}
  $('ocMode').addEventListener('change',drawCreateAi);drawCreateAi();$('ocRobot').value=String(myModel());
  $('onConnect').addEventListener('click',function(){connect(true)});$('onName').addEventListener('change',function(){save();sendWS({t:'hello',name:myName()})});
  var LASTL=[];
@@ -62,7 +62,7 @@
  function mySlot(){if(!LOB)return null;var o=ORDER[LOB.mode];for(var i=0;i<o.length;i++){var x=LOB.slots[o[i]];if(x.pid===ME.id)return o[i]}return null}
  function drawLobby(){if(!LOB)return;var host=isHost(),me=mySlot(),spec=!me,box=$('olSlots');$('olName').textContent=LOB.name;$('olInfo').textContent=LOB.mode+' \u00b7 AI '+(DN[LOB.dif]||LOB.dif)+(host?' \u00b7 you run this match':'');box.innerHTML='';
   ORDER[LOB.mode].forEach(function(s){var x=LOB.slots[s],d=document.createElement('div');d.className='onslot '+s.charAt(0)+(x.pid===ME.id?' me':'');var h='<span>'+SLN[s]+(s==='b1'?' \u00b7 runs the match':'')+'</span>';
-   if(x.pid){h+='<b></b><span>'+RB[x.model||0]+' \u00b7 '+(s==='b1'?'host':(x.ready?'ready':'not ready'))+'</span>'}else{h+='<b>AI</b>'+(host?'<select data-ai="'+s+'"><option value="0">'+RB[0]+'</option><option value="1">'+RB[1]+'</option><option value="2">'+RB[2]+'</option><option value="3">'+RB[3]+'</option><option value="4">'+RB[4]+'</option></select>':'<span>'+RB[x.ai||0]+'</span>')+(!host&&me&&s!=='b1'?'<button type="button" data-take="'+s+'">Take this spot</button>':'')}
+   if(x.pid){h+='<b></b><span>'+RB[x.model||0]+' \u00b7 '+(s==='b1'?'host':(x.ready?'ready':'not ready'))+'</span>'}else{h+='<b>AI</b>'+(host?'<select data-ai="'+s+'"><option value="0">'+RB[0]+'</option><option value="1">'+RB[1]+'</option><option value="2">'+RB[2]+'</option><option value="3">'+RB[3]+'</option><option value="4">'+RB[4]+'</option><option value="5">'+RB[5]+'</option><option value="6">'+RB[6]+'</option></select>':'<span>'+RB[x.ai||0]+'</span>')+(!host&&me&&s!=='b1'?'<button type="button" data-take="'+s+'">Take this spot</button>':'')}
    d.innerHTML=h;if(x.pid)d.querySelector('b').textContent=x.name+(x.pid===ME.id?' (you)':'');var sel=d.querySelector('select');if(sel){sel.value=String(x.ai||0);sel.addEventListener('change',function(){sendWS({t:'ai',slot:s,model:+sel.value})})}var tk=d.querySelector('[data-take]');if(tk)tk.addEventListener('click',function(){sendWS({t:'slot',slot:s})});box.appendChild(d)});
   var sp=LOB.spec||[];if(sp.length){var wd=document.createElement('p');wd.className='bbnote';wd.style.gridColumn='1 / -1';wd.style.margin='2px 0 0';wd.textContent='Watching: '+sp.join(', ');box.appendChild(wd)}
   $('olRobot').parentNode.style.display=spec?'none':'';$('olLeave').textContent=spec?'Stop watching':'Leave lobby';var freeS=ORDER[LOB.mode].some(function(s){return !LOB.slots[s].pid});$('olJoinSpot').style.display=spec&&freeS&&!LOB.started?'':'none';
@@ -85,7 +85,7 @@
   L.forEach(function(t){var row=document.createElement('div');row.className='lb row';row.innerHTML='<span><span class="nm"></span><br><span class="meta"></span></span><span class="acts"><button type="button" class="jn">Sign up</button></span>';row.querySelector('.nm').textContent=t.name;
    row.querySelector('.meta').textContent='host '+t.host+' \u00b7 '+t.n+' player'+(t.n===1?'':'s')+' \u00b7 '+t.per+' matches each \u00b7 '+(t.status==='signup'?'sign-ups open':t.status==='quals'?'playing':'finished');var b=row.querySelector('.jn');b.disabled=t.status!=='signup';if(t.status!=='signup')b.textContent=t.status==='quals'?'Playing':'Done';
    b.addEventListener('click',function(){sendWS({t:'hello',name:myName()});sendWS({t:'tjoin',id:t.id,model:+$('otRobot').value})});box.appendChild(row)})}
- function drawTour(){if(!TOUR)return;var T=TOUR,me=ME.id,mineP=T.players[me],host=T.host===me,RN2=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics'];
+ function drawTour(){if(!TOUR)return;var T=TOUR,me=ME.id,mineP=T.players[me],host=T.host===me,RN2=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Omega','19705 Vespa'];
   $('otTitle').textContent=T.name;$('otInfo').textContent='Online event \u00b7 host '+T.hostName+' \u00b7 '+({signup:'sign-ups open',quals:'qualifications',sel:'alliance selection',po:'playoffs',done:'finished'}[T.status]||T.status)+(mineP?' \u00b7 your robot: '+RN2[mineP.model]:'');
   $('otStart').style.display=host&&T.status==='signup'?'':'none';var cur=T.cur!=null?T.sched[T.cur]:null,inCur=cur&&cur.red.concat(cur.blue).indexOf(me)>=0;
   $('otReady').style.display=cur&&cur.state==='call'&&inCur&&!T.ready[me]?'':'none';$('otLeave').textContent=T.status==='signup'?'Leave event':'Back';
@@ -116,7 +116,7 @@
   addEventListener('keydown',function(e){if(OEV.hidden||e.key!=='Escape')return;e.preventDefault();e.stopImmediatePropagation();$('oevBack').click()},true);return OEV}
  function oevSync(){var M=$('bbmenu'),on=!!(TOUR&&window.bbMenu&&bbMenu.st.screen==='otour'&&M&&!M.hidden&&!window.BBNET_ON);if(on||OEV){oevBuild().hidden=!on;if(on)oevDraw()}}
  function clk(ms){var l=Math.max(0,Math.ceil(ms/1000));return Math.floor(l/60)+':'+('0'+l%60).slice(-2)}
- function oevDraw(){if(!OEV||OEV.hidden||!TOUR)return;var T=TOUR,me=ME.id,host=T.host===me,RN2=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics'],nm=function(x){return esc2(tName(x))};
+ function oevDraw(){if(!OEV||OEV.hidden||!TOUR)return;var T=TOUR,me=ME.id,host=T.host===me,RN2=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Omega','19705 Vespa'],nm=function(x){return esc2(tName(x))};
   if(OSTAT!==T.status){OSTAT=T.status;OTAB=T.status==='sel'?'alli':(T.status==='po'||T.status==='done')?'play':'rank'}
   var cur=T.cur!=null?T.sched[T.cur]:null,inCur=cur&&cur.red.concat(cur.blue).indexOf(me)>=0,Q=T.sched.filter(function(m){return m.kind!=='po'}),pl=Q.filter(function(m){return m.res}).length,mine=T.players[me];
   $('oevTitle').textContent=T.name;

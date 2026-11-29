@@ -21,7 +21,7 @@ const clients = new Map();   // ws -> { id, name, lobby }
 const lobbies = new Map();   // id -> lobby
 
 const clean = (s, n) => String(s == null ? '' : s).replace(/[<>]/g, '').trim().slice(0, n);
-const model = (m) => (m === 1 || m === 2 || m === 3 || m === 4 ? m : 0);
+const model = (m) => (m >= 1 && m <= 6 ? m : 0);
 function send(ws, o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 
 function publicInfo(L) {
@@ -82,7 +82,7 @@ function launch(T) {
   const runner = present[0], flip = m.red.indexOf(runner) >= 0, B = flip ? m.red : m.blue, R = flip ? m.blue : m.red;
   const order = [B[0] === runner ? B[0] : B[1], B[0] === runner ? B[1] : B[0], R[0], R[1]];
   const slots = {}; ['b1', 'b2', 'r1', 'r2'].forEach((sl, k) => { const x = order[k], p = typeof x === 'number' ? T.players[x] : null;
-    slots[sl] = p && present.indexOf(x) >= 0 ? { pid: x, name: p.name, model: p.model, ready: true } : { ai: p ? p.model : Math.floor(Math.random() * 5) }; });
+    slots[sl] = p && present.indexOf(x) >= 0 ? { pid: x, name: p.name, model: p.model, ready: true } : { ai: p ? p.model : Math.floor(Math.random() * 7) }; });
   const L = { id: 'T' + T.id + '-' + m.n, name: T.name + ' \u00b7 Q' + m.n, mode: '2v2', dif: 'normal', owner: runner, started: true, slots, spec: new Map(), tour: T.id, tn: m.n, flip };
   lobbies.set(L.id, L); m.state = 'live'; m.noshow = humans.filter(p => present.indexOf(p) < 0); m.flip = flip;
   present.forEach(pid => { const w = wsOf(pid), c = clients.get(w); if (c) c.lobby = L.id; send(w, { t: 'start', lobby: fullInfo(L), tour: { id: T.id, n: m.n } }); });
