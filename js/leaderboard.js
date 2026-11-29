@@ -6,7 +6,7 @@
    - It uses the same Supabase connection as the play counter (window.bbSupabase from js/stats.js). */
 (function(){
  var MODES={solo:'Solo','2v0':'2v0 · you + 1 AI partner'},
-     BOTS={'35858':'Bubblebee','35857':'Bubbleworks','118':'Everybot','36077':'Supernova','11329':'ICE Robotics'},NAMEOK=/^[A-Za-z0-9 _.\-]{1,20}$/;
+     BOTS={'35858':'Bubblebee','35857':'Bubbleworks','118':'Everybot','36077':'Supernova','11329':'ICE Robotics','22242':'Omega'},NAMEOK=/^[A-Za-z0-9 _.\-]{1,20}$/;
  function $(i){return document.getElementById(i)}
  function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  function clean(n){return String(n||'').replace(/\s+/g,' ').trim()}
