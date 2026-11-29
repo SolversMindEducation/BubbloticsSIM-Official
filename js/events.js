@@ -57,7 +57,7 @@
  function FT_create(){var F=window.BBFTC,code=$('esEv').value,e=F.ev.filter(function(x){return x[0]===code})[0],avg=+$('esAvg').value,me=($('esNum').value.replace(/\D/g,'')||'35858'),n=+$('esN').value,used={};used[me]=1;
   var nums=e[6].map(String).filter(function(x){return x!==me});nums.forEach(function(x){used[x]=1});
   if(nums.length<8){/* team list not published yet: teams from the same region (strongest first for a championship; anyone, for Worlds) */
-   var pool={};F.ev.forEach(function(x){if(e[2]==='W'||x[3]===e[3])x[6].forEach(function(t){t=String(t);if(!used[t])pool[t]=1})});var P=Object.keys(pool).map(function(t){var r=F.t[t];return{t:t,lv:ftLvl(r?r[4]:F.season,avg),k:Math.random()}});
+   var pool={};Object.keys(F.t).forEach(function(t){if(!used[t]&&(e[2]==='W'?F.t[t][6]:F.t[t][5]===e[3]))pool[t]=1});/* the district's real teams (for Worlds: anyone registered this season) */var P=Object.keys(pool).map(function(t){var r=F.t[t];return{t:t,lv:ftLvl(r?r[4]:F.season,avg),k:Math.random()}});
    P.sort(function(a,b){return e[2]==='C'?(b.lv-a.lv):(a.k-b.k)});P.slice(0,Math.max(0,n-nums.length)).forEach(function(p){nums.push(p.t)})}
   BAG=[];var T=[{id:0,num:me,name:'Your team',lvl:'you',model:+$('esRobot').value,me:1}];nums.forEach(function(x,i){var r=F.t[x]||['Team '+x,'','','',F.season];T.push({id:i+1,num:x,name:r[0],lvl:ftLvl(r[4],avg),model:deal()})});
   if($('esLeg').checked&&T.length>1){var lg=1+Math.floor(Math.random()*(T.length-1));T[lg].lvl=1000}
