@@ -39,7 +39,7 @@ const enc=[];for(const {p,I} of res.out){const used=new Map(),V=[],F=[];for(cons
   for(let k=0;k<3;k++){const er=E[k][r],ec=E[k][c];E[k][r]=cs*er-sn*ec;E[k][c]=sn*er+cs*ec}}
  const mi=[0,1,2].reduce((m,k)=>A[k][k]<A[m][m]?k:m,0),bn=[E[0][mi],E[1][mi],E[2][mi]];
  let lo=1e9,hi=-1e9;for(let i=0;i<p.V.length;i+=3){const d=p.V[i]*bn[0]+p.V[i+1]*bn[1]+p.V[i+2]*bn[2];lo=Math.min(lo,d);hi=Math.max(hi,d)}
- const glass=!/Bearing/.test(p.name)&&((/LEX/.test(p.name)&&ext[2]>.06)||(p.col.every(c=>c>=200)&&(hi-lo)<.007&&ext[1]>.1));/* LEX = Lexan (polycarbonate) in the team's part names, plus any other big thin white sheet */
+ const glass=!/Bearing|DEL - /.test(p.name)&&((/LEX/.test(p.name)&&ext[2]>.06)||(p.col.every(c=>c>=200)&&(hi-lo)<.007&&ext[1]>.1));/* LEX = Lexan (polycarbonate) in the team's part names, plus any other big thin white sheet */
  enc.push({flag:p.flag,col:p.col,V,F,diag:p.diag,glass,name:p.name})}
 enc.sort((a,b)=>(a.glass-b.glass)||(b.diag-a.diag));const GLASS=enc.findIndex(e=>e.glass);
 const NV=enc.reduce((s,e)=>s+e.V.length/3,0),NF=enc.reduce((s,e)=>s+e.F.length/3,0);const buf=Buffer.alloc(4+enc.length*8+NV*6+NF*6);let o=0;buf.writeUInt32LE(enc.length,o);o+=4;
