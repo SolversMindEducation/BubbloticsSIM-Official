@@ -1,8 +1,9 @@
-/* Convert 19705 WXYZ's BIOBUZZ robot "Plan B" (GLB, Y up, front = +Z, meshopt/quantized) into the game's model format (BBD.GLD7):
+/* Convert 19705 WXYZ's BIOBUZZ robot "Vespa" (GLB, Y up, front = +Z, meshopt/quantized) into the game's model format (BBD.GLD7):
    game frame x forward, y up, z right; origin at the centre between the four wheels, on the floor.
    Part flags (stored as the vertex alpha byte the shader reads):
      255 the turret (everything that rides its 84-tooth ring gear on top of the robot; it turns without limit)
      8/16/24/32 the four mecanum wheels (front-left, front-right, back-left, back-right), core and rollers
+     64 the flower ramp at the front: the two truss arms, the red box across their tops and its end brackets (swings down about its pivot)
      0 fixed.
    Run: MINSZ=0.012 node convert-19705.mjs in.glb out.b64 255000 */
 import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {uninstance} from '@gltf-transform/functions';import draco3d from 'draco3d';import {MeshoptSimplifier,MeshoptDecoder} from 'meshoptimizer';import fs from 'fs';
@@ -35,6 +36,7 @@ const WF={fl:8,fr:16,bl:24,br:32};
 for(const p of parts){
  const k=(p.c[0]>0?'f':'b')+(p.c[2]<0?'l':'r'),w=WC[k];
  if(w&&/Wheel Core|^Roller$|Side Plate|Hub/.test(p.name)&&Math.hypot(p.c[0]-w[0],p.c[1]-w[1])<.06&&Math.abs(p.c[2]-w[2])<.035){p.flag=WF[k];continue}
+ if(/^Part (49|50|55|56)$/.test(p.name)&&p.c[0]>.15&&p.c[1]>.07){p.flag=64;continue}/* the flower ramp */
  if(p===RG||(p.mn[1]>=TY&&!/炮台固定底板/.test(p.name)&&p!==g84[1]&&Math.hypot(p.c[0]-AX[0],p.c[2]-AX[1])<.07))p.flag=255}
 /* the mecanum rollers are thousands of tiny separate pieces the simplifier can't merge: cluster their vertices onto a 3.5 mm grid instead */
 function cluster(p,g){const map=new Map(),acc=[],rem=new Uint32Array(p.V.length/3);for(let i=0;i<p.V.length/3;i++){const k=Math.floor(p.V[i*3]/g)+','+Math.floor(p.V[i*3+1]/g)+','+Math.floor(p.V[i*3+2]/g);let j=map.get(k);if(j==null){j=acc.length;map.set(k,j);acc.push([0,0,0,0])}const a=acc[j];a[0]+=p.V[i*3];a[1]+=p.V[i*3+1];a[2]+=p.V[i*3+2];a[3]++;rem[i]=j}
@@ -58,5 +60,6 @@ const cen=f=>{const s=enc.filter(f).map(e=>e.p.c);return s.length?[0,1,2].map(a=
 console.log('hardware meshes dropped',DROP,'| source triangles',total,'| parts kept',enc.length,'of',parts.length,'| model triangles',NF,'| error',(res.err*1000).toFixed(2),'mm | flags',JSON.stringify(fl));
 console.log('floor offset',FY.toFixed(4),'| model box',box(()=>true));
 console.log('turret axis (x,z)',AX.map(v=>v.toFixed(4)).join(','),'| turret base height',TY.toFixed(3),'| turret box',box(e=>e.flag===255));
+console.log('ramp parts',enc.filter(e=>e.flag===64).length,'| ramp box',box(e=>e.flag===64));
 console.log('wheel centres',JSON.stringify(Object.fromEntries(Object.entries(WC).map(([k,v])=>[k,v.map(x=>+x.toFixed(4))]))),'| wheel parts',enc.filter(e=>e.flag>=8&&e.flag<=32).length);
 console.log('base64',(fs.statSync(OUT).size/1048576).toFixed(2),'MB');

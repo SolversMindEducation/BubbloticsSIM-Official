@@ -3,7 +3,7 @@
    the top teams become ALLIANCE leads and each picks one partner (2, 4, 6 or 8 alliances by team count), then a double elimination playoff.
    Your matches are played for real in the sim; every AI-only match is simulated from the teams' skill levels and robots. */
 (function(){var O=document.getElementById('bbev');if(!O)return;function $(i){return document.getElementById(i)}
- var RN=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Omega','19705 Plan B'],MF=[1,.86,.9],E=null,tab='rank';
+ var RN=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Omega','19705 Vespa'],MF=[1,.86,.9],E=null,tab='rank';
  window.bbSetTitle=function(t){['sbQT','rsQT'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=t})};
  var ADJ=['Buzzing','Golden','Hex','Pollen','Turbo','Iron','Quantum','Rapid','Electric','Hyper','Cosmic','Wild','Brave','Nectar','Clever','Lucky','Atomic','Silver','Neon','Rocket'],NOUN=['Bees','Bots','Hornets','Drones','Gears','Wasps','Titans','Knights','Comets','Falcons','Rovers','Sparks','Engineers','Hive','Stingers','Owls','Pistons','Circuits','Builders','Makers'];
  var HEADLESS=false,VIEW=null;
