@@ -164,7 +164,7 @@
    poAdvance();hub();return}
   if(E.phase==='done'){if(E.season!=null){var ev=E;localStorage.removeItem('bb_event');E=null;O.hidden=true;if(window.bbSeasonDone)bbSeasonDone(ev);return}localStorage.removeItem('bb_event');setup()}}
  /* ---------- pages ---------- */
- function hub(){if(HEADLESS)return;O.hidden=false;$('evSeason').hidden=!(E&&E.season!=null&&!VIEW);$('evTabs').style.display='';$('evTitle').textContent=E.name;var ph=E.phase,b=$('evMain'),played=E.quals.filter(function(m){return m.res}).length;
+ function hub(){if(HEADLESS)return;O.hidden=false;$('evSeason').hidden=!(E&&E.season!=null&&!VIEW);$('evTabs').style.display='';$('evTitle').textContent=E.name;if($('evSimRest'))$('evSimRest').hidden=!!VIEW||E.phase==='done';var ph=E.phase,b=$('evMain'),played=E.quals.filter(function(m){return m.res}).length;
   var myN=E.quals.filter(function(m){return m.red.concat(m.blue).some(function(id){return team(id).me})}),myDone=myN.filter(function(m){return m.res}).length;
   $('evPhase').textContent=ph==='qual'?'Qualifications \u00b7 your matches '+myDone+'/6 \u00b7 '+played+'/'+E.quals.length+' played':ph==='sel'?'Alliance selection':ph==='po'?'Playoffs':'Event complete';
   b.disabled=false;if(VIEW){b.textContent='Back to the season'}else b.textContent=ph==='qual'?(myDone<6?'Play Q'+(nextMine()+1)+' (your match)':'Finish qualifications'):ph==='sel'?(E.sel.offer?'Waiting for you':(E.sel.turn<E.sel.alli.length&&team(E.sel.alli[E.sel.turn].cap).me?'Your pick':'Next pick')):ph==='po'?'Next playoff round':(E.season!=null?'Back to the season':'New event');
@@ -295,6 +295,14 @@
  $('evBody').addEventListener('click',function(e){var t=e.target.closest('[data-tp]');if(t&&E){e.preventDefault();evProf(+t.dataset.tp);return}var q=e.target.closest('[data-qm]');if(q&&E)showBreak(+q.dataset.qm)});
  $('evTabs').addEventListener('click',function(e){var t=e.target.closest('[data-t]');if(!t||!E)return;tab=t.dataset.t;hub()});
  $('evMain').addEventListener('click',function(){next()});
+ /* SIMULATE THE REST: everything left in the event (your matches too, alliance selection and playoffs) is simulated. While it runs your team is treated
+    like any other team, at about the event's average strength, so the usual rules pick and accept alliances for it; every match still counts for season EPA. */
+ (function(){var mb=$('evMain');if(!mb||$('evSimRest'))return;var sb=document.createElement('button');sb.type='button';sb.id='evSimRest';sb.textContent='Simulate rest of event';sb.hidden=true;mb.parentNode.insertBefore(sb,mb);
+  sb.addEventListener('click',function(){if(!E||VIEW||E.phase==='done')return;if(!confirm('Simulate the rest of '+E.name+'? Your remaining matches, alliance selection and playoffs will be simulated.'))return;simRest()})})();
+ function simRest(){var me=E.teams.filter(function(t){return t.me})[0],nums=E.teams.filter(function(t){return !t.me&&typeof t.lvl==='number'&&t.lvl<1000}).map(function(t){return t.lvl}),avg=nums.length?nums.reduce(function(a,b){return a+b},0)/nums.length:50;
+  if(E.sel&&E.sel.offer){var o=E.sel.offer;E.sel.offer=null;capPick(o.i,o.id)}/* an alliance offer waiting for you is accepted */
+  var kl=me?me.lvl:null;if(me){me.me=0;me.lvl=Math.round(avg)}HEADLESS=true;var g=0;try{while(E&&E.phase!=='done'&&g++<3000)next()}finally{HEADLESS=false;if(me){me.me=1;me.lvl=kl}}
+  save();tab='rank';hub()}
  $('evQuit').addEventListener('click',function(){if(VIEW){next();return}O.hidden=true;if(window.bbMenu)bbMenu.show('main')});
  addEventListener('keydown',function(e){if(O.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!$('evProf').hidden){$('evProf').hidden=true;return}if(VIEW){next();return}O.hidden=true;if(window.bbMenu)bbMenu.show('main');return}if(!/^(INPUT|SELECT)$/.test(e.target.tagName))e.stopImmediatePropagation()},true);
 
