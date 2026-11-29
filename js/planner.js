@@ -5,7 +5,7 @@
  var DEFT={none:0,intake:.5,shoot:'until empty',ramp_down:.6,ramp_up:.4,lift_up:.4,lift_down:.4,flower:.2,drop:3,wait:1},ATIME={shoot:1.6,intake:.5,ramp_down:.6,ramp_up:.4,lift_up:.4,lift_down:.4,flower:.2,drop:3,wait:1};
  var SHORT={none:'',intake:'IN',shoot:'SHOOT',ramp_down:'RAMP\u2193',ramp_up:'RAMP\u2191',lift_up:'LIFT\u2191',lift_down:'LIFT\u2193',flower:'FLOWER',drop:'DROP',wait:'WAIT'};
  var ACTN={intake:'Intake',shoot:'Shoot',ramp_down:'Ramp down',ramp_up:'Ramp up',lift_up:'Lift up',lift_down:'Lift down',flower:'Flower mode',drop:'Drop in flower',wait:'Wait'};
- var RN=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Omega'],SPD=[1,.55,.6,1.1,.7,.53];
+ var RN=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Omega','19705 Plan B'],SPD=[1,.55,.6,1.1,.7,.53,.9];
  var model=0,plan=null,sel=-1,drag=null,BG='';
  function key(m){return 'bb_auto_'+m}
  /* LIBRARY: every auto you make, for any robot, with a name. One per robot is "in use" (copied to bb_auto_<robot>, which matches run). */
@@ -15,7 +15,7 @@
  function libSave(){try{localStorage.setItem('bb_autolib',JSON.stringify(LIB))}catch(x){}}
  function syncUse(mm){var u=LIB.filter(function(e){return e.model===mm&&e.use})[0];try{if(u){var p=JSON.parse(JSON.stringify(u.plan));p.enabled=true;localStorage.setItem('bb_auto_'+mm,JSON.stringify(p))}else localStorage.setItem('bb_auto_'+mm,JSON.stringify({enabled:false,pts:[]}))}catch(x){}}
  function norm(p){p=p||{enabled:false,pts:[]};if(!p.pts)p.pts=[];p.pts.forEach(function(q){if(!q.acts){q.acts=q.a&&q.a!=='none'?[{a:q.a,t:q.t}]:[]}delete q.t;q.a=q.acts[0]?q.acts[0].a:'none'});return p}
- var RNS=['35858','35857','118','36077','11329','22242'];
+ var RNS=['35858','35857','118','36077','11329','22242','19705'];
  function miniSvg(e){var P=pose(),s='<svg viewBox="-6 -6 372 372" aria-hidden="true">'+bg()+'<rect x="0" y="0" width="360" height="360" fill="rgba(10,14,24,.35)"/>',pts=[[P.x,P.z]].concat((e.plan.pts||[]).map(function(p){return[p.x,p.z]})),d='';pts.forEach(function(p,i){d+=(i?'L':'M')+MX(p[1]).toFixed(1)+' '+MY(p[0]).toFixed(1)});
   if(pts.length>1)s+='<path d="'+d+'" fill="none" stroke="#e8eaee" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';s+='<circle cx="'+MX(pts[0][1])+'" cy="'+MY(pts[0][0])+'" r="7" fill="#5aa9ff"/>';if(pts.length>1){var L=pts[pts.length-1];s+='<circle cx="'+MX(L[1])+'" cy="'+MY(L[0])+'" r="7" fill="#8fd8ff"/>'}return s+'</svg>'}
  function libDraw(){var G=document.getElementById('libGrid'),q=(document.getElementById('libSearch').value||'').toLowerCase(),so=document.getElementById('libSort').value;

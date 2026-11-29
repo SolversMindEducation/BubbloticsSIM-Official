@@ -1,5 +1,5 @@
 /* ROBOT CARDS: wherever you choose a robot (match settings, events, season, online lobbies and events), the choice is a row of robot cards instead of a drop-down */
-(function(){var RB=[['35858','Bubblebee','Bubblotics \u00b7 FTC'],['35857','Bubbleworks','FTC'],['118','Everybot','Robonauts \u00b7 FRC'],['36077','Supernova','FTC'],['11329','ICE Robotics','FTC'],['22242','Omega','Alpha Dogs \u00b7 FTC']];
+(function(){var RB=[['35858','Bubblebee','Bubblotics \u00b7 FTC'],['35857','Bubbleworks','FTC'],['118','Everybot','Robonauts \u00b7 FRC'],['36077','Supernova','FTC'],['11329','ICE Robotics','FTC'],['22242','Omega','Alpha Dogs \u00b7 FTC'],['19705','Plan B','WXYZ \u00b7 FTC']];
  function build(sel,box){box.innerHTML='';RB.forEach(function(r,i){var b=document.createElement('button');b.type='button';b.className='rcard';b.dataset.v=String(i);b.innerHTML='<b>'+r[0]+'</b>'+r[1]+'<small>'+r[2]+'</small>';b.setAttribute('aria-label',r[0]+' '+r[1]);
    b.addEventListener('click',function(){if(sel.disabled)return;sel.value=String(i);sel.dispatchEvent(new Event('change',{bubbles:true}));sync(sel,box)});box.appendChild(b)});sync(sel,box)}
  function sync(sel,box){[].slice.call(box.children).forEach(function(b){b.classList.toggle('on',b.dataset.v===String(sel.value));b.disabled=!!sel.disabled})}
