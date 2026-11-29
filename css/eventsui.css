@@ -66,3 +66,10 @@
 /* season overview: event tiles */
 #bbsn .evc{background:rgba(8,18,38,.55);border-color:var(--line2);border-radius:12px}
 #bbsn .evc:hover{border-color:var(--acc);background:rgba(19,37,74,.9)}
+
+/* the pits panel (damage carried between event matches) */
+:is(#bbev,#bbsn) .pits{margin-bottom:16px;border-color:#c98a2a;background:linear-gradient(180deg,rgba(74,48,12,.75),rgba(40,26,8,.75))}
+:is(#bbev,#bbsn) .pitb{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+:is(#bbev,#bbsn) .pitb button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 16px;text-align:left}
+:is(#bbev,#bbsn) .pitb button small{font-weight:600;font-size:12px;color:#d9c8a8}
+:is(#bbev,#bbsn) .pitb button:disabled small{color:#9a8f7c}

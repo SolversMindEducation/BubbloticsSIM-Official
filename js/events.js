@@ -63,7 +63,7 @@
    P.sort(function(a,b){return e[2]==='C'?(b.lv-a.lv):(a.k-b.k)});P.slice(0,Math.max(0,n-nums.length)).forEach(function(p){nums.push(p.t)})}
   BAG=[];var T=[{id:0,num:me,name:'Your team',lvl:'you',model:+$('esRobot').value,me:1}];nums.forEach(function(x,i){var r=F.t[x]||['Team '+x,'','','',F.season];T.push({id:i+1,num:x,name:r[0],lvl:ftLvl(r[4],avg),model:deal()})});
   if($('esLeg').checked&&T.length>1){var lg=1+Math.floor(Math.random()*(T.length-1));T[lg].lvl=1000}
-  E={name:e[1],teams:T,phase:'qual',quals:sched(T.length),q:0,alli:[],sel:null,po:null,champ:null};save();hub()}
+  E={name:e[1],teams:T,phase:'qual',quals:sched(T.length),q:0,alli:[],sel:null,po:null,champ:null,dmg:null};save();hub()}
  /* real event: the real Ontario teams near that qualifier (or the strongest ones for Provincials), with strength estimated from how long each team has competed */
  function createReal(){var RD=bbRealData(),ev=$('esEv').value,n=+$('esN').value,avg=+$('esAvg').value,me=($('esNum').value.replace(/\D/g,'')||'35858'),prov=ev==='prov',ei=prov?-1:+ev;
   var pool=RD.roster.filter(function(r){return String(r[0])!==me}).map(function(r){var yrs=2027-r[3],base=yrs>=7?72:yrs>=5?63:yrs>=3?53:yrs>=2?45:36;return{r:r,lv:Math.round(Math.max(5,Math.min(98,base+rnd(-14,14)+(avg-50)*.6))),near:!prov&&RD.near[RD.areaOf(r[2])].indexOf(ei)>=0,k:Math.random()}});
@@ -135,12 +135,12 @@
   LIVE=info;try{localStorage.setItem('bb_model',String(mt.model))}catch(x){}
   if(window.bbApplyAuto)bbApplyAuto(mt.model);BBSIM.setModel(mt.model);var o={};o[mode]=slots.map(function(s){return team(ids[s]).model});BBSIM.setAIModels(o);BBSIM.setAILevels(slots.map(function(s){return team(ids[s]).lvl}));BBSIM.setAINames(slots.map(function(s){return tn(ids[s])}));if(mt.yc)CC[0]='Y';slots.forEach(function(s,k){var t=team(ids[s]);if(t&&t.yc)CC[k+1]='Y'});BBSIM.setCarryCards(info.kind==='q'?CC:{});LIVE.ids=[me].concat(slots.map(function(s){return ids[s]}));LIVE.slots=slots;
   var cm=document.getElementById('cfgMode');cm.value=mode;cm.dispatchEvent(new Event('change'));BBSIM.setLabels({b1:mt.num,b2:ids.b2!=null?tn(ids.b2):'',r1:ids.r1!=null?tn(ids.r1):'',r2:ids.r2!=null?tn(ids.r2):''});
-  var sp=window.bbStartPose?bbStartPose():{x:.6,z:-1.587,psi:-Math.PI/2};BBSIM.setStart(sp.x,sp.z,sp.psi);window.BB_RANKED=false;/* event matches are not on the leaderboard */window.BB_FORCEBRK=true;/* breakdowns and brownouts are always on at events */BBSIM.restart();
+  var sp=window.bbStartPose?bbStartPose():{x:.6,z:-1.587,psi:-Math.PI/2};BBSIM.setStart(sp.x,sp.z,sp.psi);window.BB_RANKED=false;/* event matches are not on the leaderboard */window.BB_FORCEBRK=true;/* breakdowns and brownouts are always on at events */if(BBSIM.setCarryDmg)BBSIM.setCarryDmg(E.dmg||null);/* damage not repaired in the pits */BBSIM.restart();
   O.hidden=true;if(window.bbMenu){bbMenu.st.inGame=true;bbMenu.close()}}
  var origRes=window.bbShowResults;window.bbShowResults=function(d){if(LIVE&&LIVE.kind==='q'&&E&&E.quals[LIVE.i]){try{var mq=E.quals[LIVE.i],keep=mq.res,meRed=mq.red.some(function(id){return team(id).me}),br=d.br||{b:{},r:{}},S2=function(t,tips){var x=br[t]||{};return{leave:x.leave||0,park:x.park||0,tips:tips}};
    var my={nf:d.blue-(br.b.foul||0),tips:d.bt,auto:br.b.leave||0,end:br.b.park||0,rp:rp(d.blue,d.red,S2('b',d.bt))},op={nf:d.red-(br.r.foul||0),tips:d.rt,auto:br.r.leave||0,end:br.r.park||0,rp:rp(d.red,d.blue,S2('r',d.rt))};
    var bM=rankMap(LIVE.i-1);mq.res=meRed?{red:d.blue,blue:d.red,R:my,B:op}:{red:d.red,blue:d.blue,R:op,B:my};var aM=rankMap(LIVE.i);mq.res=keep;if(LIVE.i===0)bM={};
-   var sl={b1:LIVE.ids[0]};(LIVE.slots||[]).forEach(function(s,k){sl[s]=LIVE.ids[k+1]});d.rk={b1:rkInfo(sl.b1,bM,aM),b2:rkInfo(sl.b2,bM,aM),r1:rkInfo(sl.r1,bM,aM),r2:rkInfo(sl.r2,bM,aM)}}catch(x){}}origRes(d);if(LIVE)LIVE.data=d};
+   var sl={b1:LIVE.ids[0]};(LIVE.slots||[]).forEach(function(s,k){sl[s]=LIVE.ids[k+1]});d.rk={b1:rkInfo(sl.b1,bM,aM),b2:rkInfo(sl.b2,bM,aM),r1:rkInfo(sl.r1,bM,aM),r2:rkInfo(sl.r2,bM,aM)}}catch(x){}}origRes(d);if(LIVE){LIVE.data=d;if(LIVE.kind!=='x'&&E&&BBSIM.dmgAfter){E.dmg=BBSIM.dmgAfter();E.pitN=0;save()}}};/* what's still broken when your match ends goes back to the pits with you */
  window.bbTourRes=function(){if(!LIVE)return false;var L=LIVE,d=L.data;LIVE=null;if(L.kind==='x'){BBSIM.setLabels(null);BBSIM.setAINames(null);BBSIM.setNoRestart(false);BBSIM.setCarryCards({});window.bbQualDQ=false;bbSetTitle('Practice match');var rb0=document.getElementById('bbRestart');if(rb0)rb0.style.display='';E=L.keepE;if(window.bbMenu)bbMenu.st.inGame=false;var sc=d?{my:d.blue,op:d.red}:{my:0,op:0};if(d&&d.cards&&Object.keys(d.cards).some(function(k){return d.cards[k]==='R'&&(d.slots.b||[]).indexOf(+k)>=0}))sc.my=0;L.cb(sc);return true}BBSIM.setLabels(null);BBSIM.setAINames(null);BBSIM.setNoRestart(false);BBSIM.setCarryCards({});window.bbQualDQ=false;bbSetTitle('Practice match');var rb=document.getElementById('bbRestart');if(rb)rb.style.display='';if(!d){O.hidden=false;hub();return true}
   var SL=d.slots||{b:[],r:[]},CD=d.cards||{},dqB=SL.b.some(function(i){return CD[i]==='R'}),dqR=SL.r.some(function(i){return CD[i]==='R'}),fb=dqB?0:d.blue,fr=dqR?0:d.red,br=d.br||{b:{},r:{}};
   function S(t,tips){var x=br[t]||{};return{leave:x.leave||0,park:x.park||0,tips:tips}}
@@ -164,7 +164,8 @@
    poAdvance();hub();return}
   if(E.phase==='done'){if(E.season!=null){var ev=E;localStorage.removeItem('bb_event');E=null;O.hidden=true;if(window.bbSeasonDone)bbSeasonDone(ev);return}localStorage.removeItem('bb_event');setup()}}
  /* ---------- pages ---------- */
- function hub(){if(HEADLESS)return;O.hidden=false;$('evSeason').hidden=!(E&&E.season!=null&&!VIEW);$('evTabs').style.display='';$('evTitle').textContent=E.name;if($('evSimRest'))$('evSimRest').hidden=!!VIEW||E.phase==='done';var ph=E.phase,b=$('evMain'),played=E.quals.filter(function(m){return m.res}).length;
+ function hub(){hubBase();pitDraw()}
+ function hubBase(){if(HEADLESS)return;O.hidden=false;$('evSeason').hidden=!(E&&E.season!=null&&!VIEW);$('evTabs').style.display='';$('evTitle').textContent=E.name;if($('evSimRest'))$('evSimRest').hidden=!!VIEW||E.phase==='done';var ph=E.phase,b=$('evMain'),played=E.quals.filter(function(m){return m.res}).length;
   var myN=E.quals.filter(function(m){return m.red.concat(m.blue).some(function(id){return team(id).me})}),myDone=myN.filter(function(m){return m.res}).length;
   $('evPhase').textContent=ph==='qual'?'Qualifications \u00b7 your matches '+myDone+'/6 \u00b7 '+played+'/'+E.quals.length+' played':ph==='sel'?'Alliance selection':ph==='po'?'Playoffs':'Event complete';
   b.disabled=false;if(VIEW){b.textContent='Back to the season'}else b.textContent=ph==='qual'?(myDone<6?'Play Q'+(nextMine()+1)+' (your match)':'Finish qualifications'):ph==='sel'?(E.sel.offer?'Waiting for you':(E.sel.turn<E.sel.alli.length&&team(E.sel.alli[E.sel.turn].cap).me?'Your pick':'Next pick')):ph==='po'?'Next playoff round':(E.season!=null?'Back to the season':'New event');
@@ -295,10 +296,26 @@
  $('evBody').addEventListener('click',function(e){var t=e.target.closest('[data-tp]');if(t&&E){e.preventDefault();evProf(+t.dataset.tp);return}var q=e.target.closest('[data-qm]');if(q&&E)showBreak(+q.dataset.qm)});
  $('evTabs').addEventListener('click',function(e){var t=e.target.closest('[data-t]');if(!t||!E)return;tab=t.dataset.t;hub()});
  $('evMain').addEventListener('click',function(){next()});
+ $('evBody').addEventListener('click',function(e){var b=e.target.closest('[data-pit]');if(b&&!b.disabled)pitDo(b.dataset.pit)});
  /* SIMULATE THE REST: everything left in the event (your matches too, alliance selection and playoffs) is simulated. While it runs your team is treated
     like any other team, at about the event's average strength, so the usual rules pick and accept alliances for it; every match still counts for season EPA. */
  (function(){var mb=$('evMain');if(!mb||$('evSimRest'))return;var sb=document.createElement('button');sb.type='button';sb.id='evSimRest';sb.textContent='Simulate rest of event';sb.hidden=true;mb.parentNode.insertBefore(sb,mb);
   sb.addEventListener('click',function(){if(!E||VIEW||E.phase==='done')return;if(!confirm('Simulate the rest of '+E.name+'? Your remaining matches, alliance selection and playoffs will be simulated.'))return;simRest()})})();
+ /* ---------- THE PITS: damage from your last match stays on the robot until you repair it, and the time before your next match decides how much you can fix.
+    About 3.5 minutes per match before yours (two fields; 30 before the playoffs, 10 between playoff rounds). Quick fix (10 min): a part that stopped works again, badly.
+    Full repair (30 min): good as new. One repair per break between matches. ---------- */
+ var PARTN={intake:'Intake',transfer:'Transfer',drive:'Drivetrain',aim:'Turret tracking',shooter:'Shooter'};
+ function dmgTxt(d){if(!d)return'';var n=d.sys==='aim'&&d.fixed?'Auto-align':PARTN[d.sys]||d.sys;if(d.dead)return n+' — not working';
+  return n+' — '+(d.sys==='intake'?'weak (misses balls)':d.sys==='transfer'?'very slow feed':d.sys==='drive'?'very slow':d.sys==='shooter'?(d.v==='acc'?Math.round((d.acc||.5)*100)+'% less accurate':'shots fall short'):'damaged')}
+ function pitTime(){if(E.phase==='qual'){var nm=-1;for(var i=0;i<E.quals.length;i++){var m=E.quals[i];if(!m.res&&m.red.concat(m.blue).some(function(id){return team(id).me})){nm=i;break}}if(nm>=0)return Math.round(E.quals.slice(0,nm).filter(function(m){return !m.res}).length*3.5+4);return 30}/* ~3.5 min per match still to play before yours (two fields) */if(E.phase==='sel')return 30;if(E.phase==='po')return 10;return 0}
+ function pitDraw(){var B=$('evBody');if(!B||!E||VIEW||HEADLESS||!E.dmg||E.phase==='done')return;var d=E.dmg,t=pitTime(),used=E.pitN>0;
+  var q=d.dead&&!used&&t>=10,f=!used&&t>=30,el=document.createElement('div');el.className='card pits';
+  el.innerHTML='<h3>🔧 Pits</h3><div class="kv"><div><small>Damage</small><b>'+dmgTxt(d)+'</b></div><div><small>Time before your next match</small><b>'+t+' min</b></div></div>'+
+   '<div class="pitb"><button type="button" data-pit="quick"'+(q?'':' disabled')+'>Quick fix · 10 min<small>'+(d.dead?'it works again, but badly':'only for a part that stopped')+'</small></button>'+
+   '<button type="button" class="go" data-pit="full"'+(f?'':' disabled')+'>Full repair · 30 min<small>'+(t>=30?'good as new':'not enough time ('+t+' min)')+'</small></button></div>'+
+   '<p class="note" style="margin:8px 0 0">'+(used?'You already worked on it since your last match.':'If you don’t repair it, your robot starts your next match with this damage.')+'</p>';
+  B.insertBefore(el,B.firstChild)}
+ function pitDo(k){var d=E.dmg;if(!d||E.pitN>0)return;var t=pitTime();if(k==='full'&&t>=30)E.dmg=null;else if(k==='quick'&&d.dead&&t>=10){d.dead=false;if(d.sys==='aim')E.dmg=null}else return;E.pitN=1;save();hub()}
  function simRest(){var me=E.teams.filter(function(t){return t.me})[0],nums=E.teams.filter(function(t){return !t.me&&typeof t.lvl==='number'&&t.lvl<1000}).map(function(t){return t.lvl}),avg=nums.length?nums.reduce(function(a,b){return a+b},0)/nums.length:50;
   if(E.sel&&E.sel.offer){var o=E.sel.offer;E.sel.offer=null;capPick(o.i,o.id)}/* an alliance offer waiting for you is accepted */
   var kl=me?me.lvl:null;if(me){me.me=0;me.lvl=Math.round(avg)}HEADLESS=true;var g=0;try{while(E&&E.phase!=='done'&&g++<3000)next()}finally{HEADLESS=false;if(me){me.me=1;me.lvl=kl}}
