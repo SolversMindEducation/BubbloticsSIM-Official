@@ -74,9 +74,10 @@
   if(!ev.length){S.stage='prov';S.prov.att=teams.slice(0,64).map(function(t){return t.rid});teams.slice(0,64).forEach(function(t){t.prov=true})}save()}
  /* ---------- THE WORLD'S SEASON: other regions' events are simulated (with the same event sim) as the calendar reaches them ---------- */
  /* RECORDS: the highest alliance score in a single match anywhere in the world this season (and in your district) */
- function recs(MS,name,dist){var q=0;MS.forEach(function(m){var lab=m.po?'Playoffs':'Q'+(++q);[[m.a,m.sa],[m.b,m.sb]].forEach(function(x){var sc=x[1];if(sc==null)return;var r={s:sc,t:x[0].slice(),ev:name,m:lab,wk:S.week,st:S.stage};
+ function recs(MS,name,dist){var q=0;MS.forEach(function(m){var lab=m.po?'Playoffs':(m.k&&m.k.charAt(0)==='q'?'Q'+(+m.k.slice(1)+1):'Q'+(++q));[[m.a,m.sa],[m.b,m.sb]].forEach(function(x){var sc=x[1];if(sc==null)return;var r={s:sc,t:x[0].slice(),ev:name,m:lab,wk:S.week,st:S.stage};
    if(!S.wr||sc>S.wr.s){if(S.wr)(S.wrh=S.wrh||[]).push(S.wr);S.wr=r}if(dist&&(!S.dr||sc>S.dr.s))S.dr=r})})}
  function recTxt(r){if(!r)return'\u2013';return r.t.map(function(id){var t=T(id);return t?'<button type="button" class="lnk" data-prof="'+id+'">'+t.num+' '+t.name+'</button>':''}).join(' & ')+' <span class="note">\u00b7 '+r.m+', '+r.ev+'</span>'}
+ window.bbSeasonMatch=function(m,name){if(!S)return;epaUpd([m]);if(S.stage==='district')epaUpd([m],'depa',false);recs([m],name,S.stage==='district'||S.stage==='prov');GC=null;save()};/* a match just finished in your live season event */
  function wTeams(att,bst){return att.map(function(r){var t=T(r),lv=Math.min(100,t.lvl+bst);return{rid:r,num:t.num,name:t.name,lvl:lv,model:t.model,me:t.me,judge:t.judge}})}
  function wRecord(ev,name){var res=bbEvt.adv(ev),list=[],MS=bbEvt.matches(ev);epaUpd(MS);recs(MS,name,false);
   Object.keys(res).forEach(function(id){var r=res[id],t=ev.teams[id],tm=T(t.rid);tm.blk=(tm.blk||0)+(r.blk||0);if(r.awards.indexOf('WINNER')>=0)tm.wins=(tm.wins||0)+1;list.push({rid:t.rid,r:r});
@@ -118,7 +119,7 @@
  function attendees(e){if(S.stage==='district'){var a=e.att.slice();if(S.reg.indexOf(S.week)>=0)a.unshift(0);return a}return e.att}
  function evName(e){return S.stage==='district'?e.name:S.stage==='prov'?CH():'FIRST Championship \u00b7 '+e.name+' Division'}
  function process(ev){var e=curEvent(),res=bbEvt.adv(ev),slots=S.stage==='district'?(S.ev.length>10?2:3):S.stage==='prov'?((S.rg&&S.rg.ws)||5):0,list=[];
-  var MS=bbEvt.matches(ev);epaUpd(MS);recs(MS,evName(e),S.stage==='district'||S.stage==='prov');if(S.stage==='district')epaUpd(MS,'depa',false);
+  var MS=bbEvt.matches(ev),dn=ev.epaDone||{},MS2=MS.filter(function(m){return !dn[m.k]});/* matches already counted live (one by one) are not counted again */epaUpd(MS2);recs(MS,evName(e),S.stage==='district'||S.stage==='prov');if(S.stage==='district')epaUpd(MS2,'depa',false);
   Object.keys(res).forEach(function(id){var r=res[id],t=ev.teams[id],tm=T(t.rid);tm.blk=(tm.blk||0)+(r.blk||0);if(r.awards.indexOf('WINNER')>=0)tm.wins=(tm.wins||0)+1;list.push({rid:t.rid,r:r});tm.hist.push({ev:evName(e),rank:r.rank,n:ev.teams.length,rec:r.w+'-'+r.l+'-'+r.t,avg:Math.round(r.avg),pts:r.total,aw:r.awards.slice()});
    r.awards.filter(function(a){return a==='WINNER'||a==='INSPIRE AWARD'}).forEach(function(a){tm.ban.push({a:a,ev:evName(e).replace(/^Week \d+ \u00b7 /,'').replace('FIRST Championship \u00b7 ','')})});tm.season=(tm.season||0)+r.total});
   list.sort(function(x,y){var a=x.r,b=y.r;return (b.total-a.total)||(b.aw-a.aw)||(b.po-a.po)||(b.al-a.al)||(b.qp-a.qp)||(b.avg-a.avg)||(b.auto-a.auto)||(b.hi-a.hi)});

@@ -8,7 +8,9 @@
  window.bbSetTitle=function(t){['sbQT','rsQT'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=t})};
  var ADJ=['Buzzing','Golden','Hex','Pollen','Turbo','Iron','Quantum','Rapid','Electric','Hyper','Cosmic','Wild','Brave','Nectar','Clever','Lucky','Atomic','Silver','Neon','Rocket'],NOUN=['Bees','Bots','Hornets','Drones','Gears','Wasps','Titans','Knights','Comets','Falcons','Rovers','Sparks','Engineers','Hive','Stingers','Owls','Pistons','Circuits','Builders','Makers'];
  var HEADLESS=false,VIEW=null;
- function save(){if(HEADLESS||VIEW)return;try{localStorage.setItem('bb_event',JSON.stringify(E))}catch(x){}}
+ /* SEASON EPA, MATCH BY MATCH: in a season event, every match result updates the teams' season EPA as soon as it is in (not only when the event ends) */
+ function epaSync(){if(!E||E.season==null||!window.bbSeasonMatch)return;var D=E.epaDone=E.epaDone||{};evMatches(E).forEach(function(m){if(D[m.k])return;D[m.k]=1;bbSeasonMatch(m,E.name)})}
+ function save(){epaSync();if(HEADLESS||VIEW)return;try{localStorage.setItem('bb_event',JSON.stringify(E))}catch(x){}}
  function load(){try{var e=JSON.parse(localStorage.getItem('bb_event')||'null');if(e&&e.teams)return e}catch(x){}return null}
  function rnd(a,b){return a+Math.random()*(b-a)}function pick(a){return a[Math.floor(Math.random()*a.length)]}
  function team(id){return E.teams[id]}function tn(id){var t=team(id);return t?t.num:'?'}
@@ -310,8 +312,8 @@
   AW.forEach(function(a){var c=ev.teams.filter(function(t){return !got[t.id]}).map(function(t){return{id:t.id,s:(t.judge||50)+res[t.id].qp*1.6+res[t.id].po*.3+Math.random()*45}}).sort(function(p,q){return q.s-p.s});
    for(var pl=0;pl<3&&pl<c.length;pl++){var id=c[pl].id;got[id]=1;res[id].aw+=a[1+pl];res[id].awards.push(a[0]+(pl===1?' \u00b7 2ND':pl===2?' \u00b7 3RD':''))}});
   Object.keys(res).forEach(function(k){var r=res[k];r.total=r.qp+r.al+r.po+r.aw});E=kE;return res}
- function evMatches(ev){var out=[];ev.quals.forEach(function(m){if(!m.res)return;out.push({a:m.red.map(function(i){return ev.teams[i].rid}),b:m.blue.map(function(i){return ev.teams[i].rid}),sa:m.res.R.nf,sb:m.res.B.nf,aa:m.res.R.auto,ab:m.res.B.auto,ea:m.res.R.end,eb:m.res.B.end,ra:m.res.red,rb:m.res.blue})});
-  var P=ev.po;if(P){var kE=E;E=ev;P.rounds.forEach(function(rd){rd.ms.forEach(function(m){if(m.bye||!m.res)return;out.push({a:alliT(m.r).map(function(i){return ev.teams[i].rid}),b:alliT(m.b).map(function(i){return ev.teams[i].rid}),sa:m.res.red,sb:m.res.blue,ra:m.res.red,rb:m.res.blue,po:1})})});E=kE}return out}
+ function evMatches(ev){var out=[];ev.quals.forEach(function(m,qi){if(!m.res)return;out.push({k:'q'+qi,a:m.red.map(function(i){return ev.teams[i].rid}),b:m.blue.map(function(i){return ev.teams[i].rid}),sa:m.res.R.nf,sb:m.res.B.nf,aa:m.res.R.auto,ab:m.res.B.auto,ea:m.res.R.end,eb:m.res.B.end,ra:m.res.red,rb:m.res.blue})});
+  var P=ev.po;if(P){var kE=E;E=ev;P.rounds.forEach(function(rd,ri){rd.ms.forEach(function(m,mi){if(m.bye||!m.res)return;out.push({k:'p'+ri+'-'+mi,a:alliT(m.r).map(function(i){return ev.teams[i].rid}),b:alliT(m.b).map(function(i){return ev.teams[i].rid}),sa:m.res.red,sb:m.res.blue,ra:m.res.red,rb:m.res.blue,po:1})})});E=kE}return out}
  window.bbEvt={view:function(ev,back){VIEW={keepE:E,back:back};E=ev;tab='rank';hub()},simPair:function(A,B){var kE=E;E=evFrom(A.concat(B),'x');var x;do{x=simAll(A.map(function(_,i){return i}),B.map(function(_,i){return A.length+i}))}while(x.red===x.blue&&Math.random()<.85);E=kE;return{a:x.red,b:x.blue}},
   liveMatch:function(A,B,title,cb){var kE=E;E=evFrom(A.concat(B),'x');playLive(A.map(function(_,i){return i}),B.map(function(_,i){return A.length+i}),{kind:'x',title:title,cb:cb,keepE:kE})},
   sim:function(list,name){var ev=evFrom(list,name),kE=E,kt=tab;HEADLESS=true;E=ev;var g=0;try{while(E.phase!=='done'&&g++<3000)next()}finally{ev=E;E=kE;tab=kt;HEADLESS=false}return ev},
