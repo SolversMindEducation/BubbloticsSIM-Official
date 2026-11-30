@@ -8,7 +8,7 @@
 (function(){
  function $(i){return document.getElementById(i)}
  var DEF=(window.BBSIM&&BBSIM.modDefaults)?BBSIM.modDefaults():{pollen:60,turn:81,bots:[{drive:500,turn:81,bps:12.5,sotm:100},{drive:500,turn:81,bps:3.1,sotm:100},{drive:500,turn:81,bps:.8,sotm:40},{drive:500,turn:81,bps:57,sotm:100},{drive:500,turn:81,bps:40,sotm:100},{drive:500,turn:81,bps:3.7,sotm:100},{drive:500,turn:81,bps:5,sotm:100}]};
- var NAMES=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Omega','19705 Vespa'];
+ var NAMES=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Murphy\u2019s Law','19705 Vespa'];
  /* each bar: label, unit, range and the step of one arrow click */
  var BARS={balls:{l:'Balls on the field',u:'pollen',min:0,max:Math.max(30,DEF.pollen*3),step:Math.max(1,Math.round(DEF.pollen/12)),dp:0},
   drive:{l:'Drive speed',u:'rpm',min:100,max:1500,step:25,dp:0},

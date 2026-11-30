@@ -5,7 +5,7 @@
  var DEFT={none:0,intake:.5,shoot:'until empty',ramp_down:.6,ramp_up:.4,lift_up:.4,lift_down:.4,flower:.2,drop:3,wait:1},ATIME={shoot:1.6,intake:.5,ramp_down:.6,ramp_up:.4,lift_up:.4,lift_down:.4,flower:.2,drop:3,wait:1};
  var SHORT={none:'',intake:'IN',shoot:'SHOOT',ramp_down:'RAMP\u2193',ramp_up:'RAMP\u2191',lift_up:'LIFT\u2191',lift_down:'LIFT\u2193',flower:'FLOWER',drop:'DROP',wait:'WAIT'};
  var ACTN={intake:'Intake',shoot:'Shoot',ramp_down:'Ramp down',ramp_up:'Ramp up',lift_up:'Lift up',lift_down:'Lift down',flower:'Flower mode',drop:'Drop in flower',wait:'Wait'};
- var RN=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Omega','19705 Vespa'],SPD=[1,.55,.6,1.1,.7,.53,.9];
+ var RN=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Murphy\u2019s Law','19705 Vespa'],SPD=[1,.55,.6,1.1,.7,.53,.9];
  var model=0,plan=null,sel=-1,drag=null,BG='';
  function key(m){return 'bb_auto_'+m}
  /* LIBRARY: every auto you make, for any robot, with a name. One per robot is "in use" (copied to bb_auto_<robot>, which matches run). */
@@ -41,7 +41,7 @@
     else if(a==='del'){if(confirm('Delete "'+e.name+'"?')){LIB=LIB.filter(function(x){return x!==e});libSave();syncUse(e.model)}}
     libDraw()});G.appendChild(c)})}
  function openLib(){libLoad();var LB=document.getElementById('bblib');LB.hidden=false;var rs=document.getElementById('bbRobot');LF=rs?String(+rs.value||0):'all';[].slice.call(document.querySelectorAll('#libFilter button')).forEach(function(b){b.classList.toggle('on',b.dataset.f===LF)});libDraw()}
- function editAuto(e){CUR=e;document.getElementById('bblib').hidden=true;model=e.model;plan=norm(e.plan);e.plan=plan;sel=-1;$('apName').value=e.name;$('apRobot').textContent=e.who==='p'?'AI partner \u00b7 starts at its own spawn':RNS[e.model]+' \u00b7 '+(['Bubblebee','Bubbleworks','Everybot','Supernova','ICE Robotics','Omega','Vespa'][e.model]||'');$('apOn').checked=!!e.use;O.hidden=false;SIM.t=0;SIM.TL=null;draw();list();upd();if(plan.pts.length)play(true)}
+ function editAuto(e){CUR=e;document.getElementById('bblib').hidden=true;model=e.model;plan=norm(e.plan);e.plan=plan;sel=-1;$('apName').value=e.name;$('apRobot').textContent=e.who==='p'?'AI partner \u00b7 starts at its own spawn':RNS[e.model]+' \u00b7 '+(['Bubblebee','Bubbleworks','Everybot','Supernova','ICE Robotics','Murphy\u2019s Law','Vespa'][e.model]||'');$('apOn').checked=!!e.use;O.hidden=false;SIM.t=0;SIM.TL=null;draw();list();upd();if(plan.pts.length)play(true)}
 
  function load(m){var p=null;try{p=JSON.parse(localStorage.getItem(key(m))||'null')}catch(x){}if(!p||!p.pts)p={enabled:false,pts:[]};p.pts.forEach(function(q){if(!q.acts){q.acts=q.a&&q.a!=='none'?[{a:q.a,t:q.t}]:[]}delete q.t;q.a=q.acts[0]?q.acts[0].a:'none'});return p}
  function acts(p){return p&&p.acts||[]}function hasA(p,a){return acts(p).some(function(o){return o.a===a})}
