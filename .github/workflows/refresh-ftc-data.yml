@@ -1,0 +1,91 @@
+# Weekly refresh of the real FTC season data (events and the teams registered at each) used by season and event mode.
+# Runs tools/ftc-data/fetch-season.py (FTCScout's public API, no key needed). If js/data/ftc-season.js changed,
+# it commits the new file to the branch "data/ftc-refresh" and opens (or updates) a pull request into devtest.
+# Nothing reaches the game until that pull request is merged. Can also be run by hand from the Actions tab.
+name: Refresh FTC season data
+
+on:
+  schedule:
+    - cron: '17 9 * * 1' # Mondays 09:17 UTC
+  workflow_dispatch:
+    inputs:
+      season:
+        description: 'Season (the year it starts, e.g. 2026)'
+        required: false
+        default: '2026'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: refresh-ftc-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BASE: devtest
+      BRANCH: data/ftc-refresh
+      SEASON: ${{ github.event.inputs.season || '2026' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download the season data
+        run: python3 tools/ftc-data/fetch-season.py "$SEASON"
+
+      - name: Anything new?
+        id: diff
+        run: |
+          # the file records the date it was fetched; blank the date out before comparing, so only real data changes count
+          norm() { sed -E 's/fetched [0-9-]+ by/fetched DATE by/; s/"fetched":"[0-9-]+"/"fetched":"DATE"/'; }
+          if [ "$(git show HEAD:js/data/ftc-season.js | norm | sha256sum)" = "$(norm < js/data/ftc-season.js | sha256sum)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No changes in the FTC data."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- js/data/ftc-season.js
+          fi
+
+      - name: Commit to the refresh branch
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add js/data/ftc-season.js
+          git commit -m "Refresh FTC season data ($(date -u +%Y-%m-%d))"
+          git push --force origin "$BRANCH"
+
+      - name: Open or update the pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SUMMARY=$(python3 - <<'PY'
+          import json
+          s = open('js/data/ftc-season.js', encoding='utf-8').read()
+          d = json.loads(s[s.index('{'):s.rindex(';')])
+          reg = sum(1 for v in d['t'].values() if v[6])
+          print(f"{len(d['ev'])} events in {len(d['regions'])} regions, {len(d['t'])} teams ({reg} registered this season), fetched {d['fetched']}.")
+          PY
+          )
+          BODY="Weekly refresh of \`js/data/ftc-season.js\` from FTCScout's public API (tools/ftc-data/fetch-season.py).
+
+          $SUMMARY
+
+          Merge to update season and event mode with the latest events and registrations. Seasons already in progress keep their teams; new seasons and events use the new data."
+          if gh pr view "$BRANCH" --json state -q .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$BRANCH" --body "$BODY"
+            echo "Updated the open pull request."
+          else
+            gh pr create --base "$BASE" --head "$BRANCH" --title "Refresh FTC season data" --body "$BODY"
+          fi

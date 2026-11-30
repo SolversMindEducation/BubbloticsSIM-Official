@@ -209,15 +209,35 @@ body.rec-nohud #sb2{display:none!important}body.bb-shade #simstage2 canvas{filte
 .mddef{position:absolute;top:3px;bottom:3px;width:3px;margin-left:-1px;background:#fff;border-radius:2px;opacity:.85}
 .mdtrack:focus-visible,.mda:focus-visible,.mdrev:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
 @media (max-width:640px){.mdrow,.mdhead{flex-direction:column;align-items:flex-start}}
-/* GAMES screen: a wide picture banner for each game, darkened, with its name in the middle */
-.gmlist{display:grid;gap:16px}
-#bbmenu .bbitem.gmcard{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;aspect-ratio:16/3.6;min-height:120px;padding:0;border-radius:16px;overflow:hidden;background-size:cover;background-position:center;border:1px solid var(--line);text-align:center;isolation:isolate}
-#bbmenu .bbitem.gmcard::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,16,31,.55),rgba(10,26,53,.25),rgba(6,16,31,.55));transition:background .2s}
+/* GAMES screen: full screen, one tall poster per game side by side; the picture zooms and the card lights up on hover */
+.bbtop{position:relative;z-index:6}
+.bbscr.on.gmscr{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;gap:18px;margin:0;padding:96px clamp(16px,3.4vw,50px) 26px;background:radial-gradient(1200px 700px at 80% -10%,#16336b 0%,#0b1834 45%,#081226 100%)}
+.gmhead{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.gmhead .bbtitle{margin:0!important}
+.gmhead span{font:700 15px Nunito,system-ui,sans-serif;color:#93a7cc;letter-spacing:.04em}
+.gmlist{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+#bbmenu .bbitem.gmcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px;width:100%;height:100%;min-height:240px;margin:0;padding:clamp(18px,2.6vw,34px)!important;border-radius:22px;overflow:hidden;border:1px solid rgba(111,211,255,.18);text-align:left;isolation:isolate;background:#0a1530;box-shadow:0 18px 50px rgba(0,0,0,.45);transition:transform .25s,box-shadow .25s,border-color .25s}
 #bbmenu .bbitem.gmcard::before{display:none}
-#bbmenu .bbitem.gmcard:hover::after,#bbmenu .bbitem.gmcard.sel::after{background:linear-gradient(90deg,rgba(6,16,31,.25),rgba(10,26,53,.05),rgba(6,16,31,.25))}
-#bbmenu .bbitem.gmcard.sel{padding-left:0;box-shadow:0 0 0 3px var(--aqua)}
-.gmname{font:700 clamp(30px,4.4vw,58px)/1 Fredoka,"Trebuchet MS",system-ui,sans-serif;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.7)}
-.gmsub{font:700 14px Nunito,system-ui,sans-serif;letter-spacing:.06em;color:#dbe8ff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.gmcard .gmbg{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center;transform:scale(1.02);transition:transform .6s cubic-bezier(.2,.7,.2,1),filter .4s;filter:saturate(1.1) brightness(.9)}
+#bbmenu .bbitem.gmcard::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,12,28,0) 30%,rgba(6,12,28,.55) 62%,rgba(6,12,28,.94) 100%);transition:opacity .3s}
+#bbmenu .bbitem.gmcard:hover,#bbmenu .bbitem.gmcard.sel{transform:translateY(-4px);padding-left:clamp(18px,2.6vw,34px)!important}
+#bbmenu .bbitem.gmcard:hover .gmbg,#bbmenu .bbitem.gmcard.sel .gmbg{transform:scale(1.08);filter:saturate(1.25) brightness(1)}
+#bbmenu .bbitem.gmbio:hover,#bbmenu .bbitem.gmbio.sel{border-color:#ffcf4a;box-shadow:0 0 0 2px rgba(255,207,74,.6),0 22px 60px rgba(0,0,0,.5),0 0 60px rgba(255,170,60,.25)}
+#bbmenu .bbitem.gmitd:hover,#bbmenu .bbitem.gmitd.sel{border-color:#6fd3ff;box-shadow:0 0 0 2px rgba(111,211,255,.55),0 22px 60px rgba(0,0,0,.5),0 0 60px rgba(60,150,255,.25)}
+.gmitd .gmbg{filter:saturate(.75) brightness(.7)}
+.gm2d .gmbg{filter:hue-rotate(160deg) saturate(1.1) brightness(.8)}
+.gm2d .gmtag{background:#6fd3ff;color:#05213a}
+#bbmenu .bbitem.gm2d:hover,#bbmenu .bbitem.gm2d.sel{border-color:#6fd3ff;box-shadow:0 0 0 2px rgba(111,211,255,.55),0 22px 60px rgba(0,0,0,.5)}
+.gmtag{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font:800 12px Nunito,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#1b1300;background:#ffcf4a;box-shadow:0 4px 14px rgba(255,190,60,.35)}
+.gmtag.lock{color:#dff3ff;background:rgba(10,24,52,.8);border:1px solid rgba(111,211,255,.45);box-shadow:none;backdrop-filter:blur(4px)}
+.gmname{font:700 clamp(40px,5.4vw,84px)/.95 Fredoka,"Trebuchet MS",system-ui,sans-serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.6);letter-spacing:-.01em}
+.gmbio .gmname{background:linear-gradient(180deg,#fff 30%,#ffe08a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(0,0,0,.6))}
+.gmsub{font:800 14px Nunito,system-ui,sans-serif;letter-spacing:.14em;color:#cfe0ff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.gmplay{margin-top:10px;padding:10px 22px;border-radius:12px;font:800 16px Nunito,system-ui,sans-serif;color:#fff;background:linear-gradient(180deg,#3a8fe4,#2368c0);box-shadow:0 6px 18px rgba(47,127,208,.4);transition:transform .2s}
+.gmitd .gmplay{background:rgba(10,24,52,.75);border:1px solid rgba(111,211,255,.35);box-shadow:none;font-size:14px;color:#cfe3ff}
+.gmcard:hover .gmplay,.gmcard.sel .gmplay{transform:translateX(6px)}
+.gmback{margin:0;max-width:420px}
+@media (max-width:760px){.bbscr.on.gmscr{position:static;padding:10px 0;background:none}.gmlist{grid-template-columns:1fr}#bbmenu .bbitem.gmcard{min-height:260px}}
 
 /* SCROLLBARS: thin and dark to match the menus (no bright white bar): a soft blue thumb that lights up when you use it, on a clear track */
 @supports (-moz-appearance:none){html,*{scrollbar-width:thin;scrollbar-color:rgba(111,180,255,.35) transparent}}/* Firefox; Chrome, Edge and Safari use the rules below (rounded thumb, no arrow buttons) */
