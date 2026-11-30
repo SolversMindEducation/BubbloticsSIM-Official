@@ -1,7 +1,7 @@
 /* Convert 11329 ICE Robotics' BIOBUZZ CAD (GLB, Z up, front = -Y) into the game's model format (BBD.GLD5, like 36077's GLD4):
    game frame x forward, y up, z right; origin at the centre between the wheels, on the floor.
    Part flags (stored as the vertex alpha byte the shader reads): 1 turret (everything that rides the turret bearing), 8/16/24/32 the four
-   mecanum wheels (front-left, front-right, back-left, back-right) so they spin, 64 the flower bar (swings down about its pivot), 0 fixed.
+   mecanum wheels (front-left, front-right, back-left, back-right) so they spin, 64 the flower bar (swings down about its pivot), 101 the shot blocker (slides up its rails), 0 fixed.
    Large thin white plates are clear polycarbonate: they go last in the file and BBD.GLD5.glass is the index of the first one, so the game draws them see-through. */
 import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {uninstance} from '@gltf-transform/functions';import draco3d from 'draco3d';import {MeshoptSimplifier} from 'meshoptimizer';import fs from 'fs';
 await MeshoptSimplifier.ready;
@@ -15,11 +15,11 @@ const parts=[];let DROP=0,WIRES=0;
 sc.traverse(nd=>{const m=nd.getMesh();if(!m)return;let pn='',c=nd;while(c){pn=c.getName()+'/'+pn;c=c.getParentNode()}
  if(/screw|Locknut|Washer|Heat Insert|Button M4|XT30|JST|PH-[34]|XH-4|VH-2|Servo Connector|servo connector|Encoder|e-clip|Shim|MALE_90|Copy of|connectors <|Pinpoint|Floodgate Switch|Ball Linkage/i.test(pn)){DROP++;return}/* small hardware and wiring: invisible at game scale */
  {const sg=pn.split('/').filter(x=>x&&!/^occurrence|^mesh/.test(x));if(sg[sg.length-1]==='Main'||sg[sg.length-2]==='Main'){DROP++;WIRES++;return}}/* the wiring: loose coloured parts straight under the top assembly */
- const M=nd.getWorldMatrix(),inShooter=/shooterNew/.test(pn),inTurret=/\/Turret <1>\//.test(pn),wheel=/104mm Mecanum Wheel|Drive Wheel (Pulley|Outer Spacer|Inner Spacer)/.test(pn),bar=/Flower Bar (L|R|Carbon Rod|Mount|Pivot Bushing)/.test(pn),fixed=/LEX - Turret Plate|Turret Servo Mount|Melon Super Servo|Torque Servo/.test(pn);
+ const M=nd.getWorldMatrix(),inShooter=/shooterNew/.test(pn),inTurret=/\/Turret <1>\//.test(pn),wheel=/104mm Mecanum Wheel|Drive Wheel (Pulley|Outer Spacer|Inner Spacer)/.test(pn),bar=/Flower Bar (L|R|Carbon Rod|Mount|Pivot Bushing)/.test(pn),blk=/flower <1>\/.*(LEX - Flower Wall|SLIDER_SAR230|Gusseted Angle Mount|Flower Wall Gusset Spacer)/.test(pn),fixed=/LEX - Turret Plate|Turret Servo Mount|Melon Super Servo|Torque Servo/.test(pn);
  for(const pr of m.listPrimitives()){const pos=pr.getAttribute('POSITION'),ix=pr.getIndices(),n=pos.getCount(),V=new Float32Array(n*3),v=[0,0,0];let cx=0,cy=0,cz=0;
   for(let i=0;i<n;i++){pos.getElement(i,v);const w=[0,1,2].map(a=>M[a]*v[0]+M[4+a]*v[1]+M[8+a]*v[2]+M[12+a]);cx+=w[0];cy+=w[1];cz+=w[2];const g=toG(w[0],w[1],w[2]);V[i*3]=g[0];V[i*3+1]=g[1];V[i*3+2]=g[2]}
   cx/=n;cy/=n;cz/=n;let flag=0;
-  if(bar)flag=64;else if(wheel){flag=cy<0?(cx>0?8:16):(cx>0?24:32)/* CAD -y is the front, CAD -x the right */}
+  if(blk)flag=101;/* the shot blocker: the clear wall and the moving half of its two slides */else if(bar)flag=64;else if(wheel){flag=cy<0?(cx>0?8:16):(cx>0?24:32)/* CAD -y is the front, CAD -x the right */}
   else if(!fixed&&(inShooter||(cz>TZ&&Math.hypot(cx-AX[0],cy-AX[1])<.075&&(inTurret||/Turret|shooter/i.test(pn)))||(cz>.329&&Math.hypot(cx-AX[0],cy-AX[1])<.075)))flag=1;
   const mat=pr.getMaterial(),cf=mat?mat.getBaseColorFactor():[.6,.6,.6,1];
   parts.push({V,I:ix?Uint32Array.from(ix.getArray()):Uint32Array.from({length:n},(_,i)=>i),flag,col:[0,1,2].map(a=>Math.max(0,Math.min(255,Math.round(cf[a]*255)))),name:pn})}});
