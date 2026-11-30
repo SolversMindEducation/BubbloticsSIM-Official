@@ -3,7 +3,7 @@
    Part flags (stored as the vertex alpha byte the shader reads):
      255 the front turret (nectar), 154 the back turret (pollen): everything that rides each 80-tooth turret ring gear
      8/16/24/32 the four mecanum wheels (front-left, front-right, back-left, back-right) and what turns with them
-     229 the nine front intake star wheels, 37 the four behind them, 90 the three inner star wheels (they spin while the intake runs)
+     64 the flower arm (v2 CAD: swings about its servo gear), 229 the nine front intake star wheels, 37 the four behind them, 90 the three inner star wheels (they spin while the intake runs)
      0 fixed.
    Prints both turret axes, the wheel centres and the star centres, which js/sim.js uses.
    Run: MINSZ=0.012 node convert-22242.mjs in.glb out.b64 255000 */
@@ -12,13 +12,14 @@ await MeshoptSimplifier.ready;await MeshoptDecoder.ready;
 const [,,IN,OUT,BUDGET='255000']=process.argv;const TARGET=+BUDGET,Q=16000,MINSZ=+(process.env.MINSZ||.012);
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'draco3d.decoder':await draco3d.createDecoderModule(),'meshopt.decoder':MeshoptDecoder});
 const doc=await io.read(IN);await doc.transform(uninstance());const sc=doc.getRoot().listScenes()[0];
+const ZUP=!!process.env.ZUP;/* the v2 CAD export is Z up: turn it to Y up first */
 const toG=(x,y,z)=>[-z,y,x];/* CAD -> game (floor offset applied below) */
 const parts=[];let DROP=0;
 sc.traverse(nd=>{const m=nd.getMesh();if(!m)return;let nm='',c=nd;while(c&&!nm){if(!/^occurrence|^mesh|^$/.test(c.getName()))nm=c.getName();c=c.getParentNode()}
  if(/screw|Screw|Nut|nut |Washer|Standoff|Collar|Spacer|Bushing|Bearing/.test(nm)){DROP++;return}/* small hardware: invisible at game scale */
  const M=nd.getWorldMatrix();
  for(const pr of m.listPrimitives()){const pos=pr.getAttribute('POSITION'),ix=pr.getIndices(),n=pos.getCount(),V=new Float32Array(n*3),v=[0,0,0];
-  for(let i=0;i<n;i++){pos.getElement(i,v);const w=[0,1,2].map(a=>M[a]*v[0]+M[4+a]*v[1]+M[8+a]*v[2]+M[12+a]),g=toG(w[0],w[1],w[2]);V[i*3]=g[0];V[i*3+1]=g[1];V[i*3+2]=g[2]}
+  for(let i=0;i<n;i++){pos.getElement(i,v);const w0=[0,1,2].map(a=>M[a]*v[0]+M[4+a]*v[1]+M[8+a]*v[2]+M[12+a]),w=ZUP?[w0[0],w0[2],-w0[1]]:w0,g=toG(w[0],w[1],w[2]);V[i*3]=g[0];V[i*3+1]=g[1];V[i*3+2]=g[2]}
   const mat=pr.getMaterial(),cf=mat?mat.getBaseColorFactor():[.6,.6,.6,1];
   parts.push({V,I:ix?Uint32Array.from(ix.getArray()):Uint32Array.from({length:n},(_,i)=>i),flag:0,col:[0,1,2].map(a=>Math.max(0,Math.min(255,Math.round(cf[a]*255)))),name:nm})}});
 /* weld vertices by position, measure each part */
@@ -36,6 +37,7 @@ const AX=rings.map(p=>[p.c[0],p.c[2]]),TY=Math.min(...rings.map(p=>p.mn[1]))-.00
 const WC={};for(const p of mec){const k=(p.c[0]>0?'f':'b')+(p.c[2]<0?'l':'r');WC[k]=[p.c[0],p.c[1],p.c[2]]}
 const WF={fl:8,fr:16,bl:24,br:32};
 for(const p of parts){
+ if(/Helical 2M 22T/.test(p.name)||(/^Part 3$/.test(p.name)&&p.c[0]>.3&&p.c[1]<.06)){p.flag=64;continue}/* the flower arm (v2): the orange Z arm on its 22-tooth gear and the short bar across its end */
  if(/Compliant Star/.test(p.name)){p.flag=p.c[0]>.22?229:p.c[0]>.1?37:90;continue}
  if(/80T/.test(p.name)){p.flag=p===rings[0]?255:154;continue}
  const k=(p.c[0]>0?'f':'b')+(p.c[2]<0?'l':'r'),w=WC[k];
@@ -62,4 +64,4 @@ console.log('front turret box',box(e=>e.flag===255),'| back turret box',box(e=>e
 console.log('flywheels:',enc.filter(e=>/Stealth/.test(e.p.name)).map(e=>e.flag+'@'+e.p.c.map(v=>v.toFixed(3)).join(',')).join('  '));
 console.log('wheel centres',JSON.stringify(Object.fromEntries(Object.entries(WC).map(([k,v])=>[k,v.map(x=>+x.toFixed(4))]))));
 console.log('star centres: front',cen(e=>e.flag===229),'| middle',cen(e=>e.flag===37),'| inner',cen(e=>e.flag===90));
-console.log('base64',(fs.statSync(OUT).size/1048576).toFixed(2),'MB');
+console.log('flower arm box',box(e=>e.flag===64));console.log('base64',(fs.statSync(OUT).size/1048576).toFixed(2),'MB');
