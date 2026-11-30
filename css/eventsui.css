@@ -135,3 +135,5 @@
 :is(#bbev,#bbsn) .bkchamp{position:absolute;box-sizing:border-box;text-align:center;padding:12px 10px;border-radius:12px;background:radial-gradient(circle at 50% 0,rgba(255,215,106,.32),rgba(255,215,106,.05) 70%);border:1px solid rgba(255,215,106,.45);font:700 19px Fredoka,sans-serif;color:#ffe08a;text-shadow:0 0 18px rgba(255,200,80,.5)}
 :is(#bbev,#bbsn) .bkchamp small{display:block;margin-top:4px;font:600 12px Nunito,sans-serif;color:#e8d9a8;text-shadow:none}
 :is(#bbev,#bbsn) .bkm.fin .bxr .fw{display:none}
+:is(#bbev,#bbsn) .bkt{white-space:nowrap;overflow:hidden}
+:is(#bbev,#bbsn) .bkrule{position:absolute;text-align:center;font:700 11px Nunito,sans-serif;color:#93a7cc;white-space:nowrap}
