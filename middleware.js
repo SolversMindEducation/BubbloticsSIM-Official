@@ -19,23 +19,25 @@ const go=()=>new Response(null,{headers:{'x-middleware-next':'1'}});/* let the r
 function safeNext(n){return typeof n==='string'&&n.startsWith('/')&&!n.startsWith('//')?n:'/'}
 
 export default async function middleware(req){
- if((process.env.DEV_LOCK||'').toLowerCase()==='off')return go();
- const url=new URL(req.url);
+ const url=new URL(req.url),lockAll=(process.env.DEV_LOCK||'').toLowerCase()!=='off',
+  /* Into the Deep isn't released yet: even when the rest of the site is public, it needs a dev or beta tester login */
+  itd=/^\/(beta\/)?itd(\/|$)/.test(url.pathname);
+ if(!lockAll&&!itd&&!/^\/beta(\/|$)/.test(url.pathname)&&url.pathname!==LOGIN)return go();/* the beta tester build stays private too */
  if(url.pathname===LOGIN&&req.method==='POST'){
   let f;try{f=await req.formData()}catch(e){f=new FormData()}
   const u=String(f.get('u')||'').trim(),p=String(f.get('p')||''),next=safeNext(String(f.get('next')||'/'));
   const ch=await sha(u+':'+p);if(ACCOUNTS.some(a=>a.cred===ch)){const tok=await sha('bubblotics-dev-lock:'+u+':'+p);
    return new Response(null,{status:303,headers:{Location:next,'Set-Cookie':COOKIE+'='+tok+'; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax','Cache-Control':'no-store'}})}
-  return page(next,true)}
+  return page(next,true,/^\/(beta\/)?itd(\/|$)/.test(next))}
  const c=cookie(req,COOKIE);if(c){const th=await sha(c),a=ACCOUNTS.find(a=>a.token===th);if(a){
    /* beta testers: serve the page from their frozen build (the API is shared) */
-   if(a.build&&!url.pathname.startsWith(a.build+'/')&&url.pathname!==a.build&&!url.pathname.startsWith('/api/'))return new Response(null,{headers:{'x-middleware-rewrite':new URL(a.build+url.pathname+url.search,req.url).toString()}});
+   if(lockAll&&a.build&&!url.pathname.startsWith(a.build+'/')&&url.pathname!==a.build&&!url.pathname.startsWith('/api/'))return new Response(null,{headers:{'x-middleware-rewrite':new URL(a.build+url.pathname+url.search,req.url).toString()}});
    return go()}}
  if(url.pathname.startsWith('/api/'))return new Response(JSON.stringify({error:'locked'}),{status:401,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
- return page(url.pathname+url.search,false)}
+ return page(url.pathname+url.search,false,itd)}
 
 function esc(t){return t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function page(next,bad){return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+function page(next,bad,itd){return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Bubblotics Sim · Dev build</title><style>
 :root{color-scheme:dark}*{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:radial-gradient(1200px 700px at 70% 20%,#16336b 0%,#0b1630 45%,#060b18 100%);color:#e8eefc;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -49,7 +51,7 @@ button{margin-top:20px;width:100%;padding:12px;border:0;border-radius:10px;backg
 button:hover{background:#2b80ee}.err{margin-top:14px;color:#ff8a8a;font-size:14px;min-height:1em}
 </style></head><body><form class="card" method="post" action="${LOGIN}">
 <div class="lock"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-<h1>Bubblotics Sim</h1><p>This is a development build. Sign in to play (dev team or beta tester).</p>
+<h1>${itd?'Into the Deep':'Bubblotics Sim'}</h1><p>${itd?'Into the Deep isn&rsquo;t released yet. Sign in with a beta tester or developer login to play it.':'This is a development build. Sign in to play (dev team or beta tester).'}</p>
 <input type="hidden" name="next" value="${esc(next)}">
 <label for="u">Username</label><input id="u" name="u" autocomplete="username" autocapitalize="off" spellcheck="false" required autofocus>
 <label for="p">Password</label><input id="p" name="p" type="password" autocomplete="current-password" required>

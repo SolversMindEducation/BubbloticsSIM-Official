@@ -192,13 +192,13 @@
     </div>
    </div>
 
-   <div class="bbscr bbsubs" data-s="games">
-    <h2 class="bbtitle">Games</h2>
+   <div class="bbscr bbsubs gmscr" data-s="games">
+    <div class="gmhead"><h2 class="bbtitle">Games</h2><span>Choose a season to play</span></div>
     <div class="gmlist">
-     <button type="button" class="bbitem gmcard" data-go="single" style="background-image:url(assets/game-biobuzz.webp)"><span class="gmname">BIOBUZZ</span><span class="gmsub">2026&ndash;27 &middot; FIRST CANOPY</span></button>
-     <button type="button" class="bbitem gmcard" onclick="location.href='itd/'" style="background-image:url(assets/game-itd.webp)"><span class="gmname">Into the Deep</span><span class="gmsub">2024&ndash;25 &middot; FIRST DIVE</span></button>
+     <button type="button" class="bbitem gmcard gmbio" data-go="single"><i class="gmbg" style="background-image:url(assets/game-biobuzz.webp)"></i><span class="gmtag">&#9679; Current season &middot; 2026&ndash;27</span><span class="gmname">BIOBUZZ</span><span class="gmsub">FIRST CANOPY</span><span class="gmplay">Play &#9654;</span></button>
+     <button type="button" class="bbitem gmcard gmitd" id="gmItd" onclick="location.href='itd/'"><i class="gmbg" style="background-image:url(assets/game-itd.webp)"></i><span class="gmtag lock">&#128274; Beta &middot; not released yet</span><span class="gmname">Into the Deep</span><span class="gmsub">2024&ndash;25 &middot; FIRST DIVE</span><span class="gmplay">Beta testers &amp; developers only</span></button>
     </div>
-    <div class="bblist" style="margin-top:14px"><button type="button" class="bbitem" data-go="main">Back</button></div>
+    <div class="bblist gmback"><button type="button" class="bbitem" data-go="main">Back</button></div>
    </div>
 
    <div class="bbscr bbsubs" data-s="leaderboard">
