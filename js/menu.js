@@ -75,7 +75,7 @@
  $('bbRobot').addEventListener('change',function(){setModel(+$('bbRobot').value,true)});
  setModel(st.model);
  /* which robot each AI drives, remembered per match type */
- var SLOTS={'2v0':['Partner'],'1v1':['Red 1'],'1v2':['Red 1','Red 2'],'2v1':['Partner','Red 1'],'2v2':['Partner','Red 1','Red 2']},AIM={};
+ var SLOTS={'2v0':['Partner'],'1v1':['Red 1'],'1v2':['Red 1','Red 2'],'2v1':['Partner','Red 1'],'2v2':['Partner','Red 1','Red 2'],'3v3':['Partner 1','Partner 2','Red 1','Red 2','Red 3']},AIM={};
  try{AIM=JSON.parse(localStorage.getItem('bb_aimodels')||'{}')||{}}catch(x){AIM={}}
  function aiBots(){var md=$('bbMode').value,box=$('bbAiBots'),L=SLOTS[md]||[];if(!AIM[md])AIM[md]=L.map(function(){return 0});box.innerHTML='';
   L.forEach(function(n,i){var id='bbAiBot'+i,row=document.createElement('div');row.className='bbrow';row.innerHTML='<label for="'+id+'"></label><select id="'+id+'"><option value="0">35858 Bubblebee</option><option value="1">35857 Bubbleworks</option><option value="2">118 Everybot</option><option value="3">36077 Supernova</option><option value="4">11329 ICE Robotics</option><option value="5">22242 Murphy\u2019s Law</option><option value="6">19705 Vespa</option></select>';row.querySelector('label').textContent=n;var sl=row.querySelector('select');sl.value=String(AIM[md][i]||0);

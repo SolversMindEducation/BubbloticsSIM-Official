@@ -103,9 +103,13 @@
     reach the score threshold and you're invited. It's played with normal rules against the best teams in the world. Off-season results don't change EPA. */
  var MTITHR=120;
  function offInit(){if(S.off)return;S.mti=S.mti||{applied:false,score:null,qual:false};S.stage='off';
-  S.off={i:0,list:[{k:'scr',name:'Summer Scramble',date:'May 16',mods:{balls:2,nopen:1},sub:'Double the balls · no penalties'},
-   {k:'mti',name:'Multinational Tech Invitational (MTI)',date:'Jun 26–28',mods:null,sub:'Invitation only · normal rules · Laurel, MD'},
-   {k:'chaos',name:'Chaos Cup',date:'Jul 18',mods:{balls:1.5,nopen:1,brk:4},sub:'4× breakdowns · 1.5× balls · no penalties'}]}}
+  S.off={i:0,list:[{k:'scr',name:'Summer Scramble',date:'May 16',mods:{balls:2,nopen:1},sub:'Double the balls \u00b7 no penalties'},
+   {k:'trio',name:'Triple Threat',date:'May 30',mods:{trio:1,mult:{hive:2}},sub:'3 robots per alliance \u00b7 hive points \u00d72'},
+   {k:'bloom',name:'Bloom Bash',date:'Jun 13',mods:{mult:{flower:100},nec:2},sub:'Flower points \u00d7100 \u00b7 double nectar'},
+   {k:'mti',name:'Multinational Tech Invitational (MTI)',date:'Jun 26\u201328',mods:null,sub:'Invitation only \u00b7 normal rules \u00b7 Laurel, MD'},
+   {k:'nectar',name:'Nectar Rush',date:'Jul 11',mods:{nec:5,mult:{hive:2},nopen:1},sub:'5\u00d7 nectar \u00b7 hive points \u00d72 \u00b7 no penalties'},
+   {k:'chaos',name:'Chaos Cup',date:'Jul 18',mods:{balls:1.5,nopen:1,brk:4},sub:'4\u00d7 breakdowns \u00b7 1.5\u00d7 balls \u00b7 no penalties'},
+   {k:'mega',name:'Mayhem Megamatch',date:'Aug 8',mods:{trio:1,balls:3,nec:3,mult:{hive:2,flower:10},nopen:1},sub:'3v3 \u00b7 3\u00d7 balls \u00b7 3\u00d7 nectar \u00b7 hive \u00d72 \u00b7 flowers \u00d710 \u00b7 no penalties'}]}}
  function offAtt(e){var pool=S.teams.slice(1).concat(S.world||[]);if(e.k==='mti'){var L=pool.filter(function(t){return t.hist.length}).sort(function(a,b){return b.epa.t-a.epa.t}).slice(0,S.mti&&S.mti.qual?35:36).map(function(t){return t.rid});if(S.mti&&S.mti.qual)L.unshift(0);return L}
   var mine=S.teams.slice(1).filter(function(t){return t.hist.length}).sort(function(){return Math.random()-.5}).slice(0,23).map(function(t){return t.rid});mine.unshift(0);return mine}
  function offRun(){var e=curEvent();if(!e){S.stage='done';save();draw();return}var att=e.att||(e.att=offAtt(e));save();
@@ -122,7 +126,7 @@
   else if(M.score==null)h+='<p><b>Application started</b> — finish your solo match.</p>';
   else h+='<div class="kv"><div><small>Your solo score</small><b>'+M.score+'</b></div><div><small>Threshold</small><b>'+MTITHR+'</b></div><div><small>Result</small><b style="color:'+(M.qual?'#6fe0a0':'#ff8a8a')+'">'+(M.qual?'Invited!':'Not invited')+'</b></div></div>';
   h+='</div>';var L=S.off?S.off.list:null;
-  if(!L)return h+'<p class="note">The off-season starts after the FIRST Championship: two fun events with modifiers on, and MTI.</p>';
+  if(!L)return h+'<p class="note">The off-season starts after the FIRST Championship: six fun events with wild rules, and MTI.</p>';
   h+='<table><thead><tr><th>DATE</th><th>EVENT</th><th>RULES</th><th>STATUS</th><th>WINNERS</th><th>YOU</th></tr></thead><tbody>';
   L.forEach(function(e,i){var mine=e.k==='mti'?!!M.qual:true;h+='<tr'+(i===S.off.i&&S.stage==='off'?' class="me"':'')+'><td>'+e.date+'</td><td>'+e.name+'</td><td>'+e.sub+'</td><td>'+(e.done?'done':i===S.off.i&&S.stage==='off'?'next':'')+'</td><td>'+(e.win?e.win.map(function(r){return '<button type="button" class="lnk" data-prof="'+r+'">'+T(r).num+'</button>'}).join(' & '):'')+'</td><td>'+(e.my?'#'+e.my.rank+' of '+e.my.n+(e.my.aw.indexOf('WINNER')>=0?' · WINNER':''):e.done?'–':mine?'attending':'not invited')+'</td></tr>'});
   return h+'</tbody></table><p class="note">Off-season results go on team histories and banners but don’t change EPA.</p>'}
