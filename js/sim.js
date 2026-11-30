@@ -1161,7 +1161,7 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
  function brkOn(){return !!(window.BB_FORCEBRK||(window.BB_MODS&&BB_MODS.brk))}
  function brkPlan(){var I=IN;I.brk=null;I.brn=[];I.brnN=0;if(!brkOn())return;
   if(CURR===0&&CARRYD){I.brk={sys:CARRYD.sys,sev:CARRYD.dead?3:1,at:0,v:CARRYD.v||'acc',acc:CARRYD.acc||.5,carry:1}}/* still broken from the last match */
-  else if(Math.random()<.05){var r=Math.random(),sev=r<.9?1:r<.99?2:3,sys=['intake','transfer','drive','aim','shooter'][Math.floor(Math.random()*5)];I.brk={sys:sys,sev:sev,at:5+Math.random()*140,v:Math.random()<.5?'acc':'short',acc:.35+Math.random()*.4}}
+  else if(Math.random()<.05*(window.BB_BRKX||1)){var r=Math.random(),sev=r<.9?1:r<.99?2:3,sys=['intake','transfer','drive','aim','shooter'][Math.floor(Math.random()*5)];I.brk={sys:sys,sev:sev,at:5+Math.random()*140,v:Math.random()<.5?'acc':'short',acc:.35+Math.random()*.4}}
   [[0,90,.01],[90,133,.05],[133,153,.1]].forEach(function(w){if(Math.random()<w[2])I.brn.push({t:w[0]+Math.random()*(w[1]-w[0]-3),d:3+Math.random()*3})})}
  function brkFx(){var f={drive:1,stall:false,intake:1,noIntake:false,cool:1,noShoot:false,acc:0,short:0,frozen:false,noAlign:false,brown:false,label:''};if(!SB.run||SB.over||!IN)return f;var t=SB.t,b=IN.brk;
   if(b&&t>=b.at){var dead=b.sev===3||(b.sev===2&&t<b.at+30),S=['','MINOR','MEDIUM','MAJOR'][b.sev];
