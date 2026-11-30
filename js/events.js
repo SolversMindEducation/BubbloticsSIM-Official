@@ -108,20 +108,42 @@
  function avail(){var S=E.sel;return S.order.filter(function(id){return !S.taken[id]})}
  function fillCaps(){var S=E.sel,a=S.alli[S.turn];if(a&&a.cap==null){var f=avail()[0];if(f!=null){a.cap=f;S.taken[f]=1;S.log.push(tn(f)+' is the Alliance '+(S.turn+1)+' captain')}}}
  function value(id){var R=E._rk||ranks(),x=R.filter(function(q){return q.id===id})[0],t=team(id);return (x?x.anf+x.rs*12+x.atips*6:0)+(t.me?0:Math.min(pw(t),1.6)*30)+rnd(-8,8)}
+ /* a team invited by another alliance may decline, like in real FTC: a highly ranked team that would otherwise captain its own alliance
+    sometimes says no. Once it declines it can't be picked by anyone, but it can still be a captain. You decide for yourself. */
+ function wouldDecline(id){var S=E.sel,t=team(id);if(t.me)return false;var av=avail().filter(function(x){return !S.declined[x]}),pos=av.indexOf(id),left=S.alli.length-S.turn-1;return pos>=0&&pos<left&&pos<3&&Math.random()<.3}
  function capPick(i,id){var S=E.sel,a=S.alli[i];a.pick=id;S.taken[id]=1;S.log.push(tn(a.cap)+' picked '+tn(id));
   S.turn=i+1;fillCaps();save()}
  function selStep(){var S=E.sel;if(S.turn>=S.alli.length){finishSel();return}var a=S.alli[S.turn];if(a.cap==null)fillCaps();if(a.cap==null){finishSel();return}if(team(a.cap).me){hub();return}
-  var cand=avail().filter(function(id){return !S.declined[id]&&!S.alli.some(function(q,k){return k<S.turn?false:false})});E._rk=ranks();cand.sort(function(x,y){return value(y)-value(x)});var c=cand[0];if(c==null){S.turn++;selStep();return}
+  var cand=avail().filter(function(id){return !S.declined[id]&&!S.alli.some(function(q,k){return k<S.turn?false:false})});E._rk=ranks();cand.sort(function(x,y){return value(y)-value(x)});var c=cand[0];if(c==null){S.turn++;selStep();return}if(!HEADLESS&&wouldDecline(c)){S.declined[c]=1;S.log.push(tn(c)+' declined '+tn(a.cap)+'\u2019s invitation');save();selStep();return}
   if(team(c).me){S.offer={i:S.turn,id:c};save();hub();return}capPick(S.turn,c);hub()}
  function finishSel(){var S=E.sel;E.alli=S.alli.map(function(a,i){return{seed:i+1,cap:a.cap,pick:a.pick}});E.phase='po';E.po=initPO(E.alli.length);save();tab='play';hub()}
  /* ---------- double elimination playoff (13.7.2): lose twice and you are out; finals best of 3 ---------- */
- function initPO(k){var slots=k<=2?[1,2]:k<=4?[1,4,2,3]:[1,8,4,5,2,7,3,6];return{upper:slots.map(function(s){return s<=k?s:0}),lower:[],losses:{},rounds:[],cur:null,done:false,fin:null}}
- function poBuild(){var P=E.po;if(P.cur||P.done)return;var U=P.upper.slice(),L=P.lower.slice(),ms=[],Ua=U.filter(Boolean);
+ /* THE FTC DOUBLE-ELIMINATION BRACKET (fixed, like the real one): matches feed winners (w) and losers (l) into later matches.
+    The finals: the upper-bracket alliance has to be beaten twice, so it wins the event with one finals win; the lower-bracket alliance needs two. */
+ var BRK={4:[[{id:1,br:'U',a:{s:1},b:{s:4}},{id:2,br:'U',a:{s:2},b:{s:3}}],[{id:3,br:'L',a:{l:1},b:{l:2}},{id:4,br:'U',a:{w:1},b:{w:2}}],[{id:5,br:'L',a:{l:4},b:{w:3}}]],
+  8:[[{id:1,br:'U',a:{s:1},b:{s:8}},{id:2,br:'U',a:{s:4},b:{s:5}},{id:3,br:'U',a:{s:2},b:{s:7}},{id:4,br:'U',a:{s:3},b:{s:6}}],
+   [{id:5,br:'L',a:{l:1},b:{l:2}},{id:6,br:'L',a:{l:3},b:{l:4}},{id:7,br:'U',a:{w:1},b:{w:2}},{id:8,br:'U',a:{w:3},b:{w:4}}],
+   [{id:9,br:'L',a:{l:7},b:{w:6}},{id:10,br:'L',a:{l:8},b:{w:5}}],[{id:11,br:'U',a:{w:7},b:{w:8}},{id:12,br:'L',a:{w:10},b:{w:9}}],[{id:13,br:'L',a:{l:11},b:{w:12}}]]};
+ var BFIN={4:{a:{w:4},b:{w:5}},8:{a:{w:11},b:{w:13}}};
+ function bkey(k){return k<=2?2:k<=4?4:8}
+ function initPO(k){return{v:2,k:k,ri:0,res:{},losses:{},rounds:[],cur:null,done:false,fin:null,elim:[]}}
+ function bsrc(P,x){if(!x)return null;if(x.s)return x.s<=P.k?x.s:null;var r=P.res[x.w||x.l];if(!r)return undefined;return x.w?r.w:r.l}
+ function finNeed(F,side){if(!F.up)return 2;return side===F.up?1:2}
+ function finDone(F){return F.wa>=finNeed(F,F.a)||F.wb>=finNeed(F,F.b)}
+ function poBuild2(){var P=E.po;if(P.cur||P.done)return;var bk=bkey(P.k),D=BRK[bk];
+  if(bk===2||P.ri>=D.length){var up=bk===2?1:bsrc(P,BFIN[bk].a),lo=bk===2?2:bsrc(P,BFIN[bk].b);if(lo==null&&up!=null){E.champ=up;P.done=true;E.phase='done';save();return}if(up==null){E.champ=lo;P.done=true;E.phase='done';save();return}
+   P.fin={a:Math.min(up,lo),b:Math.max(up,lo),up:bk===2?null:up,wa:0,wb:0,games:[]};P.cur={fin:1};save();return}
+  var ms=D[P.ri].map(function(d){var a=bsrc(P,d.a),b=bsrc(P,d.b),br=d.br==='U'?'Upper':'Lower';if(a!=null&&b!=null)return{id:d.id,br:br,r:Math.min(a,b),b:Math.max(a,b)};return{id:d.id,br:br,bye:a!=null?a:b}});
+  P.cur={ms:ms,n:P.ri+1};save()}
+ function poAdvance2(){var P=E.po,c=P.cur;if(!c||c.fin)return;c.ms.forEach(function(m){if(m.bye!==undefined){P.res[m.id]={w:m.bye==null?null:m.bye,l:null};return}var w=m.res.w,l=m.res.l;P.res[m.id]={w:w,l:l};if(m.br==='Lower'){P.losses[l]=2;P.elim.push(l)}else P.losses[l]=1});
+  P.rounds.push(c);P.ri++;P.cur=null;save()}
+ function initPOold(k){var slots=k<=2?[1,2]:k<=4?[1,4,2,3]:[1,8,4,5,2,7,3,6];return{upper:slots.map(function(s){return s<=k?s:0}),lower:[],losses:{},rounds:[],cur:null,done:false,fin:null}}
+ function poBuild(){var P=E.po;if(P.v===2){poBuild2();return}if(P.cur||P.done)return;var U=P.upper.slice(),L=P.lower.slice(),ms=[],Ua=U.filter(Boolean);
   if(E.alli.length===2||(Ua.length+L.length===2&&P.rounds.length>0)){var two=E.alli.length===2?[1,2]:Ua.concat(L);P.fin={a:Math.min(two[0],two[1]),b:Math.max(two[0],two[1]),wa:0,wb:0,games:[]};P.cur={fin:1};save();return}
   for(var i=0;i<U.length;i+=2){var x=U[i],y=U[i+1];if(x&&y)ms.push({br:'Upper',r:Math.min(x,y),b:Math.max(x,y)});else if(x||y)ms.push({br:'Upper',bye:x||y})}
   var Ls=L.slice();for(var j=0;j+1<Ls.length;j+=2)ms.push({br:'Lower',r:Math.min(Ls[j],Ls[j+1]),b:Math.max(Ls[j],Ls[j+1])});if(Ls.length%2)ms.push({br:'Lower',bye:Ls[Ls.length-1]});
   P.cur={ms:ms,n:P.rounds.length+1};save()}
- function poAdvance(){var P=E.po,c=P.cur;if(c.fin){return}var NU=[],NL=[],drop=[];c.ms.forEach(function(m){if(m.bye){(m.br==='Upper'?NU:NL).push(m.bye);return}var w=m.res.w,l=m.res.l;if(m.br==='Upper'){NU.push(w);drop.push(l)}else{NL.push(w);P.losses[l]=2;(P.elim=P.elim||[]).push(l)}});
+ function poAdvance(){var P=E.po,c=P.cur;if(P.v===2){poAdvance2();return}if(c.fin){return}var NU=[],NL=[],drop=[];c.ms.forEach(function(m){if(m.bye){(m.br==='Upper'?NU:NL).push(m.bye);return}var w=m.res.w,l=m.res.l;if(m.br==='Upper'){NU.push(w);drop.push(l)}else{NL.push(w);P.losses[l]=2;(P.elim=P.elim||[]).push(l)}});
   drop.forEach(function(l){P.losses[l]=1});P.rounds.push(c);P.upper=NU;var LL=[];if(NL.length&&drop.length){for(var q=0;q<Math.max(NL.length,drop.length);q++){if(NL[q]!=null)LL.push(NL[q]);if(drop[q]!=null)LL.push(drop[q])}}else LL=NL.concat(drop);P.lower=LL;P.cur=null;save()}
  function alliT(seed){var a=E.alli[seed-1];return [a.cap,a.pick].filter(function(x){return x!=null})}
  function hasMe(seed){return alliT(seed).some(function(id){return team(id).me})}
@@ -179,7 +201,7 @@
   if(L.kind==='q'){var m=E.quals[L.i],meRed=m.red.some(function(id){return team(id).me}),my={nf:(fb-(br.b.foul||0)),tips:d.bt,auto:(br.b.leave||0),end:(br.b.park||0),rp:dqB?0:rp(fb,fr,S('b',d.bt))},op={nf:(fr-(br.r.foul||0)),tips:d.rt,auto:(br.r.leave||0),end:(br.r.park||0),rp:dqR?0:rp(fr,fb,S('r',d.rt))};
    fb=d.blue;fr=d.red;my.nf=fb-(br.b.foul||0);op.nf=fr-(br.r.foul||0);my.rp=rp(fb,fr,S('b',d.bt));op.rp=rp(fr,fb,S('r',d.rt));var blk={};if(d.blk&&L.ids)Object.keys(d.blk).forEach(function(rid){var tid=L.ids[+rid];if(tid!=null)blk[tid]=d.blk[rid]});var dd=JSON.parse(JSON.stringify(d)),bk={r:meRed?dd.br.b:dd.br.r,b:meRed?dd.br.r:dd.br.b,rt:meRed?d.bt:d.rt,bt:meRed?d.rt:d.bt,cards:{},sl:dd.slots};if(dd.cards&&L.ids)Object.keys(dd.cards).forEach(function(rid){var tid=L.ids[+rid];if(tid!=null)bk.cards[tid]=dd.cards[rid]});record(m,meRed?{brk:bk,blk:blk,red:fb,blue:fr,R:my,B:op}:{brk:bk,blk:blk,red:fr,blue:fb,R:op,B:my});m.dq=Object.keys(DQT).map(Number);E.q=L.i+1;save()}
   else if(L.kind==='po'){var P=E.po,mm=L.m,mine=L.mine;if(fb===fr){O.hidden=false;hub();alert('It was a tie, so the match is played again (playoff ties are replayed).');return true}
-   var w=fb>fr?mine:L.opp,l=w===mine?L.opp:mine;if(mm.fin){var F=P.fin;F.games.push({a:F.a===mine?fb:fr,b:F.b===mine?fb:fr});if(w===F.a)F.wa++;else F.wb++;if(F.wa>=2||F.wb>=2){P.done=true;E.champ=F.wa>=2?F.a:F.b;E.phase='done';P.cur=null}}
+   var w=fb>fr?mine:L.opp,l=w===mine?L.opp:mine;if(mm.fin){var F=P.fin;F.games.push({a:F.a===mine?fb:fr,b:F.b===mine?fb:fr});if(w===F.a)F.wa++;else F.wb++;if(finDone(F)){P.done=true;E.champ=F.wa>=finNeed(F,F.a)?F.a:F.b;E.phase='done';P.cur=null}}
    else{mm.res={red:mine===mm.r?fb:fr,blue:mine===mm.b?fb:fr,w:w,l:l}}save()}
   O.hidden=false;if(window.bbMenu)bbMenu.st.inGame=false;hub();return true};
  /* ---------- the main button: always the next thing to do ---------- */
@@ -188,9 +210,9 @@
    if(i>=E.quals.length){E.quals.forEach(function(m){if(!m.res)simQ(m)});E.q=E.quals.length;save();startSel();return}
    for(var k=E.q;k<i;k++)if(!E.quals[k].res)simQ(E.quals[k]);E.q=i;save();var m=E.quals[i],red=m.red.some(function(id){return team(id).me});playLive(red?m.red:m.blue,red?m.blue:m.red,{kind:'q',i:i});return}
   if(E.phase==='sel'){selStep();return}
-  if(E.phase==='po'){var P=E.po;poBuild();var c=P.cur;if(c.fin){var F=P.fin;if(hasMe(F.a)||hasMe(F.b)){var mine=hasMe(F.a)?F.a:F.b,opp=mine===F.a?F.b:F.a;playLive(alliT(mine),alliT(opp),{kind:'po',m:{fin:1},mine:mine,opp:opp});return}
-     while(F.wa<2&&F.wb<2){var x=simPO(F.a,F.b);F.games.push({a:x.w===F.a?Math.max(x.red,x.blue):Math.min(x.red,x.blue),b:x.w===F.b?Math.max(x.red,x.blue):Math.min(x.red,x.blue)});if(x.w===F.a)F.wa++;else F.wb++}P.done=true;E.champ=F.wa>=2?F.a:F.b;E.phase='done';P.cur=null;save();hub();return}
-   var live=null;c.ms.forEach(function(m){if(m.bye||m.res)return;if(hasMe(m.r)||hasMe(m.b)){live=m;return}m.res=simPO(m.r,m.b)});save();
+  if(E.phase==='po'){var P=E.po;poBuild();var c=P.cur;if(!c){hub();return}if(c.fin){var F=P.fin;if(hasMe(F.a)||hasMe(F.b)){var mine=hasMe(F.a)?F.a:F.b,opp=mine===F.a?F.b:F.a;playLive(alliT(mine),alliT(opp),{kind:'po',m:{fin:1},mine:mine,opp:opp});return}
+     while(!finDone(F)){var x=simPO(F.a,F.b);F.games.push({a:x.w===F.a?Math.max(x.red,x.blue):Math.min(x.red,x.blue),b:x.w===F.b?Math.max(x.red,x.blue):Math.min(x.red,x.blue)});if(x.w===F.a)F.wa++;else F.wb++}P.done=true;E.champ=F.wa>=finNeed(F,F.a)?F.a:F.b;E.phase='done';P.cur=null;save();hub();return}
+   var live=null;c.ms.forEach(function(m){if(m.bye!==undefined||m.res)return;if(hasMe(m.r)||hasMe(m.b)){live=m;return}m.res=simPO(m.r,m.b)});save();
    if(live){var mine2=hasMe(live.r)?live.r:live.b,opp2=mine2===live.r?live.b:live.r;playLive(alliT(mine2),alliT(opp2),{kind:'po',m:live,mine:mine2,opp:opp2});return}
    poAdvance();hub();return}
   if(E.phase==='done'){if(E.season!=null){var ev=E;localStorage.removeItem('bb_event');E=null;O.hidden=true;if(window.bbSeasonDone)bbSeasonDone(ev);return}localStorage.removeItem('bb_event');setup()}}
@@ -203,8 +225,8 @@
   if(!VIEW&&ph==='sel'&&(E.sel.offer||(E.sel.turn<E.sel.alli.length&&team(E.sel.alli[E.sel.turn].cap).me)))b.disabled=true;
   [].slice.call($('evTabs').children).forEach(function(t){t.classList.toggle('on',t.dataset.t===tab)});page()}
  function nextMine(){for(var i=E.q;i<E.quals.length;i++)if(E.quals[i].red.concat(E.quals[i].blue).some(function(id){return team(id).me}))return i;return E.quals.length-1}
- function page(){var b=$('evBody');if(tab==='pts'){b.innerHTML=pPts();return}if(tab==='rank'||tab==='match'||tab==='epa')b.innerHTML=pQual();else if(tab==='alli')b.innerHTML=pAlli2();else b.innerHTML=pPlay2();[].slice.call(b.querySelectorAll('[data-qf]')).forEach(function(x){x.addEventListener('click',function(){QF=x.dataset.qf;page()})});
-  [].slice.call(b.querySelectorAll('[data-pick]')).forEach(function(x){x.addEventListener('click',function(){capPick(E.sel.turn,+x.dataset.pick);hub()})});
+ function page(){var b=$('evBody');if(tab==='pts'){b.innerHTML=pPts();return}if(tab==='rank'||tab==='match'||tab==='epa')b.innerHTML=pQual();else if(tab==='alli')b.innerHTML=pAlli2()+brkView(false);else b.innerHTML=(E.po&&!E.po.v)?pPlayOld():pPlay2();[].slice.call(b.querySelectorAll('[data-qf]')).forEach(function(x){x.addEventListener('click',function(){QF=x.dataset.qf;page()})});
+  [].slice.call(b.querySelectorAll('[data-pick]')).forEach(function(x){x.addEventListener('click',function(){var id=+x.dataset.pick;if(wouldDecline(id)){E.sel.declined[id]=1;E.sel.log.push(tn(id)+' declined your invitation');save();hub();alert(tn(id)+' declined your invitation \u2014 they want to captain their own alliance. Pick another team.');return}capPick(E.sel.turn,id);hub()})});
   var ac=b.querySelector('[data-acc]'),dc=b.querySelector('[data-dec]');if(ac)ac.addEventListener('click',function(){var o=E.sel.offer;E.sel.offer=null;capPick(o.i,o.id);hub()});if(dc)dc.addEventListener('click',function(){var o=E.sel.offer;E.sel.offer=null;E.sel.declined[o.id]=1;E.sel.log.push('You declined '+tn(E.sel.alli[o.i].cap));save();selStep()})}
  function epaOf(t){return window.bbSeasonEPA&&t.rid!=null?bbSeasonEPA(t.rid):null}
  /* event EPA: the same expected-points idea, worked out from this event's qualification matches */
@@ -274,7 +296,9 @@
   var h='<div class="brk2" style="height:'+(totH+20)+'px;width:'+(fx+fw+20)+'px"><svg class="bl" width="'+(fx+fw+20)+'" height="'+(totH+20)+'">'+lines+'</svg>'+(S.rounds.length?'<div class="blab" style="top:0">UPPER BRACKET</div>'+(maxL?'<div class="blab" style="top:'+(lTop-22)+'px">LOWER BRACKET</div>':''):'');
   boxes.forEach(function(b){h+='<div class="bx" style="left:'+b.x+'px;top:'+b.y+'px;width:'+W+'px"><em>Match '+b.m.n+'</em>'+row(b.m.r,'red',1)+row(b.m.b,'blue',1)+'</div>'});
   h+='<div class="bx fin" style="left:'+fx+'px;top:'+fy+'px;width:'+fw+'px"><em>Finals \u00b7 best of 3</em>'+row(S.fin.a,'red',3)+row(S.fin.b,'blue',3)+'</div></div>';return '<div style="overflow:auto">'+h+'</div>'}
- function pPlay2(){if(!E.po)return '<div class="qh"><h3>PLAYOFFS</h3><span>'+nAlli()+' alliances \u00b7 starts after alliance selection</span></div>'+skelHTML(nAlli())+'<p class="note">Double elimination: an alliance is out after its second loss; the finals are best of 3. Seeds fill in when alliance selection is done.</p>';
+ function pPlay2(){return brkView(true)}
+ /* the full bracket, from the start: seeds fill in during alliance selection, results as matches are played */
+function pPlayOld(){if(!E.po)return '<div class="qh"><h3>PLAYOFFS</h3><span>'+nAlli()+' alliances \u00b7 starts after alliance selection</span></div>'+skelHTML(nAlli())+'<p class="note">Double elimination: an alliance is out after its second loss; the finals are best of 3. Seeds fill in when alliance selection is done.</p>';
   var P=E.po,rounds=P.rounds.concat(P.cur&&P.cur.ms?[P.cur]:[]),W=180,H=52,GX=40,boxes=[],n=0,maxU=0,maxL=0;
   rounds.forEach(function(rd){var u=rd.ms.filter(function(m){return !m.bye&&m.br==='Upper'}).length,l=rd.ms.filter(function(m){return !m.bye&&m.br==='Lower'}).length;maxU=Math.max(maxU,u);maxL=Math.max(maxL,l)});
   var slot=H+26,hU=Math.max(1,maxU)*slot,top=20,lTop=top+hU+30,hL=Math.max(0,maxL)*slot;
@@ -292,6 +316,27 @@
    h+='<div class="bx fin" style="left:'+fx+'px;top:'+fy+'px;width:'+fw+'px"><em>Finals \u00b7 best of 3</em>'+row(F.a,'red',ga,0,E.champ===F.a)+row(F.b,'blue',gb,0,E.champ===F.b)+'</div>'}
   h+='</div>';var top2=E.champ?'<div class="champ">\ud83c\udfc6 Winners: Alliance '+E.champ+' \u00b7 '+alliT(E.champ).map(function(id){return tn(id)+' '+esc(team(id).name)}).join(' & ')+(hasMe(E.champ)?' \u2014 that\'s you!':'')+'</div>':'';
   return top2+'<div style="overflow:auto">'+h+'</div><p class="note">Winners move right in the upper bracket; a loss drops an alliance to the lower bracket, and a second loss knocks it out. Your alliance is highlighted.</p>'}
+  function brkView(full){var k=E.alli.length||(E.sel?E.sel.alli.length:nAlli()),bk=bkey(k),D=BRK[bk]||[],P=E.po&&E.po.v===2?E.po:null,cur=P&&P.cur&&P.cur.ms?P.cur.ms:[],played={};
+  if(P)P.rounds.forEach(function(rd){rd.ms.forEach(function(m){played[m.id]=m})});cur.forEach(function(m){if(!played[m.id])played[m.id]=m});
+  function aT(seed){var A=E.alli.length?E.alli:(E.sel?E.sel.alli:[]),a=A[seed-1];return a?[a.cap,a.pick].filter(function(x){return x!=null}):[]}
+  function lbl(x){if(x.s)return x.s<=k?'Alliance '+x.s:'bye';return (x.w?'Winner':'Loser')+' of M'+(x.w||x.l)}
+  function seedOf(x){if(!P)return x.s&&x.s<=k?x.s:null;var v=bsrc(P,x);return v==null?null:v}
+  function row(seed,ph,score,win,lose,side){if(seed==null)return '<div class="bxr tbd"><span class="sd">–</span><span class="nm">'+ph+'</span><span class="sc"></span></div>';var ts=aT(seed),me=ts.some(function(id){return team(id).me});
+   return '<div class="bxr '+(side==='red'?'rd':'bu')+(win?' bw':'')+(lose?' bxl':'')+(me?' me':'')+'"><span class="sd">'+seed+'</span><span class="nm">'+(ts.length?ts.map(tn).join(' · '):'Alliance '+seed)+'</span><span class="sc">'+(score==null?'':score)+'</span></div>'}
+  var cols=D.length+1,h='<div class="bk"><div class="bkcols" style="grid-template-columns:repeat('+cols+',196px)">';
+  D.forEach(function(rd,ri){h+='<div class="bkcol"><div class="bkh">Round '+(ri+1)+'</div>';['U','L'].forEach(function(br){var M=rd.filter(function(d){return d.br===br});if(!M.length){h+='<div class="bkgap"></div>';return}h+='<div class="bkgrp '+br+'">';
+    M.forEach(function(d){var m=played[d.id],r=m&&m.res,sa=seedOf(d.a),sb=seedOf(d.b),live=P&&cur.some(function(x){return x.id===d.id})&&!r,bye=m&&m.bye!==undefined;
+     var red=r?m.r:Math.min(sa||99,sb||99),blue=r?m.b:Math.max(sa||0,sb||0);if(!r){red=sa;blue=sb}
+     if(bye){h+='<div class="bkm bye"><div class="bkt"><b>M'+d.id+'</b><span>bye</span></div>'+(m.bye==null?'':row(m.bye,'',null,true,false,'red'))+'</div>';return}h+='<div class="bkm'+(live?' live':'')+(bye?' bye':'')+'"><div class="bkt"><b>M'+d.id+'</b><span>'+(br==='U'?'Upper':'Lower')+(bye?' · bye':live?' · next':'')+'</span></div>'+
+      row(r?m.r:red,lbl(d.a),r?r.red:null,r&&r.w===m.r,r&&r.l===m.r,'red')+row(r?m.b:blue,lbl(d.b),r?r.blue:null,r&&r.w===m.b,r&&r.l===m.b,'blue')+'</div>'});h+='</div>'});h+='</div>'});
+  /* the finals */var F=P&&P.fin,fa=F?F.a:null,fb=F?F.b:null,fin=bk===2?{a:{s:1},b:{s:2}}:BFIN[bk];if(!F&&P&&fin){var u0=seedOf(fin.a),l0=seedOf(fin.b);fa=u0;fb=l0}else if(!P){fa=bk===2?1:null;fb=bk===2?2:null}
+  var up=F?F.up:(bk===2?null:fa),need=function(s){return bk===2?2:(s===up?1:2)};
+  h+='<div class="bkcol"><div class="bkh">Finals</div><div class="bkm fin'+(F&&!P.done?' live':'')+'"><div class="bkt"><b>Finals</b><span>'+(bk===2?'best of 3':'upper needs 1 win · lower needs 2')+'</span></div>';
+  [[fa,F?F.wa:0,F?F.games.map(function(g){return g.a}):[]],[fb,F?F.wb:0,F?F.games.map(function(g){return g.b}):[]]].forEach(function(q,ix){var sd=q[0];if(sd==null){h+='<div class="bxr tbd"><span class="sd">–</span><span class="nm">'+(bk===2?'Alliance '+(ix+1):ix?'Lower bracket winner':'Upper bracket winner')+'</span><span class="sc"></span></div>';return}
+   var ts=aT(sd),me=ts.some(function(id){return team(id).me}),won=E.champ===sd;h+='<div class="bxr '+(ix?'bu':'rd')+(won?' bw':'')+(me?' me':'')+'"><span class="sd">'+sd+'</span><span class="nm">'+ts.map(tn).join(' · ')+(bk!==2?'<small>'+(sd===up?'upper':'lower')+'</small>':'')+'</span><span class="sc">'+q[2].join(' · ')+'</span><span class="fw">'+'●'.repeat(q[1])+'<i>'+'○'.repeat(Math.max(0,need(sd)-q[1]))+'</i></span></div>'});
+  h+='</div>'+(E.champ?'<div class="bkchamp">🏆 Alliance '+E.champ+'<small>'+aT(E.champ).map(function(id){return tn(id)+' '+esc(team(id).name)}).join(' & ')+'</small></div>':'')+'</div></div></div>';
+  var note=full?'<p class="note">FTC double elimination: lose in the upper bracket and you drop to the lower bracket; lose in the lower bracket and you’re out. In the finals the upper-bracket alliance only has to win once; the lower-bracket alliance has to win twice. Your alliance is highlighted.</p>':'';
+  return (full?'<div class="qh"><h3>PLAYOFFS</h3><span>'+k+' alliances · double elimination</span></div>':'<div class="qh" style="margin-top:20px"><h3 style="font-size:16px">PLAYOFF BRACKET</h3></div>')+h+note}
  function pRank(){var R=ranks(),EP=evEPA(),h='<table><thead><tr><th>RANK</th><th>TEAM</th><th>RS</th><th>W-L-T</th><th>AVG SCORE</th><th>EPA</th><th>AVG TIPS</th><th>BLOCKED</th><th>PLAYED</th></tr></thead><tbody>';
   R.forEach(function(x,i){var t=team(x.id);h+='<tr'+(t.me?' class="me"':'')+'><td>'+(i+1)+'</td><td><span data-tp="'+t.id+'">'+t.num+' '+t.name+'</span>'+(t.rc?' <span title="red card" style="display:inline-block;width:8px;height:11px;background:#ff3b3b;border-radius:2px"></span>':t.yc?' <span title="yellow card" style="display:inline-block;width:8px;height:11px;background:#ffd400;border-radius:2px"></span>':'')+'</td><td class="rs">'+x.rs.toFixed(2)+'</td><td>'+x.w+'-'+x.l+'-'+x.t+'</td><td>'+x.anf.toFixed(1)+'</td><td>'+EP[t.id].toFixed(1)+'</td><td>'+x.atips.toFixed(2)+'</td><td>'+x.blk+'</td><td>'+x.n+'</td></tr>'});
   return h+'</tbody></table><p class="note">Ranked by RS (average ranking points), then average score. EPA counts only this event. Click a team for its full profile.</p>'}
