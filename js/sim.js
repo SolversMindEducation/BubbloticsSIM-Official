@@ -1355,10 +1355,10 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
   function sideFields(TN){var out=[];[[-9.4,-.6,'Field 2'],[9.4,-.6,'Field 3']].forEach(function(F,fi){var cx=F[0],cz=F[1],fy=Y0+.06,E=1.83;
     box3([cx,Y0+.03,cz],2.25,.03,2.25,'#1a1b21','#111216');quadStrips([cx-E,fy,cz-E],[cx+E,fy,cz-E],[cx+E,fy,cz+E],[cx-E,fy,cz+E],6,'#55575d');
     tc.beginPath();for(var t=-E;t<=E+.01;t+=E/3){aseg([cx+t,fy+.002,cz-E],[cx+t,fy+.002,cz+E]);aseg([cx-E,fy+.002,cz+t],[cx+E,fy+.002,cz+t])}tc.strokeStyle='rgba(30,32,38,.7)';tc.lineWidth=1;tc.stroke();
-    /* the hive: four legs up to a top plate with the blue and red loops */var hy=fy+1.15;tc.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(q){aseg([cx+q[0]*.5,fy,cz+q[1]*.38],[cx+q[0]*.22,hy,cz+q[1]*.18])});tc.strokeStyle='rgba(190,195,205,.9)';tc.lineWidth=2;tc.stroke();
-    quadStrips([cx-.3,hy,cz-.22],[cx+.3,hy,cz-.22],[cx+.3,hy,cz+.22],[cx-.3,hy,cz+.22],1,'rgba(200,205,215,.55)');
-    [[-.38,'rgba(50,100,255,.95)'],[.38,'rgba(230,50,60,.95)']].forEach(function(L){tc.beginPath();for(var a=0;a<=5;a++){var an=a/5*6.2832+Math.PI/2,P0=[cx+L[0]+Math.cos(an)*.22,hy+.18+Math.sin(an)*.2,cz];var Q=[0,0,0];if(adep(P0)<NEAR+.05)return;pj(P0[0],P0[1],P0[2],Q);a?tc.lineTo(Q[1],Q[2]):tc.moveTo(Q[1],Q[2])}tc.strokeStyle=L[1];tc.lineWidth=Math.max(1.5,.05*PXM/Math.max(1,adep([cx,hy,cz])));tc.stroke()});
-    /* green flower towers in the corners */tc.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(q){aseg([cx+q[0]*1.55,fy,cz+q[1]*1.55],[cx+q[0]*1.55,fy+.6,cz+q[1]*1.55])});tc.strokeStyle='rgba(70,150,60,.95)';tc.lineWidth=3;tc.stroke();
+    /* THE REAL FIELD from the CAD (the hive, flowers, gardens and everything else), moved to this spot; far parts first, tiny parts left out */
+    var ids=A.fmIds||(A.fmIds=FM.M.map(function(m,k){return k}).filter(function(k){return FM.M[k].r>=.025}));
+    var ord=ids.map(function(k){var m=FM.M[k];return[k,adep([m.cx+cx,m.cy+fy,m.cz+cz])]}).sort(function(a,b){return b[1]-a[1]});
+    FOX=cx;FOY=fy;FOZ=cz;try{ord.forEach(function(o){if(o[1]>NEAR+.1)drawChunk(o[0])})}finally{FOX=FOY=FOZ=0}
     /* robots playing: each follows its own loop round the field (the real robots: 35858, Supernova, ICE, Vespa, Murphy's Law...) */var MD=fi?[6,4,5,0]:[0,3,4,6];for(var k=0;k<4;k++){var sp=.32+.05*k,a=TN*sp+k*1.7+fi*2.1,rx=1.05+.15*(k&1),px=cx+Math.cos(a)*rx,pz=cz+Math.sin(a*1.25)*1.05,vx=-Math.sin(a)*rx,vz=Math.cos(a*1.25)*1.3;out.push({bot:1,key:'f'+fi+k,m:MD[k],t:k<2?'b':'r',x:px,y:fy,z:pz,psi:Math.atan2(-vz,vx),th:Math.sin(TN*.7+k)*1.2,wa:TN*8})}
     /* the clear perimeter wall with its top rail */for(var sd=0;sd<4;sd++){var a2=sd===0?[cx-E,cz-E]:sd===1?[cx+E,cz-E]:sd===2?[cx+E,cz+E]:[cx-E,cz+E],b2=sd===0?[cx+E,cz-E]:sd===1?[cx+E,cz+E]:sd===2?[cx-E,cz+E]:[cx-E,cz-E];quadStrips([a2[0],fy+.31,a2[1]],[b2[0],fy+.31,b2[1]],[b2[0],fy,b2[1]],[a2[0],fy,a2[1]],2,'rgba(190,212,245,.10)');tc.beginPath();aseg([a2[0],fy+.31,a2[1]],[b2[0],fy+.31,b2[1]]);tc.strokeStyle='rgba(200,205,215,.85)';tc.lineWidth=1.5;tc.stroke()}
     /* a light over the field */tc.globalCompositeOperation='lighter';var Lq=[0,0,0];pj(cx,fy,cz,Lq);if(Lq[0]>NEAR){var lr=Math.min(w,3*PXM/Lq[0]),lg=tc.createRadialGradient(Lq[1],Lq[2],0,Lq[1],Lq[2],lr);lg.addColorStop(0,'rgba(200,215,255,.10)');lg.addColorStop(1,'rgba(200,215,255,0)');tc.fillStyle=lg;tc.fillRect(Lq[1]-lr,Lq[2]-lr,lr*2,lr*2)}tc.globalCompositeOperation='source-over';
@@ -1483,9 +1483,10 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
  /* the real field from your CAD: every part is drawn as triangles, far parts first, with the parts facing away from you left out */
  var NSH=10,FLV=new Uint8Array(FM.FI.length/3),FCT=new Int32Array(NSH*2);
  var RV=new Float32Array(FM.VX.length);
- function drawChunk(k){var m=FM.M[k],VX=FM.VX,FI=FM.FI,NR=FM.NR,PX=FM.PX,PY=FM.PY,PD=FM.PD,q=[0,0,0],i,cx=CAMW.x,cy=CAMW.y,cz=CAMW.z,f,L,dsum=0,pass,HA=(m.arm===1?HV.a:(m.arm===2?-HVR.a:0)),rot=(HA!==0),ca=1,sa=0,VV=VX;
+ var FOX=0,FOY=0,FOZ=0;/* where to draw the field: 0 for the real one; the copies on the other fields in the hall are moved */
+ function drawChunk(k){var m=FM.M[k],VX=FM.VX,FI=FM.FI,NR=FM.NR,PX=FM.PX,PY=FM.PY,PD=FM.PD,q=[0,0,0],i,cx=CAMW.x-FOX,cy=CAMW.y-FOY,cz=CAMW.z-FOZ,f,L,dsum=0,pass,HA=(FOX||FOZ)?0:(m.arm===1?HV.a:(m.arm===2?-HVR.a:0)),rot=(HA!==0),ca=1,sa=0,VV=VX;
   if(rot){ca=Math.cos(HA);sa=Math.sin(HA);VV=RV}
-  for(i=m.v0;i<m.v0+m.nv;i++){var vx=VX[i*3],vy=VX[i*3+1],vz=VX[i*3+2];if(rot){var dy=vy-HV.py,ry=HV.py+dy*ca-vz*sa,rz=dy*sa+vz*ca;vy=ry;vz=rz;RV[i*3]=vx;RV[i*3+1]=vy;RV[i*3+2]=vz}pj(vx,vy,vz,q);PD[i]=q[0];PX[i]=q[1];PY[i]=q[2];dsum+=q[0]}
+  for(i=m.v0;i<m.v0+m.nv;i++){var vx=VX[i*3],vy=VX[i*3+1],vz=VX[i*3+2];if(rot){var dy=vy-HV.py,ry=HV.py+dy*ca-vz*sa,rz=dy*sa+vz*ca;vy=ry;vz=rz;RV[i*3]=vx;RV[i*3+1]=vy;RV[i*3+2]=vz}pj(vx+FOX,vy+FOY,vz+FOZ,q);PD[i]=q[0];PX[i]=q[1];PY[i]=q[2];dsum+=q[0]}
   var dm=dsum/m.nv,f0=m.f0,f1=m.f0+m.nf;for(L=0;L<NSH*2;L++)FCT[L]=0;
   /* first pass: which triangles can be seen, which side of them faces you, and how brightly they are lit (in a few steps) */
   for(f=f0;f<f1;f++){var a=FI[f*3],b=FI[f*3+1],c=FI[f*3+2];if(PD[a]<NEAR||PD[b]<NEAR||PD[c]<NEAR){FLV[f]=255;continue}
