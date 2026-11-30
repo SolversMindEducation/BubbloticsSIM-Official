@@ -11,9 +11,10 @@ const doc=await io.read(IN);await doc.transform(uninstance());const sc=doc.getRo
 console.log('scene roots',sc.listChildren().length);
 const AX=[-.001,-.008],TZ=.300;/* turret bearing axis (CAD x,y) and the height above which parts on it turn */
 const toG=(x,y,z)=>[-y,z-.003,-x];/* CAD -> game; the wheels touch the floor at CAD z = 0.003 */
-const parts=[];let DROP=0;
+const parts=[];let DROP=0,WIRES=0;
 sc.traverse(nd=>{const m=nd.getMesh();if(!m)return;let pn='',c=nd;while(c){pn=c.getName()+'/'+pn;c=c.getParentNode()}
  if(/screw|Locknut|Washer|Heat Insert|Button M4|XT30|JST|PH-[34]|XH-4|VH-2|Servo Connector|servo connector|Encoder|e-clip|Shim|MALE_90|Copy of|connectors <|Pinpoint|Floodgate Switch|Ball Linkage/i.test(pn)){DROP++;return}/* small hardware and wiring: invisible at game scale */
+ {const sg=pn.split('/').filter(x=>x&&!/^occurrence|^mesh/.test(x));if(sg[sg.length-1]==='Main'||sg[sg.length-2]==='Main'){DROP++;WIRES++;return}}/* the wiring: loose coloured parts straight under the top assembly */
  const M=nd.getWorldMatrix(),inShooter=/shooterNew/.test(pn),inTurret=/\/Turret <1>\//.test(pn),wheel=/104mm Mecanum Wheel|Drive Wheel (Pulley|Outer Spacer|Inner Spacer)/.test(pn),bar=/Flower Bar (L|R|Carbon Rod|Mount|Pivot Bushing)/.test(pn),fixed=/LEX - Turret Plate|Turret Servo Mount|Melon Super Servo|Torque Servo/.test(pn);
  for(const pr of m.listPrimitives()){const pos=pr.getAttribute('POSITION'),ix=pr.getIndices(),n=pos.getCount(),V=new Float32Array(n*3),v=[0,0,0];let cx=0,cy=0,cz=0;
   for(let i=0;i<n;i++){pos.getElement(i,v);const w=[0,1,2].map(a=>M[a]*v[0]+M[4+a]*v[1]+M[8+a]*v[2]+M[12+a]);cx+=w[0];cy+=w[1];cz+=w[2];const g=toG(w[0],w[1],w[2]);V[i*3]=g[0];V[i*3+1]=g[1];V[i*3+2]=g[2]}
@@ -49,6 +50,6 @@ for(const e of enc)for(const f of e.F){buf.writeUInt16LE(f,o);o+=2}
 fs.writeFileSync(OUT,buf.toString('base64'));fs.writeFileSync(OUT+'.glass',String(GLASS<0?enc.length:GLASS));
 const fl={};enc.forEach(e=>fl[e.flag]=(fl[e.flag]||0)+1);const all=[1e9,1e9,1e9,-1e9,-1e9,-1e9];enc.forEach(e=>{for(let i=0;i<e.V.length;i+=3)for(let a=0;a<3;a++){all[a]=Math.min(all[a],e.V[i+a]);all[a+3]=Math.max(all[a+3],e.V[i+a])}});
 const tb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];enc.filter(e=>e.flag===1).forEach(e=>{for(let i=0;i<e.V.length;i+=3)for(let a=0;a<3;a++){tb[a]=Math.min(tb[a],e.V[i+a]);tb[a+3]=Math.max(tb[a+3],e.V[i+a])}});
-console.log('hardware meshes dropped',DROP,'| source triangles',total,'| parts kept',enc.length,'of',parts.length,'| model triangles',NF,'| error',(res.err*1000).toFixed(2),'mm | flags',JSON.stringify(fl));
+console.log('wires dropped',WIRES,'| hardware meshes dropped',DROP,'| source triangles',total,'| parts kept',enc.length,'of',parts.length,'| model triangles',NF,'| error',(res.err*1000).toFixed(2),'mm | flags',JSON.stringify(fl));
 console.log('model box (game x fwd, y up, z right)',all.map(v=>v.toFixed(3)).join(' '),'| turret box',tb.map(v=>v.toFixed(3)).join(' '));
 console.log('clear polycarbonate plates',enc.filter(e=>e.glass).length,'from part',GLASS);enc.filter(e=>e.glass).forEach(e=>console.log('  clear:',e.name.split('/').filter(x=>x&&!/^occurrence|^mesh|^Part \d/.test(x)).slice(-2).join(' / ')));console.log('base64',(fs.statSync(OUT).size/1048576).toFixed(2),'MB');
