@@ -85,3 +85,11 @@
 :is(#bbev,#bbsn) .pmc{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px;margin:0 0 14px}
 :is(#bbev,#bbsn) .pmgo{width:100%;padding:12px;font-size:16px}
 @media (max-width:860px){:is(#bbev,#bbsn) .pmg{grid-template-columns:1fr}}
+
+/* advancement points table */
+:is(#bbev,#bbsn) table.pts td{vertical-align:middle}
+:is(#bbev,#bbsn) .ptb{position:relative;min-width:84px;height:30px;border-radius:7px;background:rgba(8,14,30,.85);overflow:hidden}
+:is(#bbev,#bbsn) .ptb i{position:absolute;left:0;top:0;bottom:0;background:rgba(160,40,52,.45)}
+:is(#bbev,#bbsn) .ptb span{position:relative;display:flex;align-items:center;justify-content:center;height:100%;font-weight:700}
+:is(#bbev,#bbsn) table.pts tr.adv td{background:rgba(70,170,110,.16)}
+:is(#bbev,#bbsn) table.pts tr.adv td:first-child{box-shadow:inset 3px 0 0 #5fd08a}

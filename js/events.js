@@ -203,7 +203,7 @@
   if(!VIEW&&ph==='sel'&&(E.sel.offer||(E.sel.turn<E.sel.alli.length&&team(E.sel.alli[E.sel.turn].cap).me)))b.disabled=true;
   [].slice.call($('evTabs').children).forEach(function(t){t.classList.toggle('on',t.dataset.t===tab)});page()}
  function nextMine(){for(var i=E.q;i<E.quals.length;i++)if(E.quals[i].red.concat(E.quals[i].blue).some(function(id){return team(id).me}))return i;return E.quals.length-1}
- function page(){var b=$('evBody');if(tab==='rank'||tab==='match'||tab==='epa')b.innerHTML=pQual();else if(tab==='alli')b.innerHTML=pAlli2();else b.innerHTML=pPlay2();[].slice.call(b.querySelectorAll('[data-qf]')).forEach(function(x){x.addEventListener('click',function(){QF=x.dataset.qf;page()})});
+ function page(){var b=$('evBody');if(tab==='pts'){b.innerHTML=pPts();return}if(tab==='rank'||tab==='match'||tab==='epa')b.innerHTML=pQual();else if(tab==='alli')b.innerHTML=pAlli2();else b.innerHTML=pPlay2();[].slice.call(b.querySelectorAll('[data-qf]')).forEach(function(x){x.addEventListener('click',function(){QF=x.dataset.qf;page()})});
   [].slice.call(b.querySelectorAll('[data-pick]')).forEach(function(x){x.addEventListener('click',function(){capPick(E.sel.turn,+x.dataset.pick);hub()})});
   var ac=b.querySelector('[data-acc]'),dc=b.querySelector('[data-dec]');if(ac)ac.addEventListener('click',function(){var o=E.sel.offer;E.sel.offer=null;capPick(o.i,o.id);hub()});if(dc)dc.addEventListener('click',function(){var o=E.sel.offer;E.sel.offer=null;E.sel.declined[o.id]=1;E.sel.log.push('You declined '+tn(E.sel.alli[o.i].cap));save();selStep()})}
  function epaOf(t){return window.bbSeasonEPA&&t.rid!=null?bbSeasonEPA(t.rid):null}
@@ -347,6 +347,14 @@
    '<p class="note" style="margin:8px 0 0">'+(used?'You already worked on it since your last match.':'If you don’t repair it, your robot starts your next match with this damage.')+'</p>';
   B.insertBefore(el,B.firstChild)}
  function pitDo(k){var d=E.dmg;if(!d||E.pitN>0)return;var t=pitTime();if(k==='full'&&t>=30)E.dmg=null;else if(k==='quick'&&d.dead&&t>=10){d.dead=false;if(d.sys==='aim')E.dmg=null}else return;E.pitN=1;save();hub()}
+ /* ADVANCEMENT POINTS, live: qualification points by rank, alliance points by selection, playoff points by finish, award points (given out at the end).
+    The teams that would advance right now are highlighted (E.slots spots, skipping teams that have already advanced: E.advd) */
+ function pPts(){var R=advCalc(E),L=E.teams.map(function(t){var r=R[t.id]||{qp:0,al:0,po:0,aw:0,total:0,rank:'–'};return{t:t,r:r}}),sel=E.phase!=='qual';
+  L.sort(function(a,b){return (b.r.total-a.r.total)||(b.r.po-a.r.po)||(b.r.al-a.r.al)||(b.r.qp-a.r.qp)});var slots=E.slots!=null?E.slots:2,adv={},n=0,ad=E.advd||{};L.forEach(function(x){if(n<slots&&!ad[x.t.rid]){adv[x.t.id]=1;n++}});
+  var mx=Math.max(1,L.reduce(function(m,x){return Math.max(m,x.r.total)},0));function bar(v,max,txt){var f=Math.max(0,Math.min(1,v/max));return '<td><div class="ptb"><i style="width:'+(f*100).toFixed(1)+'%"></i><span>'+txt+'</span></div></td>'}
+  var h='<p class="note" style="margin-top:0">Advancement points, updated after every match. Qualification points come from rank, alliance points from selection, playoff points from how far the alliance goes, and award points at the end. Highlighted: the '+slots+' team'+(slots===1?'':'s')+' that would advance right now'+(Object.keys(ad).length?' (teams already qualified are skipped)':'')+'.</p><table class="pts"><thead><tr><th>#</th><th>TEAM</th><th>QUAL RANK</th><th>QUAL PTS</th><th>ALLIANCE PTS</th><th>PLAYOFF PTS</th><th>AWARD PTS</th><th>TOTAL</th></tr></thead><tbody>';
+  L.forEach(function(x,i){var r=x.r,cls=(adv[x.t.id]?'adv':'')+(x.t.me?' me':'');h+='<tr'+(cls?' class="'+cls.trim()+'"':'')+'><td>'+(i+1)+'</td><td>'+x.t.num+' '+String(x.t.name).replace(/</g,'&lt;')+(ad[x.t.rid]?' <small class="note">already qualified</small>':'')+'</td><td>'+r.rank+'</td>'+bar(r.qp,16,r.qp)+bar(r.al,20,sel?(r.al||'—'):'—')+bar(r.po,40,r.po)+bar(r.aw,60,E.phase==='done'?r.aw:'—')+bar(r.total,mx,'<b>'+r.total+'</b>')+'</tr>'});
+  return h+'</tbody></table>'}
  function simRest(){PM=null;var me=E.teams.filter(function(t){return t.me})[0],nums=E.teams.filter(function(t){return !t.me&&typeof t.lvl==='number'&&t.lvl<1000}).map(function(t){return t.lvl}),avg=nums.length?nums.reduce(function(a,b){return a+b},0)/nums.length:50;
   if(E.sel&&E.sel.offer){var o=E.sel.offer;E.sel.offer=null;capPick(o.i,o.id)}/* an alliance offer waiting for you is accepted */
   var kl=me?me.lvl:null;if(me){me.me=0;me.lvl=Math.round(avg)}HEADLESS=true;var g=0;try{while(E&&E.phase!=='done'&&g++<3000)next()}finally{HEADLESS=false;if(me){me.me=1;me.lvl=kl}}
@@ -364,15 +372,17 @@
   (ev.alli||[]).forEach(function(a,i){if(a.cap!=null)res[a.cap].al=20-i;if(a.pick!=null)res[a.pick].al=20-i});
   var P=ev.po;if(P&&P.fin&&ev.champ!=null){var champ=ev.champ,fin=champ===P.fin.a?P.fin.b:P.fin.a,el=(P.elim||[]).slice(),third=el[el.length-1],fourth=el[el.length-2];
    [[champ,40,'WINNER'],[fin,20,'FINALIST'],[third,10,null],[fourth,5,null]].forEach(function(q){if(q[0]==null||!ev.alli[q[0]-1])return;alliT(q[0]).forEach(function(id){res[id].po=q[1];if(q[2])res[id].awards.push(q[2])})})}
+  var done=ev.phase==='done';if(!done){Object.keys(res).forEach(function(k){var r=res[k];r.total=r.qp+r.al+r.po});E=kE;return res}/* awards are only given out at the end */if(ev.awc){Object.keys(ev.awc).forEach(function(k){if(res[k]){res[k].aw=ev.awc[k].aw;res[k].awards=res[k].awards.concat(ev.awc[k].awards)}});Object.keys(res).forEach(function(k){var r=res[k];r.total=r.qp+r.al+r.po+r.aw});E=kE;return res}
   var AW=[['INSPIRE AWARD',60,30,15],['THINK AWARD',12,6,3],['CONNECT AWARD',12,6,3],['INNOVATE AWARD',12,6,3],['CONTROL AWARD',12,6,3],['MOTIVATE AWARD',12,6,3],['DESIGN AWARD',12,6,3]],got={};
   AW.forEach(function(a){var c=ev.teams.filter(function(t){return !got[t.id]}).map(function(t){return{id:t.id,s:(t.judge||50)+res[t.id].qp*1.6+res[t.id].po*.3+Math.random()*45}}).sort(function(p,q){return q.s-p.s});
    for(var pl=0;pl<3&&pl<c.length;pl++){var id=c[pl].id;got[id]=1;res[id].aw+=a[1+pl];res[id].awards.push(a[0]+(pl===1?' \u00b7 2ND':pl===2?' \u00b7 3RD':''))}});
+  ev.awc={};Object.keys(res).forEach(function(k){var r=res[k];if(r.aw)ev.awc[k]={aw:r.aw,awards:r.awards.filter(function(a){return /AWARD/.test(a)})}});/* remembered, so every look at the results agrees */
   Object.keys(res).forEach(function(k){var r=res[k];r.total=r.qp+r.al+r.po+r.aw});E=kE;return res}
  function evMatches(ev){var out=[];ev.quals.forEach(function(m,qi){if(!m.res)return;out.push({k:'q'+qi,a:m.red.map(function(i){return ev.teams[i].rid}),b:m.blue.map(function(i){return ev.teams[i].rid}),sa:m.res.R.nf,sb:m.res.B.nf,aa:m.res.R.auto,ab:m.res.B.auto,ea:m.res.R.end,eb:m.res.B.end,ra:m.res.red,rb:m.res.blue})});
   var P=ev.po;if(P){var kE=E;E=ev;P.rounds.forEach(function(rd,ri){rd.ms.forEach(function(m,mi){if(m.bye||!m.res)return;out.push({k:'p'+ri+'-'+mi,a:alliT(m.r).map(function(i){return ev.teams[i].rid}),b:alliT(m.b).map(function(i){return ev.teams[i].rid}),sa:m.res.red,sb:m.res.blue,ra:m.res.red,rb:m.res.blue,po:1})})});E=kE}return out}
  window.bbEvt={view:function(ev,back){VIEW={keepE:E,back:back};E=ev;tab='rank';hub()},simPair:function(A,B){var kE=E;E=evFrom(A.concat(B),'x');var x;do{x=simAll(A.map(function(_,i){return i}),B.map(function(_,i){return A.length+i}))}while(x.red===x.blue&&Math.random()<.85);E=kE;return{a:x.red,b:x.blue}},
   liveMatch:function(A,B,title,cb){var kE=E;E=evFrom(A.concat(B),'x');playLive(A.map(function(_,i){return i}),B.map(function(_,i){return A.length+i}),{kind:'x',title:title,cb:cb,keepE:kE})},
   sim:function(list,name,mods){var ev=evFrom(list,name);if(mods)ev.mods=mods;var kE=E,kt=tab;HEADLESS=true;E=ev;var g=0;try{while(E.phase!=='done'&&g++<3000)next()}finally{ev=E;E=kE;tab=kt;HEADLESS=false}return ev},
-  live:function(list,name,idx,mods){E=evFrom(list,name);E.season=idx;if(mods)E.mods=mods;save();tab='rank';hub()},adv:advCalc,matches:evMatches,resume:function(){var e=load();if(e&&e.season!=null){E=e;hub();return true}return false}};
+  live:function(list,name,idx,mods,slots,advd){E=evFrom(list,name);E.season=idx;if(mods)E.mods=mods;if(slots!=null)E.slots=slots;if(advd)E.advd=advd;save();tab='rank';hub()},adv:advCalc,matches:evMatches,resume:function(){var e=load();if(e&&e.season!=null){E=e;hub();return true}return false}};
  var btn=document.getElementById('bbEvents');if(btn)btn.addEventListener('click',function(){E=load();if(E)hub();else setup()});
 })();

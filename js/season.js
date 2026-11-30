@@ -77,7 +77,7 @@
  function recs(MS,name,dist){var q=0;MS.forEach(function(m){var lab=m.po?'Playoffs':(m.k&&m.k.charAt(0)==='q'?'Q'+(+m.k.slice(1)+1):'Q'+(++q));[[m.a,m.sa],[m.b,m.sb]].forEach(function(x){var sc=x[1];if(sc==null)return;var r={s:sc,t:x[0].slice(),ev:name,m:lab,wk:S.week,st:S.stage};
    if(!S.wr||sc>S.wr.s){if(S.wr)(S.wrh=S.wrh||[]).push(S.wr);S.wr=r}if(dist&&(!S.dr||sc>S.dr.s))S.dr=r})})}
  function recTxt(r){if(!r)return'\u2013';return r.t.map(function(id){var t=T(id);return t?'<button type="button" class="lnk" data-prof="'+id+'">'+t.num+' '+t.name+'</button>':''}).join(' & ')+' <span class="note">\u00b7 '+r.m+', '+r.ev+'</span>'}
- window.bbSeasonMatch=function(m,name){if(!S||S.stage==='off')return;/* off-season matches don't count */epaUpd([m]);if(S.stage==='district')epaUpd([m],'depa',false);recs([m],name,S.stage==='district'||S.stage==='prov');GC=null;save()};/* a match just finished in your live season event */
+ window.bbSeasonMatch=function(m,name){if(!S)return;if(S.stage==='off'){var oe=curEvent();epaUpd([m],oe&&oe.k==='mti'?'epa':'oepa');GC=null;save();return}/* off-season matches go to the off-season EPA (MTI counts for the official one) */epaUpd([m]);if(S.stage==='district')epaUpd([m],'depa',false);recs([m],name,S.stage==='district'||S.stage==='prov');GC=null;save()};/* a match just finished in your live season event */
  function wTeams(att,bst){return att.map(function(r){var t=T(r),lv=Math.min(100,t.lvl+bst);return{rid:r,num:t.num,name:t.name,lvl:lv,model:t.model,me:t.me,judge:t.judge}})}
  function wRecord(ev,name){var res=bbEvt.adv(ev),list=[],MS=bbEvt.matches(ev);epaUpd(MS);recs(MS,name,false);
   Object.keys(res).forEach(function(id){var r=res[id],t=ev.teams[id],tm=T(t.rid);tm.blk=(tm.blk||0)+(r.blk||0);if(r.awards.indexOf('WINNER')>=0)tm.wins=(tm.wins||0)+1;list.push({rid:t.rid,r:r});
@@ -113,8 +113,8 @@
  function offAtt(e){var pool=S.teams.slice(1).concat(S.world||[]);if(e.k==='mti'){var L=pool.filter(function(t){return t.hist.length}).sort(function(a,b){return b.epa.t-a.epa.t}).slice(0,S.mti&&S.mti.qual?35:36).map(function(t){return t.rid});if(S.mti&&S.mti.qual)L.unshift(0);return L}
   var mine=S.teams.slice(1).filter(function(t){return t.hist.length}).sort(function(){return Math.random()-.5}).slice(0,23).map(function(t){return t.rid});mine.unshift(0);return mine}
  function offRun(){var e=curEvent();if(!e){S.stage='done';save();draw();return}var att=e.att||(e.att=offAtt(e));save();
-  if(att.indexOf(0)>=0){O.hidden=true;bbEvt.live(teamList(att),e.name,S.week,e.mods);return}var ev=bbEvt.sim(teamList(att),e.name,e.mods);offProcess(ev);draw()}
- function offProcess(ev){var e=curEvent(),res=bbEvt.adv(ev),list=[];Object.keys(res).forEach(function(id){var r=res[id],t=ev.teams[id],tm=T(t.rid);list.push({rid:t.rid,r:r});
+  if(att.indexOf(0)>=0){O.hidden=true;bbEvt.live(teamList(att),e.name,S.week,e.mods,0);return}var ev=bbEvt.sim(teamList(att),e.name,e.mods);offProcess(ev);draw()}
+ function offProcess(ev){var e=curEvent(),res=bbEvt.adv(ev),list=[],MS=bbEvt.matches(ev),dn=ev.epaDone||{};epaUpd(MS.filter(function(m){return !dn[m.k]}),e.k==='mti'?'epa':'oepa');Object.keys(res).forEach(function(id){var r=res[id],t=ev.teams[id],tm=T(t.rid);list.push({rid:t.rid,r:r});
    tm.hist.push({ev:e.name+' (off-season)',rank:r.rank,n:ev.teams.length,rec:r.w+'-'+r.l+'-'+r.t,avg:Math.round(r.avg),pts:r.total,aw:r.awards.filter(function(a){return a==='WINNER'||a==='FINALIST'})});
    if(r.awards.indexOf('WINNER')>=0)tm.ban.push({a:'WINNER',ev:e.name})});
   list.sort(function(x,y){return y.r.total-x.r.total});e.done=true;e.win=list.filter(function(x){return x.r.awards.indexOf('WINNER')>=0}).map(function(x){return x.rid});e.top=list.slice(0,8).map(function(x){return{rid:x.rid,pts:x.r.total}});
@@ -129,7 +129,10 @@
   if(!L)return h+'<p class="note">The off-season starts after the FIRST Championship: six fun events with wild rules, and MTI.</p>';
   h+='<table><thead><tr><th>DATE</th><th>EVENT</th><th>RULES</th><th>STATUS</th><th>WINNERS</th><th>YOU</th></tr></thead><tbody>';
   L.forEach(function(e,i){var mine=e.k==='mti'?!!M.qual:true;h+='<tr'+(i===S.off.i&&S.stage==='off'?' class="me"':'')+'><td>'+e.date+'</td><td>'+e.name+'</td><td>'+e.sub+'</td><td>'+(e.done?'done':i===S.off.i&&S.stage==='off'?'next':'')+'</td><td>'+(e.win?e.win.map(function(r){return '<button type="button" class="lnk" data-prof="'+r+'">'+T(r).num+'</button>'}).join(' & '):'')+'</td><td>'+(e.my?'#'+e.my.rank+' of '+e.my.n+(e.my.aw.indexOf('WINNER')>=0?' · WINNER':''):e.done?'–':mine?'attending':'not invited')+'</td></tr>'});
-  return h+'</tbody></table><p class="note">Off-season results go on team histories and banners but don’t change EPA.</p>'}
+  h+='</tbody></table><p class="note">Off-season events have their own EPA (below); MTI is played with normal rules, so it counts toward the official season EPA.</p>';
+  var OL=S.teams.concat(S.world||[]).filter(function(t){return t.oepa&&t.oepa.n}).sort(function(a,b){return b.oepa.t-a.oepa.t});
+  h+='<h3 style="margin:20px 0 8px">Off-season EPA</h3>'+(OL.length?'<table><thead><tr><th>RANK</th><th>TEAM</th><th>OFF-SEASON EPA</th><th>AUTO</th><th>TELEOP</th><th>ENDGAME</th><th>MATCHES</th><th>SEASON EPA</th></tr></thead><tbody>'+OL.slice(0,100).map(function(t,i){var o=t.oepa;return '<tr'+(t.me?' class="me"':'')+'><td>'+(i+1)+'</td><td>'+t.num+' <button type="button" class="lnk" data-prof="'+t.rid+'">'+t.name+'</button></td><td>'+epaPill(o.t)+'</td><td>'+o.a.toFixed(1)+'</td><td>'+o.te.toFixed(1)+'</td><td>'+o.e.toFixed(1)+'</td><td>'+o.n+'</td><td>'+t.epa.t.toFixed(1)+'</td></tr>'}).join('')+'</tbody></table>':'<p class="note">No off-season matches played yet.</p>');
+  return h}
  function newSeason(num,model){var used={};used[num]=1;var me={rid:0,num:num,name:'Bubblotics',lvl:'you',model:model,me:1,judge:65,epa:{t:50,a:10,te:32,e:8,n:0},w:0,l:0,tt:0,hist:[],ban:[],prov:false,worlds:false};
   var reg26={};REALT26.forEach(function(r){reg26[r[0]]=1});var roster=REALT26.map(function(r){return r.concat([1])}).concat(REALT.filter(function(r){return !reg26[r[0]]}).map(function(r){return r.concat([0])}));
   var teams=[me];roster.forEach(function(r){var n=String(r[0]);if(used[n])return;used[n]=1;used['n:'+r[1]]=1;var yrs=2027-r[3],base=yrs>=7?72:yrs>=5?63:yrs>=3?53:yrs>=2?45:36,rid=teams.length;
@@ -174,7 +177,7 @@
  function dvFinish(){var D=S.worlds.dv,F=D.fin,w=F.wa>=2?F.a:F.b,l=w===F.a?F.b:F.a;D.done=true;D.win=D.al[w].t;S.worlds.win=D.win;D.al[w].t.forEach(function(r){T(r).ban.push({a:'WORLD CHAMPION',ev:'FIRST Championship'})});S.worlds.done=true;offInit();save()}
  window.bbSeasonDone=function(ev){if(!S)S=load();if(!S)return;process(ev);open();tab='over';draw()};
  function run(){if(S.stage==='davinci'){dvStep();return}if(S.stage==='off'){offRun();return}var e=curEvent();if(!e){return}if(S.wev){if(S.stage==='district')wCatch(e.iso||'0');else if(S.stage==='prov')wCatch(S.rg.chiso||'2027-03-01')}var att=attendees(e);
-  if(att.indexOf(0)>=0){O.hidden=true;bbEvt.live(teamList(att),evName(e),S.week);return}var ev=bbEvt.sim(teamList(att),evName(e));process(ev);draw()}
+  if(att.indexOf(0)>=0){O.hidden=true;var sl=S.stage==='district'?(S.ev.length>10?2:3):S.stage==='prov'?((S.rg&&S.rg.ws)||5):0,ad={};att.forEach(function(r){var t=T(r);if(S.stage==='district'?t.prov:S.stage==='prov'?t.worlds:false)ad[r]=1});bbEvt.live(teamList(att),evName(e),S.week,null,sl,ad);return}var ev=bbEvt.sim(teamList(att),evName(e));process(ev);draw()}
  /* ---------- screens ---------- */
  function open(){O.hidden=false}
  function setup(){S=null;open();$('snReset').hidden=true;$('snTitle').textContent='New season';$('snPhase').textContent='';$('snTabs').style.display='none';$('snMain').textContent='Start season';
