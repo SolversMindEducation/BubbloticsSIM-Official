@@ -128,7 +128,34 @@
  function simPO(r,b){var x;do{x=simAll(alliT(r),alliT(b))}while(x.red===x.blue);return{red:x.red,blue:x.blue,w:x.red>x.blue?r:b,l:x.red>x.blue?b:r}}
  /* ---------- your live match ---------- */
  var LIVE=null;
- function playLive(myT,opT,info){window.bbQualDQ=info.kind==='q';var rb=document.getElementById('bbRestart');if(rb)rb.style.display='none';BBSIM.setNoRestart(true);
+ /* ---------- PRE-MATCH (events and seasons, optional): before each of your matches, set your starting spot on the map and pick your auto,
+    your AI partner's auto and its TeleOp role (or open the auto library to draw new ones). "Show before every match" turns it off. ---------- */
+ var PM=null;function pmOn(){try{return localStorage.getItem('bb_prematch')!=='0'}catch(x){return true}}
+ function playLive(myT,opT,info){if(info.kind!=='x'&&!info.pm&&!HEADLESS&&pmOn()&&window.bbSpawnAt){PM={myT:myT,opT:opT,info:info};pmDraw();return}playLive0(myT,opT,info)}
+ function pmGo(){if(!PM)return;var x=PM;PM=null;x.info.pm=1;playLive0(x.myT,x.opT,x.info)}
+ function pmDraw(){if(!PM||!E)return;var B=$('evBody'),me=PM.myT.filter(function(id){return team(id).me})[0],mt=team(me),pa=PM.myT.filter(function(id){return id!==me}),i=PM.info,
+   ttl=i.kind==='q'?'Qualification '+(i.i+1):(i.m&&i.m.fin?'Finals':'Playoffs'),my=window.bbMyLib?bbMyLib(mt.model):[],pl=window.bbPartnerLib?bbPartnerLib():[],role='free';try{role=localStorage.getItem('bb_prole')||'free'}catch(x){}
+  var opt=function(L){var u=L.filter(function(e){return e.use})[0];return '<option value="">No auto</option>'+L.map(function(e){return '<option value="'+e.id+'"'+(u===e?' selected':'')+'>'+String(e.name).replace(/</g,'&lt;')+' ('+((e.plan&&e.plan.pts)||[]).length+' pts)</option>'}).join('')};
+  B.innerHTML='<div class="pm"><div class="pmh"><h3>Before '+ttl+'</h3><span class="note">'+[me].concat(pa).map(tn).join(' & ')+' <b>vs</b> '+PM.opT.map(tn).join(' & ')+'</span></div>'+
+   '<div class="pmg"><div class="card"><h3>Starting spot</h3><p class="note" style="margin:0 0 8px">Click along a wall on your half (blue wall on the left). <span id="pmPos"></span></p><svg id="pmMap" viewBox="-6 -6 372 372"></svg></div>'+
+   '<div class="card"><h3>Autonomous</h3><label class="pml">Your auto<select id="pmMine">'+opt(my)+'</select></label>'+
+   (pa.length?'<label class="pml">'+tn(pa[0])+' (AI partner) auto<select id="pmPart">'+opt(pl)+'</select></label><label class="pml">Partner in TeleOp<select id="pmRole"><option value="free">Its own choice</option><option value="score">Score only</option><option value="defend">Defend</option></select></label>':'<p class="note">No partner this match.</p>')+
+   '<div class="pmb"><button type="button" id="pmEdit">Draw / edit autos…</button></div>'+
+   '<label class="pmc"><input type="checkbox" id="pmShow" checked> Show this before every match</label>'+
+   '<button type="button" class="go pmgo" id="pmGo">Play match</button></div></div></div>';
+  var SV=$('pmMap');SV.innerHTML=window.bbSpawnMap?bbSpawnMap():'';[].slice.call(SV.querySelectorAll('[id]')).forEach(function(n){n.removeAttribute('id')});var bot=SV.querySelector('.bbbot');if(bot)bot.removeAttribute('tabindex');
+  function show(p){if(!p||!bot)return;bot.setAttribute('transform','translate('+p.X+' '+p.Y+') rotate('+p.rot+')');$('pmPos').textContent='Now: '+p.name+'.'}show(bbSpawnNow());
+  var dn=false;function at(e){var q=SV.createSVGPoint();q.x=e.clientX;q.y=e.clientY;q=q.matrixTransform(SV.getScreenCTM().inverse());return q}
+  SV.addEventListener('pointerdown',function(e){dn=true;try{SV.setPointerCapture(e.pointerId)}catch(x){}var q=at(e);show(bbSpawnAt(q.x,q.y));e.preventDefault()});
+  SV.addEventListener('pointermove',function(e){if(!dn)return;var q=at(e);show(bbSpawnAt(q.x,q.y))});
+  ['pointerup','pointercancel'].forEach(function(n){SV.addEventListener(n,function(e){if(!dn)return;dn=false;var q=at(e);bbSpawnSet(q.x,q.y);show(bbSpawnNow())})});
+  $('pmMine').addEventListener('change',function(){bbUseAuto(this.value,false,mt.model)});
+  if($('pmPart')){$('pmPart').addEventListener('change',function(){bbUseAuto(this.value,true)});$('pmRole').value=role;$('pmRole').addEventListener('change',function(){try{localStorage.setItem('bb_prole',this.value)}catch(x){}if(window.bbApplyPartner)bbApplyPartner()})}
+  $('pmEdit').addEventListener('click',function(){if(window.bbOpenAutos)bbOpenAutos(function(){pmDraw()})});
+  $('pmShow').addEventListener('change',function(){try{localStorage.setItem('bb_prematch',this.checked?'1':'0')}catch(x){}});
+  $('pmGo').addEventListener('click',pmGo);
+  var mb=$('evMain');if(mb){mb.textContent='Play match';mb.disabled=false}}
+ function playLive0(myT,opT,info){window.bbQualDQ=info.kind==='q';var rb=document.getElementById('bbRestart');if(rb)rb.style.display='none';BBSIM.setNoRestart(true);
   var ttl=info.title?info.title:info.kind==='q'?'Qualification '+(info.i+1)+' of '+E.quals.length:(info.m&&info.m.fin?'Finals \u00b7 Match '+(E.po.fin.games.length+1):'Playoffs \u00b7 Round '+((E.po.rounds.length||0)+1)+' '+(info.m&&info.m.br||''));bbSetTitle(ttl);
   var CC={},sl0=[];var me=myT.filter(function(id){return team(id).me})[0],pa=myT.filter(function(id){return id!==me}),mt=team(me),models=[pa[0]!=null?team(pa[0]).model:0,team(opT[0]).model,opT[1]!=null?team(opT[1]).model:0],lv=[pa[0]!=null?team(pa[0]).lvl:50,team(opT[0]).lvl,opT[1]!=null?team(opT[1]).lvl:50];
   var mode=pa.length?(opT.length>1?'2v2':'2v1'):(opT.length>1?'1v2':'1v1'),slots=mode==='2v2'?['b2','r1','r2']:mode==='2v1'?['b2','r1']:mode==='1v2'?['r1','r2']:['r1'],ids={b2:pa[0],r1:opT[0],r2:opT[1]};
@@ -164,7 +191,7 @@
    poAdvance();hub();return}
   if(E.phase==='done'){if(E.season!=null){var ev=E;localStorage.removeItem('bb_event');E=null;O.hidden=true;if(window.bbSeasonDone)bbSeasonDone(ev);return}localStorage.removeItem('bb_event');setup()}}
  /* ---------- pages ---------- */
- function hub(){hubBase();pitDraw()}
+ function hub(){hubBase();pitDraw();if(PM)pmDraw()}
  function hubBase(){if(HEADLESS)return;O.hidden=false;$('evSeason').hidden=!(E&&E.season!=null&&!VIEW);$('evTabs').style.display='';$('evTitle').textContent=E.name;if($('evSimRest'))$('evSimRest').hidden=!!VIEW||E.phase==='done';var ph=E.phase,b=$('evMain'),played=E.quals.filter(function(m){return m.res}).length;
   var myN=E.quals.filter(function(m){return m.red.concat(m.blue).some(function(id){return team(id).me})}),myDone=myN.filter(function(m){return m.res}).length;
   $('evPhase').textContent=ph==='qual'?'Qualifications \u00b7 your matches '+myDone+'/6 \u00b7 '+played+'/'+E.quals.length+' played':ph==='sel'?'Alliance selection':ph==='po'?'Playoffs':'Event complete';
@@ -295,7 +322,7 @@
  $('evSeason').addEventListener('click',function(){if(!E||E.season==null||!window.bbSeasonOpen)return;O.hidden=true;bbSeasonOpen(function(){hub()})});
  $('evBody').addEventListener('click',function(e){var t=e.target.closest('[data-tp]');if(t&&E){e.preventDefault();evProf(+t.dataset.tp);return}var q=e.target.closest('[data-qm]');if(q&&E)showBreak(+q.dataset.qm)});
  $('evTabs').addEventListener('click',function(e){var t=e.target.closest('[data-t]');if(!t||!E)return;tab=t.dataset.t;hub()});
- $('evMain').addEventListener('click',function(){next()});
+ $('evMain').addEventListener('click',function(){if(PM){pmGo();return}next()});
  $('evBody').addEventListener('click',function(e){var b=e.target.closest('[data-pit]');if(b&&!b.disabled)pitDo(b.dataset.pit)});
  /* SIMULATE THE REST: everything left in the event (your matches too, alliance selection and playoffs) is simulated. While it runs your team is treated
     like any other team, at about the event's average strength, so the usual rules pick and accept alliances for it; every match still counts for season EPA. */
@@ -316,7 +343,7 @@
    '<p class="note" style="margin:8px 0 0">'+(used?'You already worked on it since your last match.':'If you don’t repair it, your robot starts your next match with this damage.')+'</p>';
   B.insertBefore(el,B.firstChild)}
  function pitDo(k){var d=E.dmg;if(!d||E.pitN>0)return;var t=pitTime();if(k==='full'&&t>=30)E.dmg=null;else if(k==='quick'&&d.dead&&t>=10){d.dead=false;if(d.sys==='aim')E.dmg=null}else return;E.pitN=1;save();hub()}
- function simRest(){var me=E.teams.filter(function(t){return t.me})[0],nums=E.teams.filter(function(t){return !t.me&&typeof t.lvl==='number'&&t.lvl<1000}).map(function(t){return t.lvl}),avg=nums.length?nums.reduce(function(a,b){return a+b},0)/nums.length:50;
+ function simRest(){PM=null;var me=E.teams.filter(function(t){return t.me})[0],nums=E.teams.filter(function(t){return !t.me&&typeof t.lvl==='number'&&t.lvl<1000}).map(function(t){return t.lvl}),avg=nums.length?nums.reduce(function(a,b){return a+b},0)/nums.length:50;
   if(E.sel&&E.sel.offer){var o=E.sel.offer;E.sel.offer=null;capPick(o.i,o.id)}/* an alliance offer waiting for you is accepted */
   var kl=me?me.lvl:null;if(me){me.me=0;me.lvl=Math.round(avg)}HEADLESS=true;var g=0;try{while(E&&E.phase!=='done'&&g++<3000)next()}finally{HEADLESS=false;if(me){me.me=1;me.lvl=kl}}
   save();tab='rank';hub()}

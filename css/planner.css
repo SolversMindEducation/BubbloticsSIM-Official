@@ -64,3 +64,7 @@
 :is(#bbev,#bbonev,#bbsn) .br.w .nm{color:#fff;font-weight:800}:is(#bbev,#bbonev,#bbsn) .br.me .nm{color:#6fd3ff}
 :is(#bbev,#bbonev,#bbsn) .br .sc{width:46px;display:grid;place-items:center;font-weight:700}:is(#bbev,#bbonev,#bbsn) .br .sc.red{background:#3a1c22}:is(#bbev,#bbonev,#bbsn) .br .sc.blue{background:#1c2a44}:is(#bbev,#bbonev,#bbsn) .br .sc.sw{color:#fff;font-weight:900}
 :is(#bbev,#bbonev,#bbsn) .champ{margin:10px 0 18px;padding:14px 18px;border-radius:12px;background:linear-gradient(90deg,rgba(245,197,66,.18),transparent);border:1px solid rgba(245,197,66,.5);font-weight:800;font-size:18px}
+
+/* auto library: the AI partner's TeleOp role */
+#bblib .lrole{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:13px;color:#cfdcf2;white-space:nowrap}
+#bblib .lrole select{font:600 13px Nunito,system-ui,sans-serif;color:#e6e9f0;background:#141823;border:1px solid #333b4b;border-radius:8px;padding:5px 8px}

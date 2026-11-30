@@ -42,6 +42,11 @@
  document.addEventListener('keydown',function(e){if(M.hidden||st.screen!=='config'||/^(INPUT|SELECT|TEXTAREA)$/.test((e.target&&e.target.tagName)||''))return;var k=(e.key||'').toLowerCase();if(k==='j'){e.preventDefault();turnBot(-1)}else if(k==='l'){e.preventDefault();turnBot(1)}});
  var tL=$('bbTurnL'),tR=$('bbTurnR');if(tL)tL.addEventListener('click',function(){turnBot(-1)});if(tR)tR.addEventListener('click',function(){turnBot(1)});
  window.bbSetStartX=function(x){setZ(x,true)};
+ /* the pre-match screen (events) uses the same snapping rules: the nearest legal spot against a wall for a click on the map, and saving it */
+ window.bbSpawnAt=function(X,Y){var p=nearest(X,Y);return p?{X:p.X,Y:p.Y,rot:rotOf(p),name:pname(p)}:null};
+ window.bbSpawnSet=function(X,Y){var p=nearest(X,Y);if(p)setPose(p,true);return !!p};
+ window.bbSpawnNow=function(){return CUR?{X:CUR.X,Y:CUR.Y,rot:rotOf(CUR),name:pname(CUR)}:null};
+ window.bbSpawnMap=function(){return FS?FS.innerHTML:''};
  /* every place that starts a match reads the saved pose from here */
  window.bbStartPose=function(){var f=null;try{f=JSON.parse(localStorage.getItem('bb_start3')||'null')}catch(x){}if(!f||typeof f.x!=='number')return{x:.6,z:-1.587,psi:-Math.PI/2};return{x:f.x,z:typeof f.z==='number'?f.z:-1.587,psi:typeof f.psi==='number'?f.psi:-Math.PI/2}};
 

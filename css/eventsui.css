@@ -73,3 +73,15 @@
 :is(#bbev,#bbsn) .pitb button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 16px;text-align:left}
 :is(#bbev,#bbsn) .pitb button small{font-weight:600;font-size:12px;color:#d9c8a8}
 :is(#bbev,#bbsn) .pitb button:disabled small{color:#9a8f7c}
+
+/* pre-match screen (events and seasons) */
+:is(#bbev,#bbsn) .pm{max-width:1100px;margin:0 auto}
+:is(#bbev,#bbsn) .pmh{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:0 0 14px}
+:is(#bbev,#bbsn) .pmh h3{margin:0;font:700 24px Fredoka,system-ui,sans-serif}
+:is(#bbev,#bbsn) .pmg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+:is(#bbev,#bbsn) #pmMap{width:100%;max-width:520px;display:block;margin:0 auto;cursor:crosshair;touch-action:none}
+:is(#bbev,#bbsn) .pml{display:grid;grid-template-columns:1fr;gap:6px;font-weight:700;margin:0 0 12px}
+:is(#bbev,#bbsn) .pmb{margin:2px 0 12px}
+:is(#bbev,#bbsn) .pmc{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px;margin:0 0 14px}
+:is(#bbev,#bbsn) .pmgo{width:100%;padding:12px;font-size:16px}
+@media (max-width:860px){:is(#bbev,#bbsn) .pmg{grid-template-columns:1fr}}
