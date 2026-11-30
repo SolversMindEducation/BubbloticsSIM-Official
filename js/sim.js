@@ -1234,22 +1234,12 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
  /* THE HALL, after the FTC World Championship: a long stage (STG half-sizes) with the field in the middle, one tiered grandstand behind it (GS),
     the floor in front for standing fans, black curtains and the hall walls at the sides */
  var STG={x:4.4,z:3.0,y0:-.75},GS={w:10,z0:5.0,z1:13.4,y0:-.75,h:4.8,rows:12,aisles:[-5,0,5]},HALL={x:15,z0:-12,z1:14.5}/* real seating: 9 rows about .8 m deep and .45 m up each */;
- /* THE NEON SIGN along the front of the grandstand, like the championship's stage signs: a black panel with glowing blue LED lines
-    running into the glowing name BUBBLOTICS, three times along its length. Drawn once. */
- function neonSign(){var W=3072,H=94,cv=document.createElement('canvas');cv.width=W;cv.height=H;var x=cv.getContext('2d');x.fillStyle='#030409';x.fillRect(0,0,W,H);
-  var seg=W/3;x.globalCompositeOperation='lighter';x.lineCap='round';
-  function lines(x0){x.beginPath();[[.02,.92,.34,.3],[.05,.92,.35,.46],[.10,.92,.355,.62],[.16,.92,.36,.78],[.00,.62,.33,.5],[.98,.92,.66,.3],[.95,.92,.65,.46],[.90,.92,.645,.62],[.84,.92,.64,.78],[1,.62,.67,.5]].forEach(function(l){x.moveTo(x0+l[0]*seg,l[1]*H);x.lineTo(x0+l[2]*seg,l[3]*H)})}
-  for(var k=0;k<3;k++){var x0=k*seg;lines(x0);x.strokeStyle='rgba(40,120,255,.16)';x.lineWidth=12;x.stroke();x.strokeStyle='rgba(70,160,255,.45)';x.lineWidth=5;x.stroke();x.strokeStyle='rgba(200,235,255,.95)';x.lineWidth=1.8;x.stroke()}
-  x.beginPath();x.moveTo(0,H-3);x.lineTo(W,H-3);x.moveTo(0,3);x.lineTo(W,3);x.strokeStyle='rgba(70,160,255,.6)';x.lineWidth=3;x.stroke();
-  x.globalCompositeOperation='source-over';x.font='800 64px "Barlow Condensed","Arial Narrow",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';
-  for(var k2=0;k2<3;k2++){var cx=k2*seg+seg/2;x.shadowColor='rgba(60,150,255,1)';x.shadowBlur=26;x.fillStyle='#e8f5ff';x.fillText('BUBBLOTICS',cx,H/2+3);x.shadowBlur=10;x.fillText('BUBBLOTICS',cx,H/2+3);x.shadowBlur=0}
-  return cv}
  function arenaInit(){if(ARN)return;var crowd=[],shirts=['#5a2a30','#26385e','#5e5634','#2a4a34','#41305a','#5c5e66','#4f3a2a','#264a50','#6e2c30','#2c406a','#8c8e96','#1a1b22','#16181e','#33363f'],skins=['#9c7862','#80604a','#5c4030','#ad8c74'];/* muted, like real clothes and skin under arena light */
   /* THE CROWD, like the championship: a big tiered grandstand behind the field (far side, +z) and people on the hall floor in front of the stage (-z).
      Shirt colour and skin tone for each person, grouped by colour so a whole group is one fill */
   var NRW=GS.rows,DH=GS.h/NRW,DZ=(GS.z1-GS.z0)/NRW;for(var row=0;row<NRW;row++){var y=GS.y0+.3+(row+1)*DH+.42,z=GS.z0+row*DZ+DZ*.55;for(var x=-GS.w+.3;x<GS.w-.3;x+=.46+Math.random()*.08){if(Math.random()<.04)continue;if(GS.aisles.some(function(a){return Math.abs(x-a)<.55}))continue;crowd.push({x:x+Math.random()*.12,y:y,z:z,c:Math.floor(Math.random()*shirts.length),s:Math.floor(Math.random()*skins.length),ph:Math.random()*6.28,jx:Math.random(),sg:Math.random()<.05?Math.floor(Math.random()*5):-1})}}
   for(var fz=-STG.z-1.4;fz>-11;fz-=.7)for(var fx=-9.5;fx<9.5;fx+=.55+Math.random()*.2){if(Math.random()<.12)continue;crowd.push({x:fx+Math.random()*.15,y:-.75+1.05+Math.random()*.15,z:fz+Math.random()*.2,c:Math.floor(Math.random()*shirts.length),s:Math.floor(Math.random()*skins.length),ph:Math.random()*6.28,jx:Math.random(),sg:Math.random()<.04?Math.floor(Math.random()*5):-1})}
-  var off=document.createElement('canvas');off.width=480;off.height=270;var sco=document.createElement('canvas');sco.width=1000;sco.height=200;var brk=document.createElement('canvas');brk.width=480;brk.height=270;var rib=null;
+  var off=document.createElement('canvas');off.width=480;off.height=270;var sco=document.createElement('canvas');sco.width=1000;sco.height=200;var brk=document.createElement('canvas');brk.width=480;brk.height=270;
   /* the glowing name on the front of the stage */
   var nm=document.createElement('canvas');nm.width=512;nm.height=96;var nx=nm.getContext('2d');nx.font='800 58px "Barlow Condensed","Arial Narrow",Arial,sans-serif';nx.textAlign='center';nx.textBaseline='middle';nx.shadowColor='rgba(255,215,160,1)';nx.shadowBlur=22;nx.fillStyle='#fff6e8';nx.fillText('BUBBLOTICS',256,50);nx.shadowBlur=8;nx.fillText('BUBBLOTICS',256,50);
   /* the roof: steel trusses (lit blue from below) running both ways across the hall, with a downlight under every other joint */
@@ -1260,7 +1250,7 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
   var RG=[],SPOT=[],RY=5.3,RA=3.7,RW=.18;[[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]].forEach(function(e){for(var a=-1;a<=1;a+=2)for(var b=-1;b<=1;b+=2){var o=RA+a*RW;RG.push([[e[0]*o,RY+b*RW,e[1]*o],[e[2]*o,RY+b*RW,e[3]*o]])}
    for(var k=0;k<5;k++){var t=(k+.5)/5,px=(e[0]+(e[2]-e[0])*t)*RA,pz=(e[1]+(e[3]-e[1])*t)*RA;SPOT.push({p:[px,RY-RW-.18,pz],t:[px*.28,0,pz*.28]})}});
   [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(c){RG.push([[c[0]*RA,RY+RW,c[1]*RA],[c[0]*RA*1.1,RB,c[1]*RA*1.1]])});/* the chain hoists up to the roof */
-  ARN={crowd:crowd,shirts:shirts,skins:skins,off:off,ox:off.getContext('2d'),sco:sco,sx:sco.getContext('2d'),brk:brk,bx:brk.getContext('2d'),capN:0,scoKey:'',brkKey:'',rib:rib,nm:nm,CH0:CH0,WEB:WEB,DL:DL,RG:RG,SPOT:SPOT,
+  ARN={crowd:crowd,shirts:shirts,skins:skins,off:off,ox:off.getContext('2d'),sco:sco,sx:sco.getContext('2d'),brk:brk,bx:brk.getContext('2d'),capN:0,scoKey:'',brkKey:'',nm:nm,CH0:CH0,WEB:WEB,DL:DL,RG:RG,SPOT:SPOT,
    lights:[[-6,7.6,6,'rgba(190,200,230,'],[6,7.6,6,'rgba(190,200,230,'],[0,7.6,10,'rgba(170,185,225,'],[0,7.6,-10,'rgba(190,200,230,'],[-10,7.6,-3,'rgba(160,175,220,'],[10,7.6,-3,'rgba(160,175,220,']]}}
  function aq(pts){var o=[],t=[0,0,0];for(var i=0;i<pts.length;i++){pj(pts[i][0],pts[i][1],pts[i][2],t);if(t[0]<NEAR)return null;o.push([t[1],t[2]])}return o}
  function fillQ(o,fs){tc.beginPath();tc.moveTo(o[0][0],o[0][1]);for(var i=1;i<o.length;i++)tc.lineTo(o[i][0],o[i][1]);tc.closePath();tc.fillStyle=fs;tc.fill()}
