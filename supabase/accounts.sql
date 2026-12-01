@@ -19,10 +19,16 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 alter table public.profiles enable row level security;
+create or replace function public.is_developer() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'developer')
+$$;
 drop policy if exists "profiles are public" on public.profiles;
 create policy "profiles are public" on public.profiles for select using (true);
 drop policy if exists "update your own profile" on public.profiles;
 create policy "update your own profile" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
+drop policy if exists "developers update profiles" on public.profiles;
+create policy "developers update profiles" on public.profiles for update using (public.is_developer());
 
 -- keep names and team numbers tidy, and keep the role unless a developer changes it
 create or replace function public.profiles_guard() returns trigger
@@ -75,10 +81,7 @@ drop policy if exists "add your own matches" on public.match_stats;
 create policy "add your own matches" on public.match_stats for insert with check (auth.uid() = user_id);
 
 -- DEVELOPER TOOLS: set or remove anyone's leaderboard score (only for accounts with role = 'developer')
-create or replace function public.is_developer() returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.profiles where id = auth.uid() and role = 'developer')
-$$;
+
 
 create or replace function public.dev_set_score(p_board text, p_name text, p_score integer) returns void
 language plpgsql security definer set search_path = public as $$

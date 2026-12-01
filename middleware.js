@@ -16,6 +16,11 @@ export const config={matcher:'/:path*'};
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function cookie(req,name){const m=(req.headers.get('cookie')||'').match(new RegExp('(?:^|;\\s*)'+name+'=([^;]*)'));return m?decodeURIComponent(m[1]):''}
 const go=()=>new Response(null,{headers:{'x-middleware-next':'1'}});/* let the request through */
+/* Into the Deep pass from a signed-in account (api/itd-pass.js): "role.expiry.userid.signature", signed with ITD_SECRET */
+async function itdPass(req){const sec=process.env.ITD_SECRET||'',v=cookie(req,'bb_itd');if(!sec||!v)return null;const i=v.lastIndexOf('.');if(i<0)return null;const body=v.slice(0,i),sig=v.slice(i+1),pr=body.split('.');
+ if(pr.length<3||+pr[1]<Date.now()/1000||(pr[0]!=='developer'&&pr[0]!=='beta'))return null;
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(sec),{name:'HMAC',hash:'SHA-256'},false,['sign']);const mac=[...new Uint8Array(await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(body)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ return mac===sig?pr[0]:null}
 function safeNext(n){return typeof n==='string'&&n.startsWith('/')&&!n.startsWith('//')?n:'/'}
 
 export default async function middleware(req){
@@ -29,6 +34,7 @@ export default async function middleware(req){
   const ch=await sha(u+':'+p);if(ACCOUNTS.some(a=>a.cred===ch)){const tok=await sha('bubblotics-dev-lock:'+u+':'+p);
    return new Response(null,{status:303,headers:{Location:next,'Set-Cookie':COOKIE+'='+tok+'; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax','Cache-Control':'no-store'}})}
   return page(next,true,/^\/(beta\/)?itd(\/|$)/.test(next))}
+ if(itd){const role=await itdPass(req);if(role){/* developers: the live Into the Deep; beta testers: the beta build's */if(role==='beta'&&!url.pathname.startsWith('/beta/'))return new Response(null,{headers:{'x-middleware-rewrite':new URL('/beta'+url.pathname+url.search,req.url).toString()}});return go()}}
  const c=cookie(req,COOKIE);if(c){const th=await sha(c),a=ACCOUNTS.find(a=>a.token===th);if(a){
    /* beta testers: serve the page from their frozen build (the API is shared) */
    if(lockAll&&a.build&&!url.pathname.startsWith(a.build+'/')&&url.pathname!==a.build&&!url.pathname.startsWith('/api/'))return new Response(null,{headers:{'x-middleware-rewrite':new URL(a.build+url.pathname+url.search,req.url).toString()}});
