@@ -74,6 +74,13 @@
  $('bbPrev').addEventListener('click',function(){setModel(st.model-1,true)});$('bbNext').addEventListener('click',function(){setModel(st.model+1,true)});
  $('bbRobot').addEventListener('change',function(){setModel(+$('bbRobot').value,true)});
  setModel(st.model);
+ /* SHOWCASE: on the main menu, after 15 s without any input the bubble slowly fades to the next robot. Only the picture changes:
+    your chosen robot stays saved, and any click or key brings it straight back, so a match never starts with a robot you didn't pick */
+ (function(){var last=Date.now(),away=false,FD=['bbstageGL','bbstage2D','bbstageFX','bbNum','bbRName','bbRSub'];
+  function fade(fn){FD.forEach(function(id){var e=$(id);if(e){e.style.transition='opacity .8s ease';e.style.opacity='0'}});setTimeout(function(){fn();FD.forEach(function(id){var e=$(id);if(e)e.style.opacity='1'})},800)}
+  function back(){if(!away)return;away=false;var sv=0;try{sv=+(localStorage.getItem('bb_model')||0)}catch(x){}setModel(sv,false)}
+  ['pointerdown','keydown','wheel'].forEach(function(ev){addEventListener(ev,function(){last=Date.now();back()},true)});addEventListener('pointermove',function(){last=Date.now()},true);
+  setInterval(function(){if(M.hidden||st.screen!=='main'||document.hidden){if(st.screen!=='main')back();last=Date.now();return}if(Date.now()-last<15000)return;last=Date.now();fade(function(){away=true;setModel(st.model+1,false)})},1000)})();
  /* which robot each AI drives, remembered per match type */
  var SLOTS={'2v0':['Partner'],'1v1':['Red 1'],'1v2':['Red 1','Red 2'],'2v1':['Partner','Red 1'],'2v2':['Partner','Red 1','Red 2'],'3v3':['Partner 1','Partner 2','Red 1','Red 2','Red 3']},AIM={};
  try{AIM=JSON.parse(localStorage.getItem('bb_aimodels')||'{}')||{}}catch(x){AIM={}}
