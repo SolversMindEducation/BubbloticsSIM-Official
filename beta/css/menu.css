@@ -18,7 +18,7 @@
 .bbchip i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0 12%,rgba(255,255,255,.25) 13% 30%,rgba(111,211,255,.25) 60%,rgba(111,211,255,.6) 100%);box-shadow:inset 0 0 0 1.5px rgba(160,225,255,.85)}
 .bbchip span{color:var(--aqua)}
 .bbbody{display:grid;grid-template-columns:minmax(0,620px) minmax(0,1fr);gap:40px;padding:0 50px;min-height:0}
-.bbleft{display:flex;flex-direction:column;justify-content:flex-start;min-height:0;overflow-y:auto;padding:10px 0;scrollbar-width:thin}
+.bbleft{display:flex;flex-direction:column;justify-content:flex-start;min-height:0;overflow-y:auto;padding:10px 0}
 .bbscr{display:none}.bbscr.on{display:block;margin:auto 0}
 .bbeyebrow{margin:0;font-size:19px;font-weight:600;color:var(--dim)}
 .bbtitle{margin:0 0 24px;font-size:clamp(64px,7.4vw,104px);font-weight:700;line-height:1;letter-spacing:-.01em;color:var(--fg)}
@@ -209,13 +209,57 @@ body.rec-nohud #sb2{display:none!important}body.bb-shade #simstage2 canvas{filte
 .mddef{position:absolute;top:3px;bottom:3px;width:3px;margin-left:-1px;background:#fff;border-radius:2px;opacity:.85}
 .mdtrack:focus-visible,.mda:focus-visible,.mdrev:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
 @media (max-width:640px){.mdrow,.mdhead{flex-direction:column;align-items:flex-start}}
-/* GAMES screen: a wide picture banner for each game, darkened, with its name in the middle */
-.gmlist{display:grid;gap:16px}
-#bbmenu .bbitem.gmcard{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;aspect-ratio:16/3.6;min-height:120px;padding:0;border-radius:16px;overflow:hidden;background-size:cover;background-position:center;border:1px solid var(--line);text-align:center;isolation:isolate}
-#bbmenu .bbitem.gmcard::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,16,31,.55),rgba(10,26,53,.25),rgba(6,16,31,.55));transition:background .2s}
+/* GAMES screen: full screen, one tall poster per game side by side; the picture zooms and the card lights up on hover */
+.bbtop{position:relative;z-index:6}
+.bbscr.on.gmscr{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;gap:18px;margin:0;padding:96px clamp(16px,3.4vw,50px) 26px;background:radial-gradient(1200px 700px at 80% -10%,#16336b 0%,#0b1834 45%,#081226 100%)}
+.gmhead{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.gmhead .bbtitle{margin:0!important}
+.gmhead span{font:700 15px Nunito,system-ui,sans-serif;color:#93a7cc;letter-spacing:.04em}
+.gmlist{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+#bbmenu .bbitem.gmcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px;width:100%;height:100%;min-height:240px;margin:0;padding:clamp(18px,2.6vw,34px)!important;border-radius:22px;overflow:hidden;border:1px solid rgba(111,211,255,.18);text-align:left;isolation:isolate;background:#0a1530;box-shadow:0 18px 50px rgba(0,0,0,.45);transition:transform .25s,box-shadow .25s,border-color .25s}
 #bbmenu .bbitem.gmcard::before{display:none}
-#bbmenu .bbitem.gmcard:hover::after,#bbmenu .bbitem.gmcard.sel::after{background:linear-gradient(90deg,rgba(6,16,31,.25),rgba(10,26,53,.05),rgba(6,16,31,.25))}
-#bbmenu .bbitem.gmcard.sel{padding-left:0;box-shadow:0 0 0 3px var(--aqua)}
-.gmname{font:700 clamp(30px,4.4vw,58px)/1 Fredoka,"Trebuchet MS",system-ui,sans-serif;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.7)}
-.gmsub{font:700 14px Nunito,system-ui,sans-serif;letter-spacing:.06em;color:#dbe8ff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.gmcard .gmbg{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center;transform:scale(1.02);transition:transform .6s cubic-bezier(.2,.7,.2,1),filter .4s;filter:saturate(1.1) brightness(.9)}
+#bbmenu .bbitem.gmcard::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,12,28,0) 30%,rgba(6,12,28,.55) 62%,rgba(6,12,28,.94) 100%);transition:opacity .3s}
+#bbmenu .bbitem.gmcard:hover,#bbmenu .bbitem.gmcard.sel{transform:translateY(-4px);padding-left:clamp(18px,2.6vw,34px)!important}
+#bbmenu .bbitem.gmcard:hover .gmbg,#bbmenu .bbitem.gmcard.sel .gmbg{transform:scale(1.08);filter:saturate(1.25) brightness(1)}
+#bbmenu .bbitem.gmbio:hover,#bbmenu .bbitem.gmbio.sel{border-color:#ffcf4a;box-shadow:0 0 0 2px rgba(255,207,74,.6),0 22px 60px rgba(0,0,0,.5),0 0 60px rgba(255,170,60,.25)}
+#bbmenu .bbitem.gmitd:hover,#bbmenu .bbitem.gmitd.sel{border-color:#6fd3ff;box-shadow:0 0 0 2px rgba(111,211,255,.55),0 22px 60px rgba(0,0,0,.5),0 0 60px rgba(60,150,255,.25)}
+.gmitd .gmbg{filter:saturate(.75) brightness(.7)}
+.gm2d .gmbg{filter:hue-rotate(160deg) saturate(1.1) brightness(.8)}
+.gm2d .gmtag{background:#6fd3ff;color:#05213a}
+#bbmenu .bbitem.gm2d:hover,#bbmenu .bbitem.gm2d.sel{border-color:#6fd3ff;box-shadow:0 0 0 2px rgba(111,211,255,.55),0 22px 60px rgba(0,0,0,.5)}
+.gmtag{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font:800 12px Nunito,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#1b1300;background:#ffcf4a;box-shadow:0 4px 14px rgba(255,190,60,.35)}
+.gmtag.lock{color:#dff3ff;background:rgba(10,24,52,.8);border:1px solid rgba(111,211,255,.45);box-shadow:none;backdrop-filter:blur(4px)}
+.gmname{font:700 clamp(40px,5.4vw,84px)/.95 Fredoka,"Trebuchet MS",system-ui,sans-serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.6);letter-spacing:-.01em}
+.gmbio .gmname{background:linear-gradient(180deg,#fff 30%,#ffe08a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(0,0,0,.6))}
+.gmsub{font:800 14px Nunito,system-ui,sans-serif;letter-spacing:.14em;color:#cfe0ff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.gmplay{margin-top:10px;padding:10px 22px;border-radius:12px;font:800 16px Nunito,system-ui,sans-serif;color:#fff;background:linear-gradient(180deg,#3a8fe4,#2368c0);box-shadow:0 6px 18px rgba(47,127,208,.4);transition:transform .2s}
+.gmitd .gmplay{background:rgba(10,24,52,.75);border:1px solid rgba(111,211,255,.35);box-shadow:none;font-size:14px;color:#cfe3ff}
+.gmcard:hover .gmplay,.gmcard.sel .gmplay{transform:translateX(6px)}
+.gmback{margin:0;max-width:420px}
+@media (max-width:760px){.bbscr.on.gmscr{position:static;padding:10px 0;background:none}.gmlist{grid-template-columns:1fr}#bbmenu .bbitem.gmcard{min-height:260px}}
 
+/* SCROLLBARS: thin and dark to match the menus (no bright white bar): a soft blue thumb that lights up when you use it, on a clear track */
+@supports (-moz-appearance:none){html,*{scrollbar-width:thin;scrollbar-color:rgba(111,180,255,.35) transparent}}/* Firefox; Chrome, Edge and Safari use the rules below (rounded thumb, no arrow buttons) */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(111,180,255,.28);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(111,211,255,.6);background-clip:padding-box}
+::-webkit-scrollbar-thumb:active{background:#6fd3ff;background-clip:padding-box}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+
+/* robot packs: pick a pack, then a robot from it */
+.rpack{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:154px;padding:8px 8px 10px;border-radius:12px;border:2px solid #23406f;background:#0e1d3b;color:#dbe8ff;cursor:pointer;font:600 12px Nunito,system-ui,sans-serif;text-align:left}
+.rpack .rpimg{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;background:#0a1530;border:1px dashed #2d4b7d;margin-bottom:4px}/* the pack's cover image goes here */
+.rpack b{font:700 17px Fredoka,system-ui,sans-serif;color:#fff}.rpack small{font-size:12px;color:#8ea6cc}.rpack em{font-style:normal;font-size:11px;color:#6fd3ff}
+.rpack:hover{border-color:#6fd3ff}.rpack.on{border-color:#6fb1ff;background:#13285a}.rpack:focus-visible{outline:2px solid #6fd3ff;outline-offset:2px}
+.rphead{flex-basis:100%;display:flex;align-items:center;gap:10px}.rphead span{font:700 15px Fredoka,system-ui,sans-serif;color:#cfe0ff}
+.rpback{border:1px solid #2d4b7d;background:#0e1d3b;color:#cfe0ff;border-radius:999px;padding:4px 12px;font:700 12px Nunito,system-ui,sans-serif;cursor:pointer}.rpback:hover{border-color:#6fd3ff;color:#fff}
+#bbev .rpack,#bbsn .rpack{width:170px}
+@media (max-width:520px){.rpack{width:calc(50% - 5px)}}
+#bbmenu.cfgmode.packpick .bbbody{grid-template-columns:minmax(0,1fr)!important}#bbmenu.cfgmode.packpick .bbleft{display:none!important}
+/* pack page: the robot in its bubble on the left, the packs in a column on the right */
+#bbmenu.cfgmode.packpick #bbStrip{top:0;bottom:0;left:auto;right:0;width:min(46%,620px);border-top:0;border-left:1px solid #1f3560;overflow:auto;display:flex;flex-direction:column;justify-content:center;padding:18px 18px}
+#bbmenu.cfgmode.packpick #bbStrip .rcards.packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#bbmenu.cfgmode.packpick #bbStrip .rpack{width:auto}
+#bbmenu.cfgmode.packpick #bbstageGL,#bbmenu.cfgmode.packpick #bbstage2D,#bbmenu.cfgmode.packpick #bbstageFX{transform:translateX(-23%) scale(.85)}
