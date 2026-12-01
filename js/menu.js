@@ -9,7 +9,7 @@
  /* ---------- screens and the selected item ---------- */
  function items(){return [].slice.call(M.querySelectorAll('.bbscr.on .bbitem'))}
  function select(el,focus){items().forEach(function(b){b.classList.toggle('sel',b===el)});if(el&&focus)try{el.focus({preventScroll:false})}catch(x){}}
- function show(name){st.screen=name;M.classList.toggle('cfgmode',name==='config');M.classList.toggle('setmode',name==='settings'||name==='leaderboard'||name==='mods'||name==='games'||name==='account');M.classList.toggle('olmode',name==='obrowse'||name==='ocreate'||name==='olobby'||name==='otours'||name==='otour');hb(name);[].slice.call(M.querySelectorAll('.bbscr')).forEach(function(s){s.classList.toggle('on',s.getAttribute('data-s')===name)});select(items()[0],true);M.querySelector('.bbleft').scrollTop=0}
+ function show(name){st.screen=name;M.classList.toggle('cfgmode',name==='config');M.classList.toggle('setmode',name==='settings'||name==='leaderboard'||name==='mods'||name==='games'||name==='account'||name==='replays');M.classList.toggle('olmode',name==='obrowse'||name==='ocreate'||name==='olobby'||name==='otours'||name==='otour');hb(name);[].slice.call(M.querySelectorAll('.bbscr')).forEach(function(s){s.classList.toggle('on',s.getAttribute('data-s')===name)});select(items()[0],true);M.querySelector('.bbleft').scrollTop=0}
  M.addEventListener('mouseover',function(e){var b=e.target.closest('.bbitem');if(b&&!b.classList.contains('sel'))select(b,false)});
  M.addEventListener('focusin',function(e){var b=e.target.closest('.bbitem');if(b)select(b,false)});
  function open(name){M.hidden=false;window.BBMENU_OPEN=true;if(window.BBSIM){BBSIM.clearKeys();if(!window.BBNET_ON)BBSIM.pause(true)}show(name);viewer.start()}

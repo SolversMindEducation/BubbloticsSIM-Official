@@ -297,7 +297,7 @@ var FMESH=BBD.FMESH;
  function netRecv(x){var S=NET.snap||(NET.snap={});S.R=x.R;S.hv=x.hv;S.hr=x.hr;var s=S.sb||(S.sb={});for(var k in x.sb)s[k]=x.sb[k];if(x.nums)S.nums=x.nums;var T=NET.tb||(NET.tb={});if(x.f){var keep={};x.B.forEach(function(q){keep[q[0]]=1});for(var id in T)if(!keep[id])delete T[id]}x.B.forEach(function(q){T[q[0]]=[q[1]/1000,q[2]/1000,q[3]/1000,q[4],q[5],q[6]]});(x.g||[]).forEach(function(id){delete T[id]})}
  function netBall(){return{x:0,y:0,z:0,vx:0,vy:0,vz:0,r:.0355,c:'y',sl:true,rest:0,m:randRot(),wx:0,wy:0,wz:0}}
  var NBM={};
- function netApply(dt){if(NET.spec&&NET.free.on)freeStep(dt);var S=NET.snap;if(!S)return;var k=1-Math.exp(-Math.max(dt,.001)*14);
+ function netApply(dt){if(NET.spec&&NET.free.on)freeStep(dt);var S=NET.snap;if(!S)return;var k=1-Math.exp(-Math.max(dt,.001)*14);if(RPLSNAP){k=1;RPLSNAP--}
   S.R.forEach(function(q){var r=q[0]===NET.slot?ROB0:NET.pup[q[0]];if(!r)return;var K=r.KS;if(Math.hypot(K.x-q[1],K.z-q[2])>.6){K.x=q[1];K.z=q[2];K.psi=q[3]}else{K.x+=(q[1]-K.x)*k;K.z+=(q[2]-K.z)*k;K.psi+=wa(q[3]-K.psi)*k}
    r.TS.th+=wa(q[4]-(r.TS.th||0))*k;r.LFT.L=q[5];r.LFT.goal=q[5]>.5?1:0;r.RMS.a=q[6];r.RMS.goal=q[6];r.IN.fm=!!q[7];r.TS.catT=q[8]<0?null:q[8];K.wa=q[9];K.ang=q[16];r.blkT=q[13]?1:0;r.netLab=q[17];if(q[14]){r.TS.t2=r.TS.t2||{};r.TS.t2.rel=q[14]}else if(r.TS.t2)r.TS.t2.rel=0;r.IN.sp=q[15]||0;
    var st=q[10],I=r.IN;while(I.stored.length>st.length)I.stored.pop();for(var i=0;i<st.length;i++){var b=I.stored[i]||(I.stored[i]=netBall()),ch=st[i],lc=ch.toLowerCase();b.c=lc;b.r=lc==='y'?.0355:.046;b.top=ch!==lc;b.in=true}I.CAP.length=0;if(I.depQ)I.depQ.length=0});
@@ -306,6 +306,24 @@ var FMESH=BBD.FMESH;
   HV.a+=(S.hv[0]-HV.a)*k;HV.top=S.hv[1];HV.tips=S.hv[2];HV.load=S.hv[3];HVR.a+=(S.hr[0]-HVR.a)*k;HVR.top=S.hr[1];HVR.tips=S.hr[2];HVR.load=S.hr[3];
   var s=S.sb;SB.t=s.t;SB.run=false;SB.cdn=s.cd==null?null:s.cd;if(s.go)SB.go=Math.max(SB.go||0,.3);SB.over=!!s.over;SB.trans=!!s.trans;SB.blue=s.blue;SB.red=s.red;if(s.br)SB.br=s.br;SB.lvOK=s.lv||{};SB.pkOK=s.pk||{};SB.seen=HV.tips;SB.seenR=HVR.tips;if(SB.el)SB.el.classList.toggle('over',SB.over);
   if(S.nums)['sbteam','sbteam2','sbteamR1','sbteamR2'].forEach(function(id,i){var e=document.getElementById(id);if(e&&e.textContent!==S.nums[i])e.textContent=S.nums[i]})}
+ /* MATCH REPLAYS: every match you play is recorded as the same snapshots multiplayer sends (10 a second, all balls
+    every 2 s and only the ones that moved in between). js/replays.js saves them; playing one back uses the spectator view. */
+ var RPL=null,PB=null,RPLSNAP=0;
+ function rplSnap(){var s0=NET.sn,l0=NET.lastB;NET.sn=RPL.sn;NET.lastB=RPL.lastB;var o;try{o=netSnap()}finally{RPL.sn=NET.sn;RPL.lastB=NET.lastB;NET.sn=s0;NET.lastB=l0}
+  o.R.forEach(function(q,i){if(q[0]==='?')q[0]='a'+i;if(q[0]==='b1'&&!NET.host)q[17]=(window.bbPlayerName&&bbPlayerName())||'PLAYER'});if(!o.nums)o.nums=['sbteam','sbteam2','sbteamR1','sbteamR2'].map(function(i){var e=document.getElementById(i);return e?e.textContent:''});return o}
+ function rplStep(dt){if(NET.view||!CFG.camBtn)return;
+  if(SB.run&&(!RPL||SB.t<RPL.last-1)){RPL={sn:0,lastB:{},fr:[],next:0,last:0,post:0,host:NET.host};}/* a new match, or the match was restarted */
+  if(!RPL)return;if(!SB.run&&!SB.over){RPL=null;return}
+  if(SB.over){RPL.post+=dt;if(RPL.post>=RPL.next-153){RPL.fr.push({t:+(153+RPL.post).toFixed(2),s:rplSnap()});RPL.next=Math.max(RPL.next+.1,153+RPL.post+.05)}if(RPL.post>2.2){var F=RPL.fr,h=RPL.host;RPL=null;if(F.length>20)try{dispatchEvent(new CustomEvent('bb-replay',{detail:{frames:F,host:h,blue:SB.blue,red:SB.red}}))}catch(e){}}return}
+  RPL.last=SB.t;if(SB.t>=RPL.next){RPL.fr.push({t:+SB.t.toFixed(2),s:rplSnap()});RPL.next=Math.max(RPL.next+.1,SB.t+.05)}}
+ function rplStart(rep){var F=rep.frames,k0=F[0].s,R=k0.R;NET.tb={};NET.view=true;NET.host=false;NET.spec=true;NET.slot='spec';NET.myTeam='b';NET.pup={};NET.snap=null;NBM={};
+  AI_MODES.__net=R.map(function(q){return[q[12],q[1],q[2],q[3]]});AIMODE='__net';AIMDL={__net:R.map(function(q){return q[11]||0})};AIEN=true;AIR.length=0;aiInit();
+  AIR.forEach(function(r,i){r.slot=R[i][0];r.team=R[i][12];NET.pup[r.slot]=r});KS.x=60;KS.z=60;KS.vx=KS.vz=KS.om=0;IN.stored.length=0;IN.CAP.length=0;
+  setCam(2);NET.free.on=true;freeReset();PB={F:F,i:0,t:F[0].t,t0:F[0].t,t1:F[F.length-1].t,play:true,speed:1};rplSeek(PB.t0)}
+ function rplSeek(t){if(!PB)return;var F=PB.F,j=0;t=Math.max(PB.t0,Math.min(PB.t1,t));while(j+1<F.length&&F[j+1].t<=t)j++;var k=j;while(k>0&&!F[k].s.f)k--;
+  NET.tb={};NET.snap=null;NBM={};for(var m=k;m<=j;m++)netRecv(F[m].s);PB.i=j+1;PB.t=t;RPLSNAP=2}
+ function rplPlay(dt){if(!PB)return;if(PB.play){PB.t=Math.min(PB.t1,PB.t+dt*PB.speed);if(PB.t>=PB.t1)PB.play=false}while(PB.i<PB.F.length&&PB.F[PB.i].t<=PB.t){netRecv(PB.F[PB.i].s);PB.i++}}
+ function rplStop(){PB=null;NET.view=false;NET.spec=false;NET.free.on=false;NET.snap=null;AIR.length=0;AIMODE='2v2';setCam(0)}
  function netView(cfg){NET.tb={};NET.view=true;NET.host=false;NET.spec=!cfg.slot;NET.slot=cfg.slot||'spec';NET.myTeam=NET.spec?'b':NET.slot.charAt(0);NET.pup={};NET.snap=null;NBM={};PMODEL=cfg.models[cfg.slot]||0;
   var ord=SLOTORD[cfg.mode].filter(function(s){return s!==cfg.slot}),P0={b1:[.6,-1.587,-Math.PI/2],b2:[1.587,-.2,Math.PI],r1:[-.6,1.587,Math.PI/2],r2:[-1.587,.2,0]};
   AI_MODES.__net=ord.map(function(s){var p=P0[s];return[s.charAt(0),p[0],p[1],p[2]]});AIMODE='__net';AIMDL={__net:ord.map(function(s){return cfg.models[s]||0})};AIEN=true;AIR.length=0;aiInit();if(ROB0)ROB0.model=PMODEL;
@@ -1587,8 +1605,8 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ if(!isFinite(px)||!isF
  var AUC={d:.45,t:.35};
  function keysDemo(dt){
   view('top');bc.clearRect(0,0,w,h);c.clearRect(0,0,w,h);
-  if(NET.view){netApply(dt);var cs=Math.cos(KS.psi),sn=Math.sin(KS.psi);sbStep(0)}else{autoStep(dt);var mvr=moveRobot(dt,CAMI===1?-1:1),cs=mvr[0],sn=mvr[1];
-  /* the balls: gravity, collisions with each other, the field, the walls and the robot's body */ hiveStep(dt); redHiveStep(dt); rampStep(dt,cs,sn); intakeStep(dt,cs,sn); turretStep(dt,cs,sn); guidedStep(dt); sbStep(dt); if(CFG.camBtn)aiStepAll(dt); PHYS.update(BALLS,dt,{cs:cs,sn:sn}); if(CFG.camBtn)aiBallPass();if(CFG.camBtn)plateBlock(dt); basketBalls(dt); redBaskets(dt); for(var si=0;si<IN.SL.length;si++){var sb=IN.SL[si],om2=-IN.sp*1.1/sb.r;sb.wx=om2*sn;sb.wy=0;sb.wz=om2*cs;ispin(sb,dt)} } var sc=window.BB_FULL?Math.min(w/CH.W,h/CH.H)*.92:w/CH.W;camSetup(sc);/* full screen: fit the camera picture to the window height too, so a wide window shows more field at the sides instead of cutting off the hive */
+  if(NET.view){rplPlay(dt);netApply(dt);var cs=Math.cos(KS.psi),sn=Math.sin(KS.psi);sbStep(0)}else{autoStep(dt);var mvr=moveRobot(dt,CAMI===1?-1:1),cs=mvr[0],sn=mvr[1];
+  /* the balls: gravity, collisions with each other, the field, the walls and the robot's body */ hiveStep(dt); redHiveStep(dt); rampStep(dt,cs,sn); intakeStep(dt,cs,sn); turretStep(dt,cs,sn); guidedStep(dt); sbStep(dt); if(CFG.camBtn)aiStepAll(dt); PHYS.update(BALLS,dt,{cs:cs,sn:sn}); if(CFG.camBtn)aiBallPass();if(CFG.camBtn)plateBlock(dt); basketBalls(dt); redBaskets(dt); for(var si=0;si<IN.SL.length;si++){var sb=IN.SL[si],om2=-IN.sp*1.1/sb.r;sb.wx=om2*sn;sb.wy=0;sb.wz=om2*cs;ispin(sb,dt)} } rplStep(dt);var sc=window.BB_FULL?Math.min(w/CH.W,h/CH.H)*.92:w/CH.W;camSetup(sc);/* full screen: fit the camera picture to the window height too, so a wide window shows more field at the sides instead of cutting off the hive */
   arenaInit();arenaScreens();/* grab the last frame for the jumbotron before the new one is drawn */var g0=tc.createLinearGradient(0,0,0,h);g0.addColorStop(0,'#2a3050');g0.addColorStop(.55,'#1b2038');g0.addColorStop(1,'#12162b');tc.fillStyle=g0;tc.fillRect(0,0,w,h);safeDraw('arena',drawArena,sc);
   floorTiles(sc);stageLights(sc,0);
   /* everything solid goes through one far-to-near pass: field boxes, game pieces and the robot */
@@ -1977,7 +1995,7 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ if(!isFinite(px)||!isF
  if('IntersectionObserver' in window)new IntersectionObserver(function(en){vis=en[0].isIntersecting}).observe(stage);
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)setPlay(false);
  var zo=CFG.camBtn?document.getElementById('simzout'):null,zi=CFG.camBtn?document.getElementById('simzin'):null,zf=CFG.camBtn?document.getElementById('simfs'):null;if(zo)zo.addEventListener('click',function(){zoomBy(1/1.15)});if(zi)zi.addEventListener('click',function(){zoomBy(1.15)});if(zf)zf.addEventListener('click',function(){try{if(document.fullscreenElement){document.exitFullscreen()}else{(stage.requestFullscreen||stage.webkitRequestFullscreen).call(stage)}}catch(x){}});var lbtn=CFG.camBtn?document.getElementById('simlift'):null;if(lbtn)lbtn.addEventListener('click',function(){LFT.goal=LFT.goal?0:1;lbtn.blur()}); var rbtn=CFG.camBtn?document.getElementById('simrestart'):null;if(rbtn)rbtn.addEventListener('click',function(){if(NOREST)return;resetKeys();rbtn.blur()}); var cbtn=CFG.camBtn?document.getElementById(CFG.camBtn):null;if(cbtn)cbtn.addEventListener('click',function(){camNext()});
-  var PAUSED=false,PREV=0,PREVF=false,PREVC=null;if(CFG.camBtn)window.BBSIM={balls:function(){return BALLS},/* for debugging and tests */setCarryDmg:function(d){CARRYD=d||null},photo:{/* PHOTO HOOKS (for staging screenshots): place robots, load them with balls, and set an exact camera */
+  var PAUSED=false,PREV=0,PREVF=false,PREVC=null;if(CFG.camBtn)window.BBSIM={balls:function(){return BALLS},replay:{start:function(r){rplStart(r)},stop:function(){if(PB)rplStop()},seek:function(t){rplSeek(t)},play:function(v){if(PB){if(v&&PB.t>=PB.t1)rplSeek(PB.t0);PB.play=!!v}},speed:function(v){if(PB)PB.speed=v},state:function(){return PB?{on:true,t:PB.t,t0:PB.t0,t1:PB.t1,play:PB.play,speed:PB.speed}:{on:false}},canvas:function(){return topv}},/* for debugging and tests */setCarryDmg:function(d){CARRYD=d||null},photo:{/* PHOTO HOOKS (for staging screenshots): place robots, load them with balls, and set an exact camera */
   robots:function(){return [ROB0||{KS:KS,id:0,team:'b',model:PMODEL}].concat(AIR).map(function(r,k){return{k:k,id:r.id,team:r.team,model:r.model,x:+r.KS.x.toFixed(3),z:+r.KS.z.toFixed(3),psi:+r.KS.psi.toFixed(3)}})},
   place:function(k,x,z,psi){var r=k===0?(ROB0||{KS:KS}):AIR[k-1];if(!r)return false;r.KS.x=x;r.KS.z=z;if(psi!=null)r.KS.psi=psi;r.KS.vx=r.KS.vz=r.KS.om=0;return true},
   load:function(k,n,c){var r=k===0?(ROB0||{IN:IN}):AIR[k-1];if(!r)return false;for(var i=0;i<n;i++)r.IN.stored.push({x:r.KS?r.KS.x:0,y:.2,z:r.KS?r.KS.z:0,vx:0,vy:0,vz:0,r:c&&c!=='y'?.046:.0355,c:c||'y',k:'ph'+i,in:true,cap:null,sl:false,rest:0});return true},
