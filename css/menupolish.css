@@ -53,3 +53,73 @@ p.sh{text-transform:uppercase;letter-spacing:.08em;font-size:12px!important;font
 /* settings rows built as label + drop-down (e.g. full field view driving) */
 .sold .bbrow{grid-template-columns:minmax(180px,auto) minmax(0,1fr);padding:6px 6px 6px 4px;margin:0}
 .sold .bbrow label{font-size:17px;color:#eaf6ff}
+
+/* ONLINE SCREENS (multiplayer): the lists, the new-lobby form and the lobby room use the whole width; the lobby is two alliance columns with a match panel beside them */
+#bbmenu.olmode .bbright,#bbmenu.olmode .bbfoot{display:none!important}
+#bbmenu.olmode .bbbody{grid-template-columns:1fr!important}
+#bbmenu.olmode .bbleft{max-width:1180px;margin:0 auto;width:100%}
+.onstat{display:inline-flex;align-items:center;gap:8px;margin:-4px 0 12px!important;padding:6px 14px 6px 12px;border-radius:999px;border:1px solid #22406f;background:rgba(10,21,48,.75);font:700 14px Nunito,system-ui,sans-serif;color:#cfe3ff}
+.onstat::before{content:'';width:9px;height:9px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 8px #ff6b6b}
+.onstat[data-st="on"]::before{background:#5fd08a;box-shadow:0 0 8px #5fd08a}
+.onstat[data-st="wait"]::before{background:#f5c542;box-shadow:0 0 8px #f5c542;animation:onblink 1s ease-in-out infinite}
+@keyframes onblink{50%{opacity:.3}}
+/* lobby list */
+#bbmenu.olmode .onlist{max-width:none}
+#bbmenu.olmode .onlist.big{max-height:min(56vh,560px)}
+.onlist .lb.row{grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;padding:12px 16px;border-radius:14px;background:linear-gradient(180deg,rgba(19,37,74,.75),rgba(15,29,58,.75));border-color:#22406f;transition:border-color .15s,transform .15s}
+.onlist .lb.row:hover{border-color:#6fd3ff;transform:translateY(-1px)}
+.onlist .lbmode{display:grid;place-items:center;min-width:58px;height:46px;border-radius:10px;background:#0a1530;border:1px solid #22406f;font:800 16px Fredoka,system-ui,sans-serif;color:#6fd3ff}
+.onlist .lbmid{display:flex;flex-direction:column;gap:2px;min-width:0}
+.onlist .lbmid .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.onlist .lbst{font:800 11px Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:999px}
+.onlist .lbst.open{background:rgba(95,208,138,.15);color:#5fd08a;border:1px solid rgba(95,208,138,.45)}
+.onlist .lbst.full{background:rgba(160,170,190,.12);color:#a0aabe;border:1px solid rgba(160,170,190,.35)}
+.onlist .lbst.play{background:rgba(245,197,66,.14);color:#f5c542;border:1px solid rgba(245,197,66,.45)}
+.onlist .lb .jn:not(.wt):not([disabled]){background:linear-gradient(180deg,#3a8fe4,#2368c0);border-color:#4aa0f0;color:#fff}
+/* new lobby: the form and the robots for the AI spots side by side */
+#bbmenu.olmode [data-s="ocreate"]>div:nth-of-type(1){max-width:none!important;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 28px;align-items:start}
+#bbmenu.olmode [data-s="ocreate"] .rstrip{grid-column:1}
+#bbmenu.olmode [data-s="ocreate"] #ocAi,#bbmenu.olmode [data-s="ocreate"] .bbh3{grid-column:2}
+#bbmenu.olmode [data-s="ocreate"] .bbh3{grid-row:1}
+#bbmenu.olmode [data-s="ocreate"] #ocAi{grid-row:2/span 4}
+#bbmenu.olmode [data-s="ocreate"] .bbnote{grid-column:1/-1}
+/* the lobby room */
+.olgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.olmain>div{max-width:none!important}
+.onslots{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;gap:12px!important;max-width:none!important;align-items:start}
+.olal{display:flex;flex-direction:column;gap:10px}
+.olal h4{margin:0;font:800 12px Nunito,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.olal.b h4{color:#6fa8ff}.olal.r h4{color:#ff8a8f}
+.olvs{align-self:center;font:800 22px Fredoka,system-ui,sans-serif;color:#93a7cc;padding:0 4px}
+.onslot{padding:12px 14px!important;border-radius:14px!important;background:linear-gradient(180deg,rgba(19,37,74,.85),rgba(15,29,58,.85))!important;border:1px solid #22406f!important;gap:10px!important;position:relative;overflow:hidden}
+.onslot.b{box-shadow:inset 4px 0 0 #3f8cff}.onslot.r{box-shadow:inset 4px 0 0 #ff5a5f}
+.onslot.me{border-color:#6fd3ff!important;box-shadow:inset 4px 0 0 #6fd3ff,0 0 0 1px rgba(111,211,255,.35)}
+.onslot.ai{opacity:.92}
+.ostop{display:flex;align-items:center;gap:10px}
+.osav{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;font:800 15px Fredoka,system-ui,sans-serif;color:#fff;background:#2368c0}
+.onslot.r .osav{background:#b8323a}.onslot.ai .osav{background:#26324a;color:#93a7cc;font-size:12px}
+.osnm{display:flex;flex-direction:column;min-width:0;flex:1}
+.osnm small{color:#93a7cc;font-size:11.5px;font-weight:700}
+.osnm b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd{font-style:normal;font:800 10.5px Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
+.bd.host{background:rgba(245,197,66,.16);color:#f5c542;border:1px solid rgba(245,197,66,.45)}
+.bd.rdy{background:rgba(95,208,138,.16);color:#5fd08a;border:1px solid rgba(95,208,138,.45)}
+.bd.wait{background:rgba(255,138,143,.12);color:#ff8a8f;border:1px solid rgba(255,138,143,.4)}
+.bd.ai{background:rgba(147,167,204,.12);color:#93a7cc;border:1px solid rgba(147,167,204,.35)}
+.osrob{display:flex;align-items:baseline;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(8,18,38,.55)}
+.osrob strong{font:700 22px Fredoka,system-ui,sans-serif;color:#fff}
+.osrob span{color:#cfe3ff;font-weight:700;font-size:13.5px}
+.onslot select{width:100%}
+.olside{position:sticky;top:0;display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:16px;background:linear-gradient(180deg,rgba(19,37,74,.9),rgba(15,29,58,.9));border:1px solid #22406f;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.olside h3{margin:0;font:700 18px Fredoka,system-ui,sans-serif}
+.olfacts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.olfacts span{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:10px;background:rgba(8,18,38,.55);border:1px solid #1a3157;color:#93a7cc;font-size:11px;font-weight:700;text-align:center}
+.olfacts b{color:#fff;font:700 16px Fredoka,system-ui,sans-serif}
+.olside .bbrow{grid-template-columns:80px minmax(0,1fr)!important;margin:0}
+.olside .bbnote{margin:0!important;font-size:13px}
+.olacts{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.olbtn{font:800 16px Nunito,system-ui,sans-serif;padding:12px 16px;border-radius:12px;border:1px solid #22406f;background:#13254a;color:#e8f0ff;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.olbtn:hover{border-color:#6fd3ff;transform:translateY(-1px)}
+.olbtn.pri{background:linear-gradient(180deg,#3a8fe4,#2368c0);border-color:#4aa0f0;box-shadow:0 6px 18px rgba(47,127,208,.35)}
+.olbtn.ghost{background:transparent;color:#cfe3ff}
+@media (max-width:900px){.olgrid{grid-template-columns:1fr}.olside{position:static}.onslots{grid-template-columns:1fr!important}.olvs{justify-self:center}#bbmenu.olmode [data-s="ocreate"]>div:nth-of-type(1){grid-template-columns:1fr}#bbmenu.olmode [data-s="ocreate"] #ocAi,#bbmenu.olmode [data-s="ocreate"] .bbh3{grid-column:1;grid-row:auto}}
