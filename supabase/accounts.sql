@@ -18,6 +18,7 @@ create table if not exists public.profiles (
   role       text not null default 'player' check (role in ('player', 'beta', 'developer')),
   created_at timestamptz not null default now()
 );
+alter table public.profiles add column if not exists main_robot text;   -- the robot shown on your driver card
 alter table public.profiles enable row level security;
 create or replace function public.is_developer() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -36,6 +37,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   new.name := left(btrim(regexp_replace(coalesce(new.name, 'Player'), '[<>]', '', 'g')), 24);
   if new.name = '' then new.name := 'Player'; end if;
+  new.main_robot := nullif(left(regexp_replace(coalesce(new.main_robot, ''), '[^0-9]', '', 'g'), 6), '');
   new.team := nullif(left(regexp_replace(coalesce(new.team, ''), '[^0-9]', '', 'g'), 6), '');
   if tg_op = 'UPDATE' and new.role is distinct from old.role
      and not exists (select 1 from public.profiles where id = auth.uid() and role = 'developer') then

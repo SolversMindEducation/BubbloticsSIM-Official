@@ -1,9 +1,9 @@
-/* ACCOUNT: the sign-in button in the top bar and the account screen (sign in, profile, stats, developer tools, settings), in the bubble style */
+/* ACCOUNT: the sign-in button in the top bar and the account screen (driver card, stats, achievements, developer tools, settings) */
 .bbtopr{display:flex;align-items:center;gap:10px}
 .bbacct{display:inline-flex;align-items:center;gap:9px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid #22406f;background:rgba(10,21,48,.75);color:#e8f0ff;font:800 15px Nunito,system-ui,sans-serif;cursor:pointer;transition:border-color .15s,background .15s}
 .bbacct:not(.in){padding:9px 18px}
 .bbacct:hover{border-color:#6fd3ff;background:rgba(19,37,74,.9)}
-.bbacct span,.bbacct img{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;object-fit:cover;background:radial-gradient(circle at 35% 30%,#bfefff 0,#4fb4ff 32%,#1d5fc4 100%);color:#fff;font:700 15px Fredoka,system-ui,sans-serif;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+.bbacct>span:not(.acbadge),.bbacct>img{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;object-fit:cover;background:linear-gradient(160deg,#2f7fd0,#173a78);color:#fff;font:700 15px Fredoka,system-ui,sans-serif}
 .bbacct b{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acscr .acwrap{max-width:1100px;margin:0 auto}
 .acsub{color:#93a7cc;font-weight:700;margin:-6px 0 18px}
@@ -15,13 +15,45 @@
 .acprov:hover{transform:translateY(-2px)}
 .acprov.discord{background:#5865f2;color:#fff;box-shadow:0 8px 24px rgba(88,101,242,.35)}
 .acprov.google{background:#fff;color:#1f2430;box-shadow:0 8px 24px rgba(0,0,0,.3)}
-/* header: the avatar sits in a bubble */
-.achead{display:flex;align-items:center;gap:22px;margin:4px 0 22px}
-.acav{position:relative;flex:0 0 auto;width:96px;height:96px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,#bfefff 0,#4fb4ff 30%,#1d5fc4 100%);box-shadow:0 10px 30px rgba(47,127,208,.4),inset 0 0 0 2px rgba(255,255,255,.45)}
+/* header: a driver card. The picture is a rounded square with a frame in the role's colour */
+.achead{--rc:#2f7fd0;position:relative;display:flex;align-items:center;gap:24px;margin:4px 0 22px;padding:20px 22px;border-radius:22px;border:1px solid #22406f;background:linear-gradient(115deg,rgba(19,37,74,.95) 0%,rgba(12,24,50,.92) 60%,rgba(47,127,208,.18) 100%);overflow:hidden}
+.achead::before{content:'';position:absolute;inset:0 auto 0 0;width:5px;background:var(--rc)}
+.achead::after{content:'';position:absolute;right:-40px;top:-30px;width:260px;height:160%;background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 10px,transparent 10px 22px);transform:skewX(-12deg);pointer-events:none}
+.achead.role-developer{--rc:#f5c542}.achead.role-beta{--rc:#6fd3ff}
+.acav{position:relative;flex:0 0 auto;width:104px;height:104px;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#2f7fd0,#173a78);box-shadow:0 0 0 3px var(--rc),0 12px 28px rgba(0,0,0,.4)}
 .acav img{width:100%;height:100%;object-fit:cover}
-.acav span{display:grid;place-items:center;width:100%;height:100%;font:700 48px Fredoka,system-ui,sans-serif;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.3)}
-.acav i{position:absolute;left:16%;top:12%;width:34%;height:22%;border-radius:50%;background:rgba(255,255,255,.55);filter:blur(1px);transform:rotate(-25deg)}
+.acav span{display:grid;place-items:center;width:100%;height:100%;font:700 50px Fredoka,system-ui,sans-serif;color:#fff}
+.acwho{flex:1;min-width:0;position:relative;z-index:1}
+.acname{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .acwho h2{margin:0;font:700 clamp(34px,4vw,48px)/1.05 Fredoka,system-ui,sans-serif}
+.aclvl{font:800 12px Nunito,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:7px;background:var(--rc);color:#0a1530}
+.acchip.main{color:#e8f0ff}
+.acxp{height:8px;border-radius:99px;background:rgba(8,18,38,.85);margin-top:12px;max-width:420px;overflow:hidden}
+.acxp i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2f7fd0,#6fd3ff)}
+.acxpt{display:block;margin-top:5px;color:#93a7cc;font-weight:700;font-size:12.5px}
+/* role marks: small DEV / BETA tags next to names */
+.acbadge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 5px;border-radius:6px;font:900 10.5px Nunito,sans-serif;letter-spacing:.08em;vertical-align:middle;white-space:nowrap}
+.acbadge svg{width:12px;height:12px}
+.acbadge.developer{color:#1a1200;background:linear-gradient(180deg,#ffd866,#e9a91f);box-shadow:0 0 12px rgba(245,197,66,.35)}
+.acbadge.beta{color:#03222f;background:linear-gradient(180deg,#9be6ff,#43b8ea);box-shadow:0 0 12px rgba(111,211,255,.3)}
+.acbadge.big{font-size:12.5px;padding:5px 11px 5px 8px;border-radius:8px;text-transform:uppercase}.acbadge.big svg{width:15px;height:15px}
+.bbacct .acbadge{margin-left:-2px}
+/* recent matches strip */
+.acform5{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+.acfm{display:flex;flex-direction:column;align-items:center;padding:8px 2px;border-radius:10px;border:1px solid #1a3157;background:rgba(15,29,58,.8)}
+.acfm b{font:700 18px Fredoka,sans-serif}.acfm small{color:#93a7cc;font-size:11px;font-weight:700}
+.acfm.w{border-color:rgba(70,200,120,.5)}.acfm.w b{color:#5fe08f}.acfm.l{border-color:rgba(255,110,110,.45)}.acfm.l b{color:#ff8a8f}
+/* achievements */
+.acach{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.acbadg{display:flex;flex-direction:column;gap:2px;padding:12px 14px 12px 40px;position:relative;border-radius:14px;border:1px dashed #22406f;background:rgba(10,21,48,.55);opacity:.6}
+.acbadg::before{content:'';position:absolute;left:13px;top:14px;width:16px;height:16px;border-radius:5px;border:2px solid #3a5687;transform:rotate(45deg)}
+.acbadg.got{opacity:1;border-style:solid;border-color:#2f6fb8;background:linear-gradient(180deg,rgba(19,37,74,.95),rgba(15,29,58,.95))}
+.acbadg.got::before{border-color:#f5c542;background:#f5c542;box-shadow:0 0 10px rgba(245,197,66,.5)}
+.acbadg b{font-size:15px}.acbadg small{color:#93a7cc;font-size:12.5px;font-weight:700}
+.acrowb{display:flex;flex-wrap:wrap;gap:10px}
+.acpb .acmini,.acmini{flex:0 0 34px;display:block;width:34px;height:34px;border-radius:9px;overflow:hidden;background:linear-gradient(160deg,#2f7fd0,#173a78)}
+.acpb .acmini img{width:100%;height:100%;object-fit:cover}.acmini span{display:grid;place-items:center;width:100%;height:100%;font:700 16px Fredoka,sans-serif}
+.acpb .acbtn{margin-top:0;padding:8px 12px;font-size:13.5px}
 .acbadges{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 .acrole,.acchip{font:800 11.5px Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:4px 11px;border-radius:999px;border:1px solid #22406f;background:rgba(10,21,48,.7);color:#cfe3ff}
 .acrole.developer{color:#f5c542;border-color:rgba(245,197,66,.5);background:rgba(245,197,66,.12)}
@@ -52,6 +84,7 @@
 .acbar i{display:block;height:8px;border-radius:99px;background:rgba(8,18,38,.8);margin-top:8px;overflow:hidden}
 .acbar u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2f7fd0,#6fd3ff);text-decoration:none}
 .acpb{display:flex;align-items:center;gap:14px}
+.acpb b .acbadge{margin-left:4px}
 .acpb .n{width:24px;color:#93a7cc;font-weight:800}
 .acpb div{flex:1;min-width:0;display:flex;flex-direction:column}.acpb small{color:#93a7cc;font-size:12.5px;font-weight:700}
 .acpb em{font:700 24px Fredoka,sans-serif;font-style:normal}
@@ -67,4 +100,4 @@
 .acbtn.pri{background:linear-gradient(180deg,#3a8fe4,#2368c0);border-color:#4aa0f0;box-shadow:0 6px 18px rgba(47,127,208,.35)}
 .acform .acbtn{margin-top:0}
 .acback{margin-top:18px}
-@media (max-width:900px){.acgrid5{grid-template-columns:repeat(2,minmax(0,1fr))}.acgrid3,.accols{grid-template-columns:1fr}.achead{gap:14px}.acav{width:72px;height:72px}}
+@media (max-width:900px){.acgrid5{grid-template-columns:repeat(2,minmax(0,1fr))}.acgrid3,.accols{grid-template-columns:1fr}.achead{gap:14px;padding:16px}.acav{width:72px;height:72px;border-radius:16px}.acform5{grid-template-columns:repeat(6,minmax(0,1fr))}}
