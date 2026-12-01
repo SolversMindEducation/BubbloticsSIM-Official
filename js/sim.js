@@ -1386,8 +1386,8 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ var pal=BPAL[col]||BPA
      for(var n=0;n<14;n++)L.push({x:cx-1.9+n*.29+Math.random()*.1,z:cz-2.6-Math.random()*.9,c:sh[n%sh.length],ph:Math.random()*6.28,h:1.55+Math.random()*.25,by:Y0,dt:Math.random()<.3?1:0});return L})());
     /* (no people at the other fields: they hid the field) */});return out}
   /* THE QUEUE beside the stage: the next teams waiting with their robots on carts, behind a belt barrier; and the PITS on the other side: work tables, tool boxes and laptops */
-  function queuePits(TN){var out=[],Q=A.queue||(A.queue=(function(){var L=[];for(var k=0;k<6;k++){var z=-2.6+k*1.05;L.push({cart:1,x:6.0,z:z,t:k%2?'r':'b',m:[0,3,4,6,5,1][k],key:'q'+k});L.push({x:5.45,z:z+.15,c:k%2?'#c83040':'#2f5fd0',ph:Math.random()*6.28,h:1.6+Math.random()*.15,by:Y0});L.push({x:6.55,z:z-.1,c:k%2?'#c83040':'#2f5fd0',ph:Math.random()*6.28,h:1.6+Math.random()*.15,by:Y0})}
-     for(var t=0;t<4;t++){var z2=-2.4+t*1.6;L.push({table:1,x:-6.2,z:z2});L.push({x:-5.55,z:z2+.2,c:['#3a5a8a','#6a3a3a','#3a6a4a','#5a4a7a'][t],ph:Math.random()*6.28,h:1.65,by:Y0});L.push({x:-6.8,z:z2-.3,c:['#2a2a33','#6a5a3a','#4a4a55','#2a4a5a'][t],ph:Math.random()*6.28,h:1.6,by:Y0})}return L})());
+  function queuePits(TN){var out=[],Q=A.queue||(A.queue=(function(){var L=[];for(var k=0;k<6;k++){var z=-2.6+k*1.05;L.push({cart:1,x:6.0,z:z,t:k%2?'r':'b',m:[0,3,4,6,5,1][k],key:'q'+k})}/* (no team members standing by the carts) */
+     for(var t=0;t<4;t++){var z2=-2.4+t*1.6;L.push({table:1,x:-6.2,z:z2})}/* (no people at the pit tables) */return L})());
     /* the belt barrier along the queue lane */tc.beginPath();for(var z3=-3.2;z3<=3.3;z3+=1.3){aseg([5.0,Y0,z3],[5.0,Y0+.95,z3]);if(z3+1.3<=3.4)aseg([5.0,Y0+.9,z3],[5.0,Y0+.9,z3+1.3])}tc.strokeStyle='rgba(170,175,190,.8)';tc.lineWidth=1.5;tc.stroke();
     tc.beginPath();for(var z4=-3.2;z4+1.3<=3.4;z4+=1.3)aseg([5.0,Y0+.88,z4],[5.0,Y0+.88,z4+1.3]);tc.strokeStyle='rgba(40,90,220,.9)';tc.lineWidth=2;tc.stroke();
     Q.forEach(function(o){out.push(o)});return out}
