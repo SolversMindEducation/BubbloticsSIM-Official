@@ -3,7 +3,7 @@
 .bbacct{display:inline-flex;align-items:center;gap:9px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid #22406f;background:rgba(10,21,48,.75);color:#e8f0ff;font:800 15px Nunito,system-ui,sans-serif;cursor:pointer;transition:border-color .15s,background .15s}
 .bbacct:not(.in){padding:9px 18px}
 .bbacct:hover{border-color:#6fd3ff;background:rgba(19,37,74,.9)}
-.bbacct>span:not(.acbadge),.bbacct>img{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;object-fit:cover;background:linear-gradient(160deg,#2f7fd0,#173a78);color:#fff;font:700 15px Fredoka,system-ui,sans-serif}
+.bbacct>span:not(.acbadge),.bbacct>img{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;object-fit:cover;background:linear-gradient(160deg,#2f7fd0,#173a78);color:#fff;font:700 15px Orbitron,system-ui,sans-serif}
 .bbacct b{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acscr .acwrap{max-width:1100px;margin:0 auto}
 .acsub{color:#93a7cc;font-weight:700;margin:-6px 0 18px}
@@ -22,10 +22,10 @@
 .achead.role-developer{--rc:#f5c542}.achead.role-beta{--rc:#6fd3ff}
 .acav{position:relative;flex:0 0 auto;width:104px;height:104px;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#2f7fd0,#173a78);box-shadow:0 0 0 3px var(--rc),0 12px 28px rgba(0,0,0,.4)}
 .acav img{width:100%;height:100%;object-fit:cover}
-.acav span{display:grid;place-items:center;width:100%;height:100%;font:700 50px Fredoka,system-ui,sans-serif;color:#fff}
+.acav span{display:grid;place-items:center;width:100%;height:100%;font:700 50px Orbitron,system-ui,sans-serif;color:#fff}
 .acwho{flex:1;min-width:0;position:relative;z-index:1}
 .acname{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.acwho h2{margin:0;font:700 clamp(34px,4vw,48px)/1.05 Fredoka,system-ui,sans-serif}
+.acwho h2{margin:0;font:700 clamp(34px,4vw,48px)/1.05 Orbitron,system-ui,sans-serif}
 .aclvl{font:800 12px Nunito,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:7px;background:var(--rc);color:#0a1530}
 .acchip.main{color:#e8f0ff}
 .acxp{height:8px;border-radius:99px;background:rgba(8,18,38,.85);margin-top:12px;max-width:420px;overflow:hidden}
@@ -41,7 +41,7 @@
 /* recent matches strip */
 .acform5{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
 .acfm{display:flex;flex-direction:column;align-items:center;padding:8px 2px;border-radius:10px;border:1px solid #1a3157;background:rgba(15,29,58,.8)}
-.acfm b{font:700 18px Fredoka,sans-serif}.acfm small{color:#93a7cc;font-size:11px;font-weight:700}
+.acfm b{font:700 18px Orbitron,sans-serif}.acfm small{color:#93a7cc;font-size:11px;font-weight:700}
 .acfm.w{border-color:rgba(70,200,120,.5)}.acfm.w b{color:#5fe08f}.acfm.l{border-color:rgba(255,110,110,.45)}.acfm.l b{color:#ff8a8f}
 /* achievements */
 .acach{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
@@ -52,7 +52,7 @@
 .acbadg b{font-size:15px}.acbadg small{color:#93a7cc;font-size:12.5px;font-weight:700}
 .acrowb{display:flex;flex-wrap:wrap;gap:10px}
 .acpb .acmini,.acmini{flex:0 0 34px;display:block;width:34px;height:34px;border-radius:9px;overflow:hidden;background:linear-gradient(160deg,#2f7fd0,#173a78)}
-.acpb .acmini img{width:100%;height:100%;object-fit:cover}.acmini span{display:grid;place-items:center;width:100%;height:100%;font:700 16px Fredoka,sans-serif}
+.acpb .acmini img{width:100%;height:100%;object-fit:cover}.acmini span{display:grid;place-items:center;width:100%;height:100%;font:700 16px Orbitron,sans-serif}
 .acpb .acbtn{margin-top:0;padding:8px 12px;font-size:13.5px}
 .acbadges{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 .acrole,.acchip{font:800 11.5px Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:4px 11px;border-radius:999px;border:1px solid #22406f;background:rgba(10,21,48,.7);color:#cfe3ff}
@@ -69,7 +69,7 @@
 .actile{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:2px;padding:16px 18px;border-radius:20px;border:1px solid #22406f;background:radial-gradient(140px 90px at 85% -10%,rgba(111,211,255,.16),transparent 70%),linear-gradient(180deg,rgba(19,37,74,.9),rgba(15,29,58,.9));box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .actile::after{content:'';position:absolute;right:-18px;bottom:-18px;width:70px;height:70px;border-radius:50%;border:1.5px solid rgba(170,230,255,.14)}
 .actile small{color:#93a7cc;font-weight:800;font-size:13px}
-.actile b{font:700 clamp(30px,3vw,42px)/1.1 Fredoka,system-ui,sans-serif;color:#fff}
+.actile b{font:700 clamp(30px,3vw,42px)/1.1 Orbitron,system-ui,sans-serif;color:#fff}
 .actile span{color:#93a7cc;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .actile.fav b{color:#6fd3ff}
 .ach3{margin:22px 0 10px;font:800 13px Nunito,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#6fd3ff}
@@ -79,7 +79,7 @@
 .aclist{display:flex;flex-direction:column;gap:8px}
 .acrow,.acpb,.acbar{border-radius:16px;border:1px solid #1a3157;background:rgba(15,29,58,.8);padding:12px 16px}
 .acrow{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:14px}
-.acrow b{font-size:16px}.acrow span{color:#93a7cc;font-size:13px;font-weight:700}.acrow em{font:700 24px Fredoka,sans-serif;font-style:normal}
+.acrow b{font-size:16px}.acrow span{color:#93a7cc;font-size:13px;font-weight:700}.acrow em{font:700 24px Orbitron,sans-serif;font-style:normal}
 .acbar div{display:flex;align-items:baseline;gap:6px;font-size:15px}.acbar div span{margin-left:auto;color:#93a7cc;font-size:13px;font-weight:700}
 .acbar i{display:block;height:8px;border-radius:99px;background:rgba(8,18,38,.8);margin-top:8px;overflow:hidden}
 .acbar u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2f7fd0,#6fd3ff);text-decoration:none}
@@ -87,7 +87,7 @@
 .acpb b .acbadge{margin-left:4px}
 .acpb .n{width:24px;color:#93a7cc;font-weight:800}
 .acpb div{flex:1;min-width:0;display:flex;flex-direction:column}.acpb small{color:#93a7cc;font-size:12.5px;font-weight:700}
-.acpb em{font:700 24px Fredoka,sans-serif;font-style:normal}
+.acpb em{font:700 24px Orbitron,sans-serif;font-style:normal}
 .acpb select{max-width:150px}
 .acx{border:1px solid #22406f;background:transparent;color:#ff8a8f;border-radius:10px;width:32px;height:32px;cursor:pointer}
 /* forms and buttons */
