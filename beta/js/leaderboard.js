@@ -6,7 +6,7 @@
    - It uses the same Supabase connection as the play counter (window.bbSupabase from js/stats.js). */
 (function(){
  var MODES={solo:'Solo','2v0':'2v0 · you + 1 AI partner'},
-     BOTS={'35858':'Bubblebee','35857':'Bubbleworks','118':'Everybot','36077':'Supernova'},NAMEOK=/^[A-Za-z0-9 _.\-]{1,20}$/;
+     BOTS={'35858':'Bubblebee','35857':'Bubbleworks','118':'Everybot','36077':'Supernova','11329':'ICE Robotics','22242':'Murphy\u2019s Law','19705':'Vespa'},NAMEOK=/^[A-Za-z0-9 _.\-]{1,20}$/;
  function $(i){return document.getElementById(i)}
  function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  function clean(n){return String(n||'').replace(/\s+/g,' ').trim()}
@@ -60,7 +60,7 @@
   $('lbAskSkip').addEventListener('click',closeAsk);
   D.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape'){e.preventDefault();closeAsk()}})}
  function afterMatch(d){if(!D||!window.BB_RANKED||!d)return;if(window.bbModsActive&&bbModsActive())return;/* modifiers on: not on the leaderboard */
-  var st=window.BBSIM&&BBSIM.state?BBSIM.state():{};if(st.host||st.view||st.spec)return;/* online */
+  var st=window.BBSIM&&BBSIM.net&&BBSIM.net.state?BBSIM.net.state():{};if(st.host||st.view||st.spec)return;/* online */
   var SL=d.slots||{b:[0],r:[]},team=(SL.r||[]).indexOf(0)>=0?'r':'b',CD=d.cards||{},dq=!window.bbQualDQ&&(SL[team]||[]).some(function(i){return CD[i]==='R'}),score=dq?0:Math.round(team==='r'?d.red:d.blue);
   if(!(score>=1))return;
   var mode=($('cfgMode')||{}).value||'solo',robot=String((d.nums||{})[0]||'35858');if(!MODES[mode]||!BOTS[robot])return;var board=mode+':'+robot;
