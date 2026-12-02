@@ -101,3 +101,36 @@
 .acform .acbtn{margin-top:0}
 .acback{margin-top:18px}
 @media (max-width:900px){.acgrid5{grid-template-columns:repeat(2,minmax(0,1fr))}.acgrid3,.accols{grid-template-columns:1fr}.achead{gap:14px;padding:16px}.acav{width:72px;height:72px;border-radius:16px}.acform5{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* SIMPLER LOOK: flat colours, thin borders, no glows, stripes or decorative shapes, plain tabs and list rows */
+.achead{background:#101d3b;border:1px solid #1f3560;border-radius:14px;padding:18px 20px;gap:20px}
+.achead::before,.achead::after{display:none}
+.acav{width:88px;height:88px;border-radius:12px;box-shadow:none;border:2px solid var(--rc)}
+.acwho h2{font-size:clamp(28px,3.2vw,38px)}
+.acbadge,.acbadge.big{box-shadow:none}
+.acbadge.developer{background:#e9b73a;color:#1a1200}.acbadge.beta{background:#5cc4ef;color:#03222f}
+.acbadge.big{font-size:11px;padding:3px 8px 3px 6px;border-radius:6px}.acbadge.big svg{width:12px;height:12px}
+.aclvl{background:transparent;color:var(--rc);border:1px solid var(--rc);padding:2px 8px;border-radius:6px;font-size:11px}
+.acchip,.acrole{background:transparent;border-color:#24406c;padding:2px 8px;border-radius:6px;font-size:11px;letter-spacing:.06em}
+.acxp{height:6px;margin-top:10px;max-width:360px;background:#0a1530}.acxp i{background:#3a8fe4}
+.actabs{display:flex;gap:22px;padding:0;border:0;border-bottom:1px solid #1f3560;border-radius:0;background:transparent;margin:0 0 20px}
+.actabs button{padding:10px 2px;border-radius:0;font-size:15px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.actabs button.on{background:transparent;box-shadow:none;color:#fff;border-bottom-color:#3a8fe4}
+.ach3{font:700 14px Nunito,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#cfe0ff;margin:20px 0 8px}
+.accard{background:transparent;border:1px solid #1f3560;border-radius:12px;padding:14px 16px}
+.actile{background:#101d3b;border:1px solid #1f3560;border-radius:12px;box-shadow:none;padding:14px 16px}
+.actile::after{display:none}
+.actile b{font-size:clamp(26px,2.6vw,34px)}.actile.fav b{color:#fff}
+.aclist{gap:0}
+.acrow,.acpb,.acbar{background:transparent;border:0;border-bottom:1px solid #1a2d52;border-radius:0;padding:10px 2px}
+.aclist>:last-child{border-bottom:0}
+.acpb em,.acrow em{font-size:20px}
+.acx{width:28px;height:28px;border-color:transparent;border-radius:6px}.acx:hover{border-color:#5a2a35;background:rgba(224,65,75,.12)}
+.acbtn{border-radius:8px;padding:9px 16px;font-size:14px}
+.acbtn.pri{background:#2f7fd0;border-color:#2f7fd0;box-shadow:none}.acbtn.pri:hover{background:#3a8fe4}
+.acform input,.acform select,.acpb select{border-radius:8px;padding:8px 10px;font-size:14px;border-color:#24406c}
+.acmini{width:30px;height:30px;border-radius:8px}
+.acfm{border-radius:8px;background:transparent}.acfm b{font-size:16px}
+.acbadg{border-radius:10px;padding:10px 12px 10px 34px;background:transparent}
+.acbadg::before{left:12px;top:13px;width:12px;height:12px;border-radius:3px;transform:none}
+.acbadg.got{background:transparent;border-color:#24406c}.acbadg.got::before{box-shadow:none}
+.bbacct .acbadge{box-shadow:none}
