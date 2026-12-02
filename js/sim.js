@@ -195,7 +195,7 @@ var FMESH=BBD.FMESH;
   if((mdl()===7?(IN.sp>.5||KEYS.shift):RMS.dep)&&!isM2())for(var q=0;q<4;q++){/* 28333: nothing to lower: holding intake with one of the big front star wheels in or right at a flower spills it into the robot */if(RMS.busy[q])continue;var fx=RMS.stk[q][0],fz=RMS.stk[q][1],bot=null,j;
    for(j=0;j<BALLS.length;j++){var b=BALLS[j];if(b.c==='y'&&!b.cap&&!b.in&&b.hb==null&&Math.abs(b.x-fx)<.04&&Math.abs(b.z-fz)<.04&&b.y<.06){bot=b;break}}
    if(!bot)continue;var dx=bot.x-KS.x,dz=bot.z-KS.z,rx=dx*cs-dz*sn,rz=dx*sn+dz*cs;
-   if(IN.stored.length+IN.CAP.length<IN.MAX&&(mdl()===7?(rx>.14&&rx<.32&&Math.abs(Math.abs(rz)-.107)<.09):mdl()===5?(rx>.27&&rx<.4&&rz>-.115&&rz<.205):(rx>.25&&rx<.417+.0355+.006&&Math.abs(rz)<.2))){/* 22242's flower arm is a short bar on the right of the intake, not the full width: only a flower in front of that bar is kicked */var st=[];for(j=BALLS.length-1;j>=0;j--){var b2=BALLS[j];if(b2.c==='y'&&!b2.cap&&!b2.in&&b2.hb==null&&Math.abs(b2.x-fx)<.04&&Math.abs(b2.z-fz)<.04&&b2.y<(mdl()===3?.62:.34)&&(mdl()!==5||room5(b2,st))){st.push(b2);BALLS.splice(j,1)}/* 36077's tall flower intake reaches the whole stack */}
+   if(IN.stored.length+IN.CAP.length<IN.MAX&&(mdl()===7?(rx>.14&&rx<.42&&Math.abs(Math.abs(rz)-.107)<.11):mdl()===5?(rx>.27&&rx<.4&&rz>-.115&&rz<.205):(rx>.25&&rx<.417+.0355+.006&&Math.abs(rz)<.2))){/* 22242's flower arm is a short bar on the right of the intake, not the full width: only a flower in front of that bar is kicked */var st=[];for(j=BALLS.length-1;j>=0;j--){var b2=BALLS[j];if(b2.c==='y'&&!b2.cap&&!b2.in&&b2.hb==null&&Math.abs(b2.x-fx)<.04&&Math.abs(b2.z-fz)<.04&&b2.y<(mdl()===3?.62:.34)&&(mdl()!==5||room5(b2,st))){st.push(b2);BALLS.splice(j,1)}/* 36077's tall flower intake reaches the whole stack */}
     st.sort(function(a,c){return a.y-c.y});RMS.busy[q]=1;RMS.kt=0;st.forEach(function(b3,k){b3.sl=false;b3.vx=b3.vy=b3.vz=0;GD.push({rk:1,own:CURR,b:b3,q:q,y0:b3.y,tk:RMS.time,td:RMS.time+RMS.tup+k*RMS.KS})})}}
   /* the kicked balls: up together, then each lets go and drops fast; on landing it is taken into the intake if it is lined up with it */
   for(var k2=GD.length-1;k2>=0;k2--){var g=GD[k2];if(!g.rk||g.own!==CURR)continue;var b4=g.b,tau=RMS.time-g.tk,y;
@@ -919,7 +919,7 @@ function aiLabel(r){return;var q=[0,0,0];pj(KS.x,.62,KS.z,q);if(q[0]>NEAR){var s
   if(KEYS.q&&!IN.qd){IN.qd=1;if(IN.stored.length){var eb=IN.stored.pop();eb.in=false;eb.cap=null;var rx=.31,rz=0;eb.x=KS.x+rx*cs+rz*sn;eb.z=KS.z-rx*sn+rz*cs;eb.y=.12;var fvx=KS.vx*cs+KS.vz*sn,fvz=-KS.vx*sn+KS.vz*cs;eb.vx=fvx+.9*cs;eb.vz=fvz-.9*sn;eb.vy=.35;eb.sl=false;eb.wx=eb.wy=eb.wz=0;BALLS.push(eb)}}else if(!KEYS.q)IN.qd=0;
   /* a ball that touches the roller while the wheels are turning is taken in */
   if(IN.sp>.5)for(var j=BALLS.length-1;j>=0&&IN.stored.length+IN.CAP.length<IN.MAX;j--){var b=BALLS[j],dx=b.x-KS.x,dz=b.z-KS.z,rx2=dx*cs-dz*sn,rz2=dx*sn+dz*cs;
-   if(brkTake()&&(b.c==='y'||mdl()===2||mdl()===4||mdl()===5||mdl()===6/* 11329, 22242 and 19705 take nectar too (28333 and 22261 take pollen only) */)&&(mdl()!==5||room5(b))&&rx2>.2&&rx2<.36&&Math.abs(rz2)<(impAI()?.2:.15)&&b.y<.09&&!(mdl()!==1&&mdl()!==7&&RMS.a<52)/* ramp or bar down: the intake is covered, balls are just pushed */&&!(CURR!==0&&b.c!=='y'&&b.c!==CURT)&&!(isM2()&&RMS.stk.some(function(f){return Math.abs(b.x-f[0])<.07&&Math.abs(b.z-f[1])<.07}))){BALLS.splice(j,1);b.cap={s:0,t:0,rx:rx2,ry:b.y,rz:rz2};b.sl=false;IN.CAP.push(b);ruleTake(b);ruleCount()}}
+   if(brkTake()&&(b.c==='y'||mdl()===2||mdl()===4||mdl()===5||mdl()===6/* 11329, 22242 and 19705 take nectar too (28333 and 22261 take pollen only) */)&&(mdl()!==5||room5(b))&&rx2>.2&&rx2<.36&&Math.abs(rz2)<(impAI()?.2:.15)&&b.y<.09&&!(mdl()!==1&&mdl()!==7&&RMS.a<52)/* ramp or bar down: the intake is covered, balls are just pushed */&&!(CURR!==0&&b.c!=='y'&&b.c!==CURT)&&!RMS.stk.some(function(f){return Math.abs(b.x-f[0])<.07&&Math.abs(b.z-f[1])<.07})/* balls in a flower (the bottom one too) only come out with a flower mechanism: a lowered ramp or arm, or 28333's star wheels */){BALLS.splice(j,1);b.cap={s:0,t:0,rx:rx2,ry:b.y,rz:rz2};b.sl=false;IN.CAP.push(b);ruleTake(b);ruleCount()}}
   /* a ball the roller cannot take (the big red and blue ones, or a yellow one when it is full) is only spun by the wheels where it touches the front */
   IN.SL.length=0;if(IN.sp>.2)for(var j2=0;j2<BALLS.length;j2++){var b2=BALLS[j2],dx2=b2.x-KS.x,dz2=b2.z-KS.z,rxs=dx2*cs-dz2*sn,rzs=dx2*sn+dz2*cs;if(rxs>.24&&rxs<.38&&Math.abs(rzs)<.15&&b2.y<.11)IN.SL.push(b2)}
   /* the balls that are being carried: roller surface speed along the arc and up the ramp, sliding to the middle of the roller on the way in */
@@ -1083,13 +1083,15 @@ function aiLabel(r){return;var q=[0,0,0];pj(KS.x,.62,KS.z,q);if(q[0]>NEAR){var s
   if(vn<0){var j=-(1+E_BOX)*vn;if(vn>-.4)j=-vn;b.vx+=j*nx;b.vy+=j*ny;b.vz+=j*nz;
    /* friction on whatever it is resting on */if(vn<-.5){var f=.9;b.vx*=f;b.vz*=f}if(ny>.5)b.sup=true}
   return true}
+ /* the flower's parts inside its ball column (its middle) don't hold balls up: a stack rests on the floor and on itself, so when the bottom ball is taken the rest drop */
+ var FLB=null;function flbInit(){FLB=new Uint8Array(FB.length/12);if(!RMS||!RMS.stk)return;for(var i=0;i<FLB.length;i++){var o=i*12;for(var q=0;q<RMS.stk.length;q++){var f=RMS.stk[q];if(Math.abs(FB[o]-f[0])<.045&&Math.abs(FB[o+2]-f[1])<.045&&FB[o+1]<.6){FLB[i]=1;break}}}}
  function step(b,h,rob){
   b.sup=false;b.vy-=G*h*((b.gk&&b.hb==null)?b.gk:1);b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
   /* the floor */
   if(b.y<b.r){b.y=b.r;b.sup=true;b.gk=0;if(b.vy<0){b.vy=Math.abs(b.vy)>.5?-b.vy*E_FLOOR:0}}
   /* the field */
   var gx=Math.floor((b.x-GO)/CELL),gz=Math.floor((b.z-GO)/CELL);
-  if(gx>=0&&gx<GN&&gz>=0&&gz<GN){var cell=grid[gx*GN+gz];for(var q=0;q<cell.length;q++){var i=cell[q],o=i*12,rr=RB[i]+b.r;var dx=b.x-FB[o],dy=b.y-FB[o+1],dz=b.z-FB[o+2];if(dx*dx+dy*dy+dz*dz<rr*rr)boxHit(b,i)}}
+  if(gx>=0&&gx<GN&&gz>=0&&gz<GN){var cell=grid[gx*GN+gz];if(!FLB)flbInit();for(var q=0;q<cell.length;q++){var i=cell[q];if(FLB[i])continue;var o=i*12,rr=RB[i]+b.r;var dx=b.x-FB[o],dy=b.y-FB[o+1],dz=b.z-FB[o+2];if(dx*dx+dy*dy+dz*dz<rr*rr)boxHit(b,i)}}
   if(rob)robotHit(b,rob);
   /* rolling friction on the floor, a little drag in the air */
   var onfloor=b.y<=b.r+.003;
@@ -1172,7 +1174,13 @@ function aiLabel(r){return;var q=[0,0,0];pj(KS.x,.62,KS.z,q);if(q[0]>NEAR){var s
  function fin(v){return v===undefined||isFinite(v)}function sane(b){return isFinite(b.x)&&isFinite(b.y)&&isFinite(b.z)&&fin(b.vx)&&fin(b.vy)&&fin(b.vz)&&fin(b.wx)&&fin(b.wy)&&fin(b.wz)}
  function fixBalls(balls){for(var i=0;i<balls.length;i++){var b=balls[i];if(sane(b)){var m=b.m,ok=true;if(m&&m.length)for(var k=0;k<m.length;k++)if(!isFinite(m[k])){ok=false;break}if(!ok)b.m=randRot();if(!b._gp)b._gp=[0,0,0];b._gp[0]=b.x;b._gp[1]=b.y;b._gp[2]=b.z;continue}
    var g=b._gp||[0,b.r||.0355,0];b.x=g[0];b.y=g[1];b.z=g[2];b.vx=b.vy=b.vz=0;b.wx=b.wy=b.wz=0;b.m=randRot();b.sl=true;b.rest=0;window.BB_BALLFIX=(window.BB_BALLFIX||0)+1}}
- function update(balls,dt,rob){if(!(dt>0)||!isFinite(dt))return;fixBalls(balls);var n=Math.max(1,Math.ceil(dt/.008)),h=dt/n,P=sweepStart(rob);
+ /* FLOWER STACKS: a ball resting in a flower that has lost what was under it (the ball below was taken) wakes up and drops,
+    instead of hanging in the air */
+ function flowerSettle(balls){if(!RMS||!RMS.stk)return;for(var q=0;q<RMS.stk.length;q++){var f=RMS.stk[q],col=[];
+   for(var i=0;i<balls.length;i++){var b=balls[i];if(b.hb==null&&!b.in&&!b.cap&&Math.abs(b.x-f[0])<.06&&Math.abs(b.z-f[1])<.06&&b.y<1.2)col.push(b)}
+   if(!col.length)continue;col.sort(function(a,c){return a.y-c.y});var top=0;
+   for(var k=0;k<col.length;k++){var c=col[k];if(c.sl&&c.y-c.r>top+.012){c.sl=false;c.rest=0;c.vy=Math.min(c.vy||0,0)}if(!c.sl&&c.y<.6){c.x+=(f[0]-c.x)*.5;c.z+=(f[1]-c.z)*.5;c.vx=c.vz=0}/* the flower's posts keep the stack upright: a ball in it only moves up and down */top=Math.max(top,Math.min(c.y+c.r,top+2*c.r+.004))}}}
+ function update(balls,dt,rob){if(!(dt>0)||!isFinite(dt))return;fixBalls(balls);flowerSettle(balls);var n=Math.max(1,Math.ceil(dt/.008)),h=dt/n,P=sweepStart(rob);
   for(var s=0;s<n;s++){if(P&&P.on)sweep(rob,(s+1)/n,P);
    for(var i=0;i<balls.length;i++){var b=balls[i];
     if(b.sl){if(rob&&robotTouch(b,rob)){b.sl=false;b.rest=0}else continue}
