@@ -1,7 +1,7 @@
 /* ROBOT CARDS: wherever you choose a robot (match settings, events, season, online lobbies and events), the choice is a row of robot cards instead of a drop-down */
-(function(){var RB=[['35858','Bubblebee','Bubblotics \u00b7 FTC'],['35857','Bubbleworks','FTC'],['118','Everybot','Robonauts \u00b7 FRC'],['36077','Supernova','FTC'],['11329','ICE Robotics','FTC'],['22242','Murphy\u2019s Law','Alpha Dogs Omega \u00b7 FTC'],['19705','Vespa','WXYZ \u00b7 FTC'],['28333','Alpha Lab','FTC']];
+(function(){var RB=[['35858','Bubblebee','Bubblotics \u00b7 FTC'],['35857','Bubbleworks','FTC'],['118','Everybot','Robonauts \u00b7 FRC'],['36077','Supernova','FTC'],['11329','ICE Robotics','FTC'],['22242','Murphy\u2019s Law','Alpha Dogs Omega \u00b7 FTC'],['19705','Vespa','WXYZ \u00b7 FTC'],['28333','Alpha Lab','FTC'],['22261','Hornet Blue','FTC']];
  /* PACKS: robots come in packs. You pick a pack first (its card has room for a cover image), then a robot from it; "Packs" goes back */
- var PACKS=[{n:'Canadian Pack',r:[5,1,0,3]},{n:'Indiana Pack',r:[4]},{n:'Chinese Pack',r:[6]},{n:'Texas Pack',r:[2]},{n:'Alpha Lab Pack',r:[7]}];
+ var PACKS=[{n:'Canadian Pack',r:[5,1,0,3,7]},{n:'Indiana Pack',r:[4]},{n:'Chinese Pack',r:[6]},{n:'Texas Pack',r:[2]},{n:'New Jersey Pack',r:[8]}];
  function packOf(v){for(var k=0;k<PACKS.length;k++)if(PACKS[k].r.indexOf(+v)>=0)return k;return 0}
  function build(sel,box){if(box.dataset.pack==null)box.dataset.pack='';draw(sel,box)}
  function draw(sel,box){box.innerHTML='';var pk=box.dataset.pack;box.classList.toggle('packs',pk==='');if(box.closest&&box.closest('#bbStrip')){var mn=document.getElementById('bbmenu');if(mn)mn.classList.toggle('packpick',pk==='')}/* while choosing a pack, match settings step aside and the packs get the whole width */
