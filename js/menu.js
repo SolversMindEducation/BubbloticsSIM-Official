@@ -108,7 +108,7 @@
  var mb=$('simmenu');if(mb)mb.addEventListener('click',function(){mb.blur();openPause()});
  function openPause(){try{if(document.fullscreenElement)document.exitFullscreen()}catch(x){}open('pause')}
  function hb(n){var b=$('bbHeadBack');if(!b)return;b.hidden=(n==='main'&&!st.inGame);b.innerHTML=n==='main'?'&larr; Back to match':(n==='pause'?'&larr; Back to match':'&larr; Back')}
- function back(){var c=st.screen;if(c==='pause')close();else if(c==='settings')show(st.setFrom);else if(c==='config')show('single');else if(c==='single'||c==='online'||c==='credits'||c==='leaderboard'||c==='games')show('main');else if(c==='mods')show(st.modFrom||'config');else if(c==='ocreate'||c==='obrowse'||c==='otours')show('online');else if(c==='otour')show('otours');else if(c==='main'&&st.inGame)close()}
+ function back(){var c=st.screen;if(c==='pause')close();else if(c==='settings')show(st.setFrom);else if(c==='config')show('single');else if(c==='single'||c==='online'||c==='credits'||c==='leaderboard'||c==='games'||c==='replays'||c==='account')show(st.inGame&&c==='account'?'pause':'main');else if(c==='mods')show(st.modFrom||'config');else if(c==='ocreate'||c==='obrowse'||c==='otours')show('online');else if(c==='otour')show('otours');else if(c==='main'&&st.inGame)close()}
  addEventListener('keydown',function(e){if(window.BB_LBASK)return;/* typing a name for the leaderboard */
   if(M.hidden){if(e.key==='Escape'&&!document.fullscreenElement){e.preventDefault();openPause()}return}
   if(e.key==='Escape'){e.preventDefault();back();return}
