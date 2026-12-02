@@ -39,7 +39,8 @@ begin
   if new.name = '' then new.name := 'Player'; end if;
   new.main_robot := nullif(left(regexp_replace(coalesce(new.main_robot, ''), '[^0-9]', '', 'g'), 6), '');
   new.team := nullif(left(regexp_replace(coalesce(new.team, ''), '[^0-9]', '', 'g'), 6), '');
-  if tg_op = 'UPDATE' and new.role is distinct from old.role
+  -- only a developer may change a role; the SQL Editor (no signed-in user) is the admin and may too
+  if tg_op = 'UPDATE' and new.role is distinct from old.role and auth.uid() is not null
      and not exists (select 1 from public.profiles where id = auth.uid() and role = 'developer') then
     new.role := old.role;
   end if;
