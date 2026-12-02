@@ -1,0 +1,46 @@
+/* REPLAYS: the list of saved matches and the playback bar shown over the game */
+.rpscr .rpwrap{max-width:1100px;margin:0 auto}
+.rphead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.rphead .bbtitle{margin:0}
+.rpnote{color:#93a7cc;font-weight:700;margin:0 0 14px}
+.rplist{display:flex;flex-direction:column;gap:10px}
+.rprow{position:relative;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 16px 14px 20px;border-radius:16px;border:1px solid #1d3560;background:linear-gradient(100deg,rgba(19,37,74,.92),rgba(13,26,54,.92));overflow:hidden}
+.rprow::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#2f7fd0 0 50%,#e0414b 50% 100%)}
+.rprow:hover{border-color:#2f6fb8}
+.rpinfo{min-width:0;display:flex;flex-direction:column;gap:7px}
+.rpmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rpkind,.rpmode{font:800 11px Nunito,sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:6px;border:1px solid #2a4a7d;color:#cfe3ff;background:rgba(10,21,48,.7)}
+.rpkind.multiplayer{color:#9be6ff;border-color:rgba(111,211,255,.45)}.rpkind.event,.rpkind.season{color:#ffd866;border-color:rgba(245,197,66,.45)}
+.rpmode{color:#93a7cc;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rpwhen{color:#93a7cc;font-weight:700;font-size:14px}
+.rpscore{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rpscore b{font:700 28px/1 Orbitron,system-ui,sans-serif;opacity:.8}.rpscore b.win{opacity:1}
+.rpscore b.b{color:#5aa8ff}.rpscore b.r{color:#ff6b74}.rpscore i{color:#5d6f93;font-style:normal;font-weight:800}
+.rpteams{display:flex;gap:8px;font-weight:800;font-size:15px}.rpteams.b{color:#5aa8ff}.rpteams.r{color:#ff6b74}.rpteams em{font-style:normal;color:#ff6b74;opacity:.85}
+.rpbtns{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.rpbtn{display:inline-flex;align-items:center;justify-content:center;font:800 14px Nunito,system-ui,sans-serif;padding:10px 16px;border-radius:12px;border:1px solid #2a4a7d;background:#0f1f42;color:#e8f0ff;cursor:pointer;white-space:nowrap}
+.rpbtn:hover{border-color:#6fd3ff;background:#13254a}
+.rpbtn.pri{background:linear-gradient(180deg,#3a8fe4,#2368c0);border-color:#4aa0f0;padding:10px 22px;box-shadow:0 6px 18px rgba(47,127,208,.3)}
+.rpx{width:38px;height:38px;border-radius:10px;border:1px solid #2a4a7d;background:transparent;color:#ff8a8f;cursor:pointer;font:800 13px Nunito,sans-serif}
+.rpx.sure{width:auto;padding:0 10px;background:rgba(224,65,75,.18);border-color:#e0414b}
+.rpopen{cursor:pointer}
+.rpempty{display:flex;flex-direction:column;gap:4px;padding:28px;border-radius:16px;border:1px dashed #2a4a7d;color:#93a7cc;font-weight:700}.rpempty b{color:#e8f0ff;font-size:18px}
+.rpback{margin-top:18px}
+@media (max-width:820px){.rprow{flex-direction:column;align-items:stretch}.rpbtns{flex-wrap:wrap}.rpbtn.pri{flex:1}}
+/* the playback bar over the game */
+#rpbar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;width:min(860px,calc(100% - 32px));display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:rgba(8,14,32,.86);border:1px solid #22406f;box-shadow:0 12px 34px rgba(0,0,0,.45);color:#e8f0ff;font:700 14px Nunito,system-ui,sans-serif}
+#rpbar[hidden]{display:none}
+#rpbar .rpb{border:1px solid #2a4a7d;background:#13254a;color:#fff;border-radius:10px;min-width:40px;height:36px;font:800 14px Nunito,sans-serif;cursor:pointer}
+#rpbar .rpb.wide{padding:0 14px}
+#rpbar .rpt{font:700 13px Orbitron,system-ui,sans-serif;min-width:44px;text-align:center;color:#cfe3ff}
+#rpbar input[type=range]{flex:1;min-width:140px;accent-color:#4fb4ff}
+#rpbar .rpspd{display:flex;gap:2px;padding:3px;border-radius:10px;background:#0a1530;border:1px solid #22406f}
+#rpbar .rpspd button{border:0;background:transparent;color:#93a7cc;font:800 12.5px Nunito,sans-serif;padding:6px 8px;border-radius:7px;cursor:pointer}
+#rpbar .rpspd button.on{background:#2368c0;color:#fff}
+#rpbar .rphint{flex-basis:100%;color:#93a7cc;font-size:12.5px;font-weight:700}#rpbar .rphint b{color:#cfe3ff}
+#rpbar .rprec{flex-basis:100%;display:flex;align-items:center;gap:10px;color:#ffb3b8}
+#rpbar .rprec i{width:10px;height:10px;border-radius:50%;background:#ff3b47;box-shadow:0 0 10px #ff3b47;animation:rpblink 1s infinite}
+#rpbar .rprec[hidden]{display:none}
+#rpbar .rprec button{margin-left:auto;border:1px solid #e0414b;background:transparent;color:#ffb3b8;border-radius:8px;padding:4px 10px;font:800 12.5px Nunito,sans-serif;cursor:pointer}
+#rpbar.recording>:not(.rprec){display:none}
+@keyframes rpblink{50%{opacity:.25}}

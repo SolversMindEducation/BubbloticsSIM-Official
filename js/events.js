@@ -3,7 +3,7 @@
    the top teams become ALLIANCE leads and each picks one partner (2, 4, 6 or 8 alliances by team count), then a double elimination playoff.
    Your matches are played for real in the sim; every AI-only match is simulated from the teams' skill levels and robots. */
 (function(){var O=document.getElementById('bbev');if(!O)return;function $(i){return document.getElementById(i)}
- var RN=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Murphy\u2019s Law','19705 Vespa'],MF=[1,.86,.9,1.1,.95,.95,1.05]/* how strong each robot is in simulated matches (35858, 35857, 118, 36077, 11329, 22242, 19705) */,E=null,tab='rank';
+ var RN=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Murphy\u2019s Law','19705 Vespa','28333 Alpha Lab'],MF=[1,.86,.9,1.1,.95,.95,1.05,1.05]/* how strong each robot is in simulated matches (35858, 35857, 118, 36077, 11329, 22242, 19705, 28333) */,E=null,tab='rank';
  var BAG=[];function deal(){if(!BAG.length){BAG=RN.map(function(_,i){return i});for(var i=BAG.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=BAG[i];BAG[i]=BAG[j];BAG[j]=t}}return BAG.pop()}/* robots for AI teams are dealt from a shuffled deck of all seven, so every robot appears about equally often (counts never differ by more than one per deck) */
  window.bbSetTitle=function(t){['sbQT','rsQT'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=t})};
  var ADJ=['Buzzing','Golden','Hex','Pollen','Turbo','Iron','Quantum','Rapid','Electric','Hyper','Cosmic','Wild','Brave','Nectar','Clever','Lucky','Atomic','Silver','Neon','Rocket'],NOUN=['Bees','Bots','Hornets','Drones','Gears','Wasps','Titans','Knights','Comets','Falcons','Rovers','Sparks','Engineers','Hive','Stingers','Owls','Pistons','Circuits','Builders','Makers'];
@@ -153,7 +153,11 @@
  /* ---------- PRE-MATCH (events and seasons, optional): before each of your matches, set your starting spot on the map and pick your auto,
     your AI partner's auto and its TeleOp role (or open the auto library to draw new ones). "Show before every match" turns it off. ---------- */
  var PM=null;function pmOn(){try{return localStorage.getItem('bb_prematch')!=='0'}catch(x){return true}}
- function playLive(myT,opT,info){if(info.kind!=='x'&&!info.pm&&!HEADLESS&&pmOn()&&window.bbSpawnAt){PM={myT:myT,opT:opT,info:info};pmDraw();return}playLive0(myT,opT,info)}
+ var SIMONE=false;/* set by "Simulate this match": the next match of yours is simulated instead of played */
+ function simOne(info){var x;if(info.kind==='q'){var m=E.quals[info.i];if(!m.res)simQ(m);E.q=info.i+1}
+  else if(info.kind==='po'){var P=E.po,mm=info.m;if(mm.fin){var F=P.fin;do{x=simPO(F.a,F.b)}while(x.red===x.blue);F.games.push({a:x.w===F.a?Math.max(x.red,x.blue):Math.min(x.red,x.blue),b:x.w===F.b?Math.max(x.red,x.blue):Math.min(x.red,x.blue)});if(x.w===F.a)F.wa++;else F.wb++;if(finDone(F)){P.done=true;E.champ=F.wa>=finNeed(F,F.a)?F.a:F.b;E.phase='done';P.cur=null}}else{do{x=simPO(mm.r,mm.b)}while(x.red===x.blue);mm.res=x}}
+  save();hub()}
+ function playLive(myT,opT,info){if(SIMONE&&info.kind!=='x'){SIMONE=false;simOne(info);return}SIMONE=false;if(info.kind!=='x'&&!info.pm&&!HEADLESS&&pmOn()&&window.bbSpawnAt){PM={myT:myT,opT:opT,info:info};pmDraw();return}playLive0(myT,opT,info)}
  function pmGo(){if(!PM)return;var x=PM;PM=null;x.info.pm=1;playLive0(x.myT,x.opT,x.info)}
  function pmDraw(){if(!PM||!E)return;var B=$('evBody'),me=PM.myT.filter(function(id){return team(id).me})[0],mt=team(me),pa=PM.myT.filter(function(id){return id!==me}),i=PM.info,
    ttl=i.kind==='q'?'Qualification '+(i.i+1):(i.m&&i.m.fin?'Finals':'Playoffs'),my=window.bbMyLib?bbMyLib(mt.model):[],pl=window.bbPartnerLib?bbPartnerLib():[],role='free';try{role=localStorage.getItem('bb_prole')||'free'}catch(x){}
@@ -219,7 +223,7 @@
  /* ---------- pages ---------- */
  function hub(){hubBase();pitDraw();if(PM)pmDraw()}
  function hubBase(){if(HEADLESS)return;O.hidden=false;$('evSeason').hidden=!(E&&E.season!=null&&!VIEW);$('evTabs').style.display='';$('evTitle').textContent=E.name;if($('evSimRest'))$('evSimRest').hidden=!!VIEW||E.phase==='done';var ph=E.phase,b=$('evMain'),played=E.quals.filter(function(m){return m.res}).length;
-  var myN=E.quals.filter(function(m){return m.red.concat(m.blue).some(function(id){return team(id).me})}),myDone=myN.filter(function(m){return m.res}).length;
+  var myN=E.quals.filter(function(m){return m.red.concat(m.blue).some(function(id){return team(id).me})}),myDone=myN.filter(function(m){return m.res}).length;if($('evSimOne'))$('evSimOne').hidden=!!VIEW||!((ph==='qual'&&myDone<6)||ph==='po');
   $('evPhase').textContent=ph==='qual'?'Qualifications \u00b7 your matches '+myDone+'/6 \u00b7 '+played+'/'+E.quals.length+' played':ph==='sel'?'Alliance selection':ph==='po'?'Playoffs':'Event complete';
   b.disabled=false;if(VIEW){b.textContent='Back to the season'}else b.textContent=ph==='qual'?(myDone<6?'Play Q'+(nextMine()+1)+' (your match)':'Finish qualifications'):ph==='sel'?(E.sel.offer?'Waiting for you':(E.sel.turn<E.sel.alli.length&&team(E.sel.alli[E.sel.turn].cap).me?'Your pick':'Next pick')):ph==='po'?'Next playoff round':(E.season!=null?'Back to the season':'New event');
   if(!VIEW&&ph==='sel'&&(E.sel.offer||(E.sel.turn<E.sel.alli.length&&team(E.sel.alli[E.sel.turn].cap).me)))b.disabled=true;
@@ -392,6 +396,9 @@ function pPlayOld(){if(!E.po)return '<div class="qh"><h3>PLAYOFFS</h3><span>'+nA
  $('evBody').addEventListener('click',function(e){var b=e.target.closest('[data-pit]');if(b&&!b.disabled)pitDo(b.dataset.pit)});
  /* SIMULATE THE REST: everything left in the event (your matches too, alliance selection and playoffs) is simulated. While it runs your team is treated
     like any other team, at about the event's average strength, so the usual rules pick and accept alliances for it; every match still counts for season EPA. */
+ /* SIMULATE THIS MATCH: your next match only is simulated (strengths and EPA like every other simulated match); everything else carries on as normal */
+ (function(){var mb=$('evMain');if(!mb||$('evSimOne'))return;var sb=document.createElement('button');sb.type='button';sb.id='evSimOne';sb.textContent='Simulate this match';sb.hidden=true;mb.parentNode.insertBefore(sb,mb);
+  sb.addEventListener('click',function(){if(!E||VIEW||E.phase==='done')return;if(PM){var x=PM;PM=null;var pm=document.getElementById('evPM');if(pm)pm.hidden=true;simOne(x.info);return}SIMONE=true;next();SIMONE=false})})();
  (function(){var mb=$('evMain');if(!mb||$('evSimRest'))return;var sb=document.createElement('button');sb.type='button';sb.id='evSimRest';sb.textContent='Simulate rest of event';sb.hidden=true;mb.parentNode.insertBefore(sb,mb);
   sb.addEventListener('click',function(){if(!E||VIEW||E.phase==='done')return;if(!confirm('Simulate the rest of '+E.name+'? Your remaining matches, alliance selection and playoffs will be simulated.'))return;simRest()})})();
  /* ---------- THE PITS: damage from your last match stays on the robot until you repair it, and the time before your next match decides how much you can fix.

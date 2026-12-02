@@ -123,3 +123,19 @@ p.sh{text-transform:uppercase;letter-spacing:.08em;font-size:12px!important;font
 .olbtn.pri{background:linear-gradient(180deg,#3a8fe4,#2368c0);border-color:#4aa0f0;box-shadow:0 6px 18px rgba(47,127,208,.35)}
 .olbtn.ghost{background:transparent;color:#cfe3ff}
 @media (max-width:900px){.olgrid{grid-template-columns:1fr}.olside{position:static}.onslots{grid-template-columns:1fr!important}.olvs{justify-self:center}#bbmenu.olmode [data-s="ocreate"]>div:nth-of-type(1){grid-template-columns:1fr}#bbmenu.olmode [data-s="ocreate"] #ocAi,#bbmenu.olmode [data-s="ocreate"] .bbh3{grid-column:1;grid-row:auto}}
+/* VERSION tag in the corner of the menu, and the "New version" notice */
+#bbver{position:fixed;right:14px;bottom:10px;z-index:5;font:700 12px Orbitron,system-ui,sans-serif;letter-spacing:.06em;color:rgba(170,195,235,.45);pointer-events:none}
+#bbmenu[hidden] #bbver{display:none}
+#bbupd{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:16px;background:rgba(3,8,20,.78);backdrop-filter:blur(6px)}
+#bbupd .bbupdc{width:100%;max-width:520px;border-radius:20px;border:1px solid #22406f;background:linear-gradient(180deg,#13254a,#0c1a38);box-shadow:0 24px 70px rgba(0,0,0,.55);padding:26px 28px 24px;position:relative;overflow:hidden}
+#bbupd .bbupdc::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#2f7fd0,#6fd3ff)}
+#bbupd .bbupdh{display:flex;align-items:center;gap:12px;color:#93a7cc;font:800 14px Nunito,system-ui,sans-serif}
+#bbupd .bbupdh b{margin-left:auto;font:700 12px Orbitron,system-ui,sans-serif;color:#6fd3ff;letter-spacing:.05em}
+#bbupd .bbupdi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(111,211,255,.14);color:#6fd3ff}
+#bbupd .bbupdi svg{width:22px;height:22px}
+#bbupd h2{margin:18px 0 8px;font:700 clamp(30px,5vw,40px)/1.05 Orbitron,system-ui,sans-serif;color:#fff}
+#bbupd p{margin:0 0 22px;color:#b9c8e8;font:600 16px/1.5 Nunito,system-ui,sans-serif}
+#bbupd button{width:100%;padding:14px;border-radius:14px;border:1px solid #4aa0f0;background:linear-gradient(180deg,#3a8fe4,#2368c0);color:#fff;font:700 16px Orbitron,system-ui,sans-serif;letter-spacing:.08em;cursor:pointer;box-shadow:0 8px 22px rgba(47,127,208,.35)}
+#bbupd button:hover{filter:brightness(1.08)}
+/* short windows (720-820 px tall): the main menu list shrinks a little so all seven items fit above the footer */
+@media (max-height:820px) and (min-width:901px){#bbmenu .bbitem{font-size:clamp(24px,4.3vh,40px);padding-top:4px;padding-bottom:4px}#bbmenu .bblist{gap:3px}#bbmenu .bbscr[data-s="main"] .bbtitle{font-size:clamp(44px,9.5vh,78px);margin-bottom:12px}}

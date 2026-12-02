@@ -7,7 +7,7 @@
    Opened as a file (not from the website) there is no sign-in: the screen says so. */
 (function(){
  var M=document.getElementById('bbmenu');if(!M)return;function $(i){return document.getElementById(i)}
- var ROB=[['35858','Bubblebee'],['35857','Bubbleworks'],['118','Everybot'],['36077','Supernova'],['11329','ICE'],['22242','Murphy’s Law'],['19705','Vespa']],RN={};ROB.forEach(function(r){RN[r[0]]=r[1]});
+ var ROB=[['35858','Bubblebee'],['35857','Bubbleworks'],['118','Everybot'],['36077','Supernova'],['11329','ICE'],['22242','Murphy’s Law'],['19705','Vespa'],['28333','Alpha Lab']],RN={};ROB.forEach(function(r){RN[r[0]]=r[1]});
  var SB=null,USER=null,PROF=null,STATS=[],TAB='profile',STATE='loading',MSG='';
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  var box=$('acBody'),hb=$('bbAcct');

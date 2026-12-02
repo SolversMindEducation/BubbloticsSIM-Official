@@ -92,3 +92,12 @@ Gamepads also work (left stick drives, right stick turns, A or RT fires); pad 1 
 | `2d/test/world.test.js` | Rule tests: run `node 2d/test/world.test.js` |
 
 The HIVE tips the way FIRST calibrates real ones (Event Field Setup Guide section 12.3): at 8 POLLEN alone, or 3 NECTAR + 3 POLLEN. Other mixes are our fit. A FLOWER fills by height (section 9.7), which gives 8 POLLEN or 5 NECTAR, and its bottom POLLEN sits below the scoring volume, so it earns nothing. The middle ring height that both depend on is our reading of Figure 9-12, since the manual does not print it.
+
+## Versions
+
+The version is shown in the corner of the menu (`v1.0`). It lives in two places that must match: `js/version.js` and `version.json`.
+
+- Every update: add 0.1 (1.0 → 1.1 → 1.2 …)
+- A new robot: go to the next whole number (1.4 → 2.0)
+
+Players with the game open see a "New version" notice with a Restart button within about a minute of a new version going live.
