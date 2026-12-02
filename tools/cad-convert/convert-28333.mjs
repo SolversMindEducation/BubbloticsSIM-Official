@@ -3,7 +3,8 @@
    Part flags (stored as the vertex alpha byte the shader reads):
      255 the turret (the whole "Shooter V5" assembly, which rides its 111-tooth ring gear; the CAD shows it centred, facing forward)
      8/16/24/32 the four mecanum wheels (front-left, front-right, back-left, back-right)
-     64 the flower pivot at the front ("Simba's Wheel": the two plates lying down in front of the robot; they fold up about their back edge)
+     2 the intake's star wheels (they spin about an axle across the robot while the intake runs)
+     3 the two big star wheels lying flat at the front corners (they spin about upright shafts; one in a flower while intaking spills it)
      0 fixed.
    Run: MINSZ=0.012 node convert-28333.mjs Final_assembly.glb out.b64 240000 */
 import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {uninstance} from '@gltf-transform/functions';import draco3d from 'draco3d';import {MeshoptSimplifier,MeshoptDecoder} from 'meshoptimizer';import fs from 'fs';
@@ -42,9 +43,9 @@ const RG=parts.find(p=>/Spur gear \(111 teeth\)/.test(p.name)&&/Shooter V5/.test
 const WC={},WF={fl:8,fr:16,bl:24,br:32};
 for(const p of parts){const w=wn.find(n=>p.grp.endsWith(n));if(w){const k=(p.c[0]>0?'f':'b')+(p.c[2]<0?'l':'r');p.flag=WF[k];const g=WC[k]||(WC[k]={mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]});for(let a=0;a<3;a++){g.mn[a]=Math.min(g.mn[a],p.mn[a]);g.mx[a]=Math.max(g.mx[a],p.mx[a])}continue}
  if(/Shooter V5/.test(p.grp)){p.flag=255;continue}
- if(/Simba/.test(p.grp)){p.flag=64;continue}}
+ if(/Simba's Wheel/.test(p.name)){p.flag=/Intake/.test(p.grp)?2:3;continue}}/* star wheels: 2 = the intake stages (spin about an axle across the robot), 3 = the two big flower wheels at the front (spin about an upright shaft); the game works out each one's centre */
 for(const k in WC)WC[k]=[0,1,2].map(a=>(WC[k].mn[a]+WC[k].mx[a])/2);
-const FL=parts.filter(p=>p.flag===64),FLB=[Math.min(...FL.map(p=>p.mn[0])),Math.min(...FL.map(p=>p.mn[1])),Math.max(...FL.map(p=>p.mx[0])),Math.max(...FL.map(p=>p.mx[1]))];
+const FL=parts.filter(p=>p.flag===3),FLB=[Math.min(...FL.map(p=>p.mn[0])),Math.min(...FL.map(p=>p.mn[1])),Math.max(...FL.map(p=>p.mx[0])),Math.max(...FL.map(p=>p.mx[1]))];
 console.log('turn',(TH*180/Math.PI).toFixed(2),'deg | floor',FY.toFixed(4),'| centre',C.map(v=>v.toFixed(4)).join(','));
 console.log('flower plates x',FLB[0].toFixed(3),'..',FLB[2].toFixed(3),' y',FLB[1].toFixed(3),'..',FLB[3].toFixed(3));
 /* the mecanum rollers are thousands of tiny separate pieces the simplifier can't merge: cluster their vertices onto a 3.5 mm grid instead */
@@ -69,6 +70,6 @@ const cen=f=>{const s=enc.filter(f).map(e=>e.p.c);return s.length?[0,1,2].map(a=
 console.log('hardware meshes dropped',DROP,'| source triangles',total,'| parts kept',enc.length,'of',parts.length,'| model triangles',NF,'| error',(res.err*1000).toFixed(2),'mm | flags',JSON.stringify(fl));
 console.log('model box',box(()=>true));
 console.log('turret axis (x,z)',AX.map(v=>v.toFixed(4)).join(','),'| turret base height',TY.toFixed(3),'| turret box',box(e=>e.flag===255));
-console.log('flower parts',enc.filter(e=>e.flag===64).length,'| flower box',box(e=>e.flag===64));
+console.log('intake star wheels',enc.filter(e=>e.flag===2).length,'| big star wheels',enc.filter(e=>e.flag===3).length,'| big wheel box',box(e=>e.flag===3));
 console.log('wheel centres',JSON.stringify(Object.fromEntries(Object.entries(WC).map(([k,v])=>[k,v.map(x=>+x.toFixed(4))]))),'| wheel parts',enc.filter(e=>e.flag>=8&&e.flag<=32).length);
 console.log('base64',(fs.statSync(OUT).size/1048576).toFixed(2),'MB');
