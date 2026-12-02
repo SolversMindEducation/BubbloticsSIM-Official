@@ -134,3 +134,19 @@
 .acbadg::before{left:12px;top:13px;width:12px;height:12px;border-radius:3px;transform:none}
 .acbadg.got{background:transparent;border-color:#24406c}.acbadg.got::before{box-shadow:none}
 .bbacct .acbadge{box-shadow:none}
+/* ANALYTICS (developers) */
+.anhead{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:-6px 0 12px}.anhead .acbtn{margin:0}
+.anbar{display:grid;grid-template-columns:140px 1fr 48px;align-items:center;gap:10px;padding:5px 0;font-size:14px}
+.anbar .anl{color:#cfe0ff;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.anbar i{position:relative;height:10px;border-radius:5px;background:#0a1530;overflow:hidden}
+.anbar u{position:absolute;left:0;top:0;bottom:0;background:#3a8fe4;border-radius:5px;text-decoration:none}.anbar u.m{background:#6fd3ff}
+.anbar b{text-align:right;font:700 14px Orbitron,system-ui,sans-serif}
+.anleg{font-weight:600;color:#93a7cc;font-size:12px;margin-left:8px}.anleg i{display:inline-block;width:10px;height:10px;border-radius:3px;background:#3a8fe4;margin:0 4px 0 8px;vertical-align:-1px}.anleg i.m{background:#6fd3ff}
+.anq{margin-bottom:8px}.anq input{flex:1;max-width:320px}
+.antw{overflow:auto;border:1px solid #1f3560;border-radius:12px}
+.antab{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}
+.antab th,.antab td{padding:8px 12px;text-align:left;border-bottom:1px solid #1a2d52}
+.antab th{color:#93a7cc;font-weight:800;font-size:12.5px;background:#101d3b;position:sticky;top:0}
+.antab th button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0}.antab th button.on{color:#fff;text-decoration:underline}
+.antab tr:last-child td{border-bottom:0}.antab td b{color:#e8f0ff}
+.anhead~.acgrid5{margin-bottom:14px}
