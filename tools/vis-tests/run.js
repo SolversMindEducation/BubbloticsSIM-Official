@@ -76,6 +76,8 @@ const SCENES=[
   async run(ctx){await ctx.p.evaluate(()=>BBSIM.photo.place(0,-.9,-1.3,0));await cam(ctx,[.35,2.4,.02],[.33,1.21,-.29]);
    return ctx.p.evaluate(()=>BBSIM.balls().filter(b=>b.c!=='y'&&b.y>1&&b.x>0&&Math.hypot(b.x,b.z)<.7).map(b=>[b.x,b.y,b.z,b.c,b.r]))},
   expect:'visible'},
+ {name:'robot-22261-arm-whole',why:"22261's raised blue bar is drawn whole, not cut off at the top of its draw box (v3.20)",model:8,
+  async run(ctx){await ctx.p.evaluate(()=>BBSIM.photo.place(0,0,0,0));await cam(ctx,[-.75,.6,.25],[.2,.25,0])}},
  {name:'held-balls-side-22242',why:"22242's side plates hide the balls inside it",model:5,
   async run(ctx){await ctx.p.evaluate(()=>{BBSIM.photo.place(0,0,0,0);BBSIM.photo.load(0,4,'b')});await cam(ctx,[.05,.28,.85],[0,.15,0])}},
  {name:'held-balls-side-35858',why:"35858's frame hides the balls inside it",model:0,
