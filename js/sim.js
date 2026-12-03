@@ -1732,7 +1732,7 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ if(!isFinite(px)||!isF
  var AUC={d:.45,t:.35};
  function keysDemo(dt){
   view('top');bc.clearRect(0,0,w,h);c.clearRect(0,0,w,h);
-  if(NET.view){rplPlay(dt);netApply(dt);var cs=Math.cos(KS.psi),sn=Math.sin(KS.psi);sbStep(0)}else{autoStep(dt);var mvr=moveRobot(dt,CAMI===1?-1:1),cs=mvr[0],sn=mvr[1];
+  if(NET.view){rplPlay(dt);netApply(dt);var cs=Math.cos(KS.psi),sn=Math.sin(KS.psi);if(SB.go>0)SB.go-=dt;/* watching (a replay or an online match): the scoreboard steps with no time, so the GO! sign counts down here or it stays up */sbStep(0)}else{autoStep(dt);var mvr=moveRobot(dt,CAMI===1?-1:1),cs=mvr[0],sn=mvr[1];
   /* the balls: gravity, collisions with each other, the field, the walls and the robot's body */ hiveStep(dt); redHiveStep(dt); rampStep(dt,cs,sn); intakeStep(dt,cs,sn); turretStep(dt,cs,sn); guidedStep(dt); sbStep(dt); if(CFG.camBtn)aiStepAll(dt); PHYS.update(BALLS,dt,{cs:cs,sn:sn}); if(CFG.camBtn)aiBallPass();if(CFG.camBtn)plateBlock(dt); basketBalls(dt); redBaskets(dt); for(var si=0;si<IN.SL.length;si++){var sb=IN.SL[si],om2=-IN.sp*1.1/sb.r;sb.wx=om2*sn;sb.wy=0;sb.wz=om2*cs;ispin(sb,dt)} } rplStep(dt);var sc=window.BB_FULL?Math.min(w/CH.W,h/CH.H)*.92:w/CH.W;camSetup(sc);/* full screen: fit the camera picture to the window height too, so a wide window shows more field at the sides instead of cutting off the hive */
   arenaInit();arenaScreens();/* grab the last frame for the jumbotron before the new one is drawn */var g0=tc.createLinearGradient(0,0,0,h);g0.addColorStop(0,'#2a3050');g0.addColorStop(.55,'#1b2038');g0.addColorStop(1,'#12162b');tc.fillStyle=g0;tc.fillRect(0,0,w,h);safeDraw('arena',drawArena,sc);
   floorTiles(sc);stageLights(sc,0);
