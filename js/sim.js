@@ -1589,7 +1589,7 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ if(!isFinite(px)||!isF
    p=(ax-FB[o])*ux+(ay-FB[o+1])*uy+(az-FB[o+2])*uz,d=dx*ux+dy*uy+dz*uz;if(Math.abs(d)<1e-9){if(Math.abs(p)>e)return 0;continue}
    var ta=(-e-p)/d,tb=(e-p)/d;if(ta>tb){var tt=ta;ta=tb;tb=tt}if(ta>t0)t0=ta;if(tb<t1)t1=tb;if(t0>t1)return 0}return t0>0&&t0<1?t0:0}
  var OCB=[];
- function occlFix(n){if(!CAMW||CAMW.x==null)return;var cx=CAMW.x,cy=CAMW.y,cz=CAMW.z,bi=[],bk=[];
+ function occlFix(n){if(!CAMW||CAMW.x==null)return;var cx=CAMW.x,cy=CAMW.y,cz=CAMW.z,bi=[],bk=[],ch=[];for(var a0=0;a0<n;a0++){var i0=SORT[a0];if(i0>=NB+2000&&i0<NB+3000)ch.push(i0-NB-2000,a0)}
   for(var a=0;a<n;a++){var id=SORT[a];if(id>=0&&id<NB&&!boxClear(id)){bi.push(id);bk.push(CDEP[a])}}
   for(var a2=0;a2<n;a2++){var id2=SORT[a2],P=null,rad=0;
    if(id2<0){var R=id2===-1?(ROB0?ROB0.KS:KS):(AIR[-2-id2]&&AIR[-2-id2].KS);if(!R)continue;
@@ -1601,7 +1601,19 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ if(!isFinite(px)||!isF
     var bdx=P.x-cx,bdy=P.y-cy,bdz=P.z-cz,bdl=Math.hypot(bdx,bdy,bdz)||1;/* the line of sight carried on past the ball: a part just behind it (a long wall rail sorted too near) */
     if(!segBox(i,cx,cy,cz,P.x,P.y,P.z,rad*.9)&&!segBox(i,P.x,P.y,P.z,P.x+bdx/bdl*.5,P.y+bdy/bdl*.5,P.z+bdz/bdl*.5,rad*1.05))continue;/* not near the line of sight: order doesn't matter */
     if(segBox(i,cx,cy,cz,P.x,P.y,P.z,-rad*.35))CDEP[a2]=Math.max(CDEP[a2],bk[k2]+.001);/* the part is between the camera and the ball: ball first */
-    else CDEP[a2]=Math.min(CDEP[a2],bk[k2]-.001)}}}
+    else CDEP[a2]=Math.min(CDEP[a2],bk[k2]-.001)}
+   /* the field's solid sheets (the goal ramp boards...): a ball whose middle is hidden behind one is drawn before it */
+   var hc=chunkHit(cx,cy,cz,P.x,P.y,P.z,rad,ch);if(hc>=0)CDEP[a2]=Math.max(CDEP[a2],CDEP[hc]+.001)}}
+ function chunkHit(cx,cy,cz,px,py,pz,rad,ch){var dx=px-cx,dy=py-cy,dz=pz-cz,L=Math.hypot(dx,dy,dz);if(L<1e-6)return -1;var ux=dx/L,uy=dy/L,uz=dz/L,tmax=L-rad*.5,best=-1,bd=-1e9,VX=FM.VX,FI=FM.FI;
+  for(var k=0;k<ch.length;k+=2){var m=FM.M[ch[k]],a=ch[k+1];if(m.a<.85)continue;var HA=(FOX||FOZ)?0:(m.arm===1?HV.a:(m.arm===2?-HVR.a:0)),ca=Math.cos(HA),sa=Math.sin(HA);
+   var mx=m.cx,my=m.cy,mz=m.cz;if(HA){var my0=my-HV.py;my=HV.py+my0*ca-mz*sa;mz=my0*sa+mz*ca}mx+=FOX;my+=FOY;mz+=FOZ;
+   var ox=mx-cx,oy=my-cy,oz=mz-cz,tp=ox*ux+oy*uy+oz*uz;if(tp<-m.r||tp>tmax+m.r)continue;var qx=ox-ux*tp,qy=oy-uy*tp,qz=oz-uz*tp;if(qx*qx+qy*qy+qz*qz>m.r*m.r)continue;
+   if(CDEP[a]<=bd)continue;/* only the nearest blocker matters */
+   for(var f=m.f0;f<m.f0+m.nf;f++){var V=[0,0,0,0,0,0,0,0,0];for(var j=0;j<3;j++){var vi=FI[f*3+j]*3,vx=VX[vi],vy=VX[vi+1],vz=VX[vi+2];if(HA){var y0=vy-HV.py;vy=HV.py+y0*ca-vz*sa;vz=y0*sa+vz*ca}V[j*3]=vx+FOX;V[j*3+1]=vy+FOY;V[j*3+2]=vz+FOZ}
+    var e1x=V[3]-V[0],e1y=V[4]-V[1],e1z=V[5]-V[2],e2x=V[6]-V[0],e2y=V[7]-V[1],e2z=V[8]-V[2],hx=uy*e2z-uz*e2y,hy=uz*e2x-ux*e2z,hz=ux*e2y-uy*e2x,det=e1x*hx+e1y*hy+e1z*hz;if(Math.abs(det)<1e-9)continue;
+    var iv=1/det,sx=cx-V[0],sy=cy-V[1],sz=cz-V[2],u=(sx*hx+sy*hy+sz*hz)*iv;if(u<0||u>1)continue;var qx2=sy*e1z-sz*e1y,qy2=sz*e1x-sx*e1z,qz2=sx*e1y-sy*e1x,v=(ux*qx2+uy*qy2+uz*qz2)*iv;if(v<0||u+v>1)continue;
+    var t=(e2x*qx2+e2y*qy2+e2z*qz2)*iv;if(t>.02&&t<tmax){best=a;bd=CDEP[a];break}}}
+  return best}
  function f0d(K){var f0=CAMW.k0;return f0[0]*K.x+f0[2]*K.z+f0[3]}
  /* the solid field parts around a robot, drawn into its 3D depth only, so they hide the parts of the robot behind them */
  var OGL=null,SPH=null,GBV=null;
