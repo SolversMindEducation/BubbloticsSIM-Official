@@ -665,7 +665,7 @@ function aiInit(){hiveInit();if(!ROB0)ROB0={id:0,KS:KS,IN:IN,TS:TS,RMS:RMS,LFT:L
   if(!after){var dt=Math.min(.1,I.tbT?(now-I.tbT)/1000:0);I.tbT=now;I.tbK=1-Math.exp(-dt*9);I.tbf=(I.tbf||0)+1}var kk=I.tbK||1,seen=frontSeen(K);
   I.stored.forEach(function(b,k){var p=T[Math.min(k,T.length-1)],drawNow=!after&&seen;/* only drawn when you can see into the intake: from behind or the sides the robot hides them */
    if(!after){var ty=p[1]+(k>=T.length?(k-T.length+1)*2*b.r:0);if(b.tbr!==r||b.tlx==null||b.tbs!==I.tbf-1){b.tbr=r;var e=T[T.length-1];b.tlx=e[0];b.tly=e[1];b.tlz=e[2]}b.tbs=I.tbf;b.tlx+=(p[0]-b.tlx)*kk;b.tly+=(ty-b.tly)*kk;b.tlz+=(p[2]-b.tlz)*kk}
-   if(!drawNow)return;b.x=K.x+b.tlx*cs+b.tlz*sn;b.z=K.z-b.tlx*sn+b.tlz*cs;b.y=b.tly;ballDraw(b,sc)})}
+   if(!drawNow)return;b.x=K.x+b.tlx*cs+b.tlz*sn;b.z=K.z-b.tlx*sn+b.tlz*cs;b.y=b.tly;heldDraw(b,sc)})}
  /* robot shadow: a flat dark oval normally; with shaders on a soft contact shadow that fades out at the edges, pushed a little away from the light */
  function softShadow(x,y,ppm){tc.save();/* soft, blurred contact shadow (one gradient: cheap enough to always use) */tc.translate(x+.04*ppm,y+.03*ppm);tc.scale(1,.56);var g=tc.createRadialGradient(0,0,0,0,0,.38*ppm);g.addColorStop(0,'rgba(0,0,0,.42)');g.addColorStop(.55,'rgba(0,0,0,.24)');g.addColorStop(1,'rgba(0,0,0,0)');tc.fillStyle=g;tc.beginPath();tc.arc(0,0,.42*ppm,0,6.2832);tc.fill();tc.restore()}
  function aiMesh(r){var K=r.KS,q0=[0,0,0],q1=[0,0,0];pj(K.x,0,K.z,q0);if(q0[0]<NEAR+.05)return true;pj(K.x+.5,0,K.z,q1);var ppm=Math.hypot(q1[1]-q0[1],q1[2]-q0[2])/.5;
@@ -675,7 +675,7 @@ function aiInit(){hiveInit();if(!ROB0)ROB0={id:0,KS:KS,IN:IN,TS:TS,RMS:RMS,LFT:L
  function crPath(P,u){var L=[0],i;for(i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1],P[i][2]-P[i-1][2]));var s=u*L[L.length-1];for(i=1;i<P.length-1&&L[i]<s;i++);var t=(s-L[i-1])/Math.max(1e-6,L[i]-L[i-1]),p0=P[Math.max(0,i-2)],p1=P[i-1],p2=P[i],p3=P[Math.min(P.length-1,i+1)],o=[0,0,0],t2=t*t,t3=t2*t;for(var k=0;k<3;k++)o[k]=.5*((2*p1[k])+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3);return o}
  function ebPack(list){var W=0;list.forEach(function(b){W+=2*b.r+.004});var z=-.009+W/2,o=[];list.forEach(function(b){o.push(z-b.r);z-=2*b.r+.004});return o}
  function ebBalls(r){var K=r.KS,cs=Math.cos(K.psi),sn=Math.sin(K.psi),sc=CAMW.sc,I=r.IN,ca=catAng(),now=performance.now(),dt=Math.min(.1,I.eT?(now-I.eT)/1000:0),kk=1-Math.exp(-dt*10),TT=.535,TX=.10;I.eT=now;
-  function put(b,lx,ly,lz,snap){if(snap||b.ex==null){b.ex=lx;b.ey=ly;b.ez=lz}else{b.ex+=(lx-b.ex)*kk;b.ey+=(ly-b.ey)*kk;b.ez+=(lz-b.ez)*kk}b.x=K.x+b.ex*cs+b.ez*sn;b.z=K.z-b.ex*sn+b.ez*cs;b.y=b.ey;ballDraw(b,sc)}
+  function put(b,lx,ly,lz,snap){if(snap||b.ex==null){b.ex=lx;b.ey=ly;b.ez=lz}else{b.ex+=(lx-b.ex)*kk;b.ey+=(ly-b.ey)*kk;b.ez+=(lz-b.ez)*kk}b.x=K.x+b.ex*cs+b.ez*sn;b.z=K.z-b.ex*sn+b.ez*cs;b.y=b.ey;heldDraw(b,sc)}
   var bins=[],tops=[];I.stored.forEach(function(b){(b.top?tops:bins).push(b)});
   /* the cup (rides the catapult arm while it swings) */
   /* HOPPER PHYSICS: the balls really sit in the cup. Gravity, the cup floor and side walls, ball-against-ball contact and the robot's own sideways
@@ -1585,7 +1585,7 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ if(!isFinite(px)||!isF
     - balls being taken in by your robot are drawn with it, not in front of it */
  function boxClear(i){return FCOLS[i*3]===230&&FCOLS[i*3+1]===230&&FCOLS[i*3+2]===230&&Math.min(BH[i*3],BH[i*3+1],BH[i*3+2])<.002}
  function segBox(i,ax,ay,az,bx,by,bz,pad){/* does the segment a->b pass through box i (grown by pad)? 0 no, else the fraction along it */
-  var o=i*12,u=i*9,t0=0,t1=1,dx=bx-ax,dy=by-ay,dz=bz-az;for(var k=0;k<3;k++){var ux=BU[u+k*3],uy=BU[u+k*3+1],uz=BU[u+k*3+2],e=BH[i*3+k]+pad,
+  var o=i*12,u=i*9,t0=0,t1=1,dx=bx-ax,dy=by-ay,dz=bz-az;for(var k=0;k<3;k++){var ux=BU[u+k*3],uy=BU[u+k*3+1],uz=BU[u+k*3+2],e=Math.max(0,BH[i*3+k]+pad),
    p=(ax-FB[o])*ux+(ay-FB[o+1])*uy+(az-FB[o+2])*uz,d=dx*ux+dy*uy+dz*uz;if(Math.abs(d)<1e-9){if(Math.abs(p)>e)return 0;continue}
    var ta=(-e-p)/d,tb=(e-p)/d;if(ta>tb){var tt=ta;ta=tb;tb=tt}if(ta>t0)t0=ta;if(tb<t1)t1=tb;if(t0>t1)return 0}return t0>0&&t0<1?t0:0}
  var OCB=[];
@@ -1598,7 +1598,8 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ if(!isFinite(px)||!isF
    if(id2>=NB&&id2<NB+1000)P=BALLS[id2-NB];else if(id2>=NB+4000&&id2<NB+5000)P=HIVEB[id2-NB-4000];else if(id2>=NB+5000)P=GD[id2-NB-5000]&&GD[id2-NB-5000].b;
    if(!P)continue;rad=P.r||.04;
    for(var k2=0;k2<bi.length;k2++){var i=bi[k2],o2=i*12;if(Math.abs(FB[o2]-P.x)>BXK[i]+.3||Math.abs(FB[o2+2]-P.z)>BXK[i]+.3||Math.abs(FB[o2+1]-P.y)>BXK[i]+.3)continue;
-    if(!segBox(i,cx,cy,cz,P.x,P.y,P.z,rad*.9))continue;/* not even near the line of sight: order doesn't matter */
+    var bdx=P.x-cx,bdy=P.y-cy,bdz=P.z-cz,bdl=Math.hypot(bdx,bdy,bdz)||1;/* the line of sight carried on past the ball: a part just behind it (a long wall rail sorted too near) */
+    if(!segBox(i,cx,cy,cz,P.x,P.y,P.z,rad*.9)&&!segBox(i,P.x,P.y,P.z,P.x+bdx/bdl*.5,P.y+bdy/bdl*.5,P.z+bdz/bdl*.5,rad*1.05))continue;/* not near the line of sight: order doesn't matter */
     if(segBox(i,cx,cy,cz,P.x,P.y,P.z,-rad*.35))CDEP[a2]=Math.max(CDEP[a2],bk[k2]+.001);/* the part is between the camera and the ball: ball first */
     else CDEP[a2]=Math.min(CDEP[a2],bk[k2]-.001)}}}
  function f0d(K){var f0=CAMW.k0;return f0[0]*K.x+f0[2]*K.z+f0[3]}
@@ -1645,6 +1646,12 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ if(!isFinite(px)||!isF
  
  function feedStart(b,cs,sn){var vl=Math.hypot(b.vx,b.vy,b.vz)||1;b.fdF=[b.x-b.vx/vl*.07,b.y-b.vy/vl*.07,b.z-b.vz/vl*.07];b.fdS=performance.now();b.fdD=55}/* the ball comes out of the shooter itself: drawn emerging from just inside the muzzle along its shot line */
  var EBC=null,GLBALLS=null,GLDONE=false;
+ /* a ball inside a robot is drawn with the robot, which can be after the field wall in front of it, so the solid
+    field parts between the camera and that ball are drawn again over it */
+ function heldDraw(b,sc){ballDraw(b,sc);if(EBC||!CAMW||CAMW.x==null)return;var cx=CAMW.x,cy=CAMW.y,cz=CAMW.z,rad=b.r||.0355,L=[];
+  for(var i=0;i<NB;i++){var o=i*12;if(Math.abs(FB[o]-b.x)>BXK[i]+.25||Math.abs(FB[o+2]-b.z)>BXK[i]+.25||Math.abs(FB[o+1]-b.y)>BXK[i]+.25)continue;if(boxClear(i))continue;
+   if(segBox(i,cx,cy,cz,b.x,b.y,b.z,rad))L.push(i)}
+  for(var k=0;k<L.length;k++){try{drawBox(L[k],sc)}catch(e){}}}
  /* 3D BALLS: every ball on the field is a real lit sphere with real holes. A small WebGL shader draws each ball into its own
     square of an atlas canvas (ray-traced sphere: lighting, shine, holes you can see into), and the 2D field pass then
     copies that square into place, so balls still sort with the field and robots exactly as before. Balls in view are
