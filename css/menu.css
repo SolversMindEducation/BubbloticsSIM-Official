@@ -265,3 +265,15 @@ body.rec-nohud #sb2{display:none!important}body.bb-shade #simstage2 canvas{filte
 #bbmenu.cfgmode.packpick #bbStrip .rcards.packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #bbmenu.cfgmode.packpick #bbStrip .rpack{width:auto}
 #bbmenu.cfgmode.packpick #bbstageGL,#bbmenu.cfgmode.packpick #bbstage2D,#bbmenu.cfgmode.packpick #bbstageFX{transform:translateX(-23%) scale(.85)}
+
+/* robot bar under the bubble: one thin row (title, pack, cards), and the bubble sits in the space above it */
+#bbmenu.cfgmode:not(.packpick) #bbStrip{display:flex;align-items:center;gap:18px;padding:8px 16px}
+#bbmenu.cfgmode:not(.packpick) #bbStrip .rsh{flex-direction:column;gap:0;flex:0 0 auto}
+#bbmenu.cfgmode:not(.packpick) #bbStrip .rsh h3{font-size:17px}#bbmenu.cfgmode:not(.packpick) #bbStrip .rsh span{font-size:12px}
+#bbmenu.cfgmode:not(.packpick) #bbStrip .rcards{margin:0;flex:1;min-width:0;align-items:center;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px}
+#bbmenu.cfgmode:not(.packpick) #bbStrip .rphead{flex:0 0 auto;flex-direction:column;align-items:flex-start;gap:3px;margin-right:6px}
+#bbmenu.cfgmode:not(.packpick) #bbStrip .rphead span{font-size:12px}
+#bbmenu.cfgmode:not(.packpick) #bbStrip .rcard{min-width:112px;padding:5px 12px;flex:0 0 auto;font-size:11px}
+#bbmenu.cfgmode:not(.packpick) #bbStrip .rcard b{font-size:19px}
+#bbmenu.cfgmode:not(.packpick) #bbStrip .rcards.packs{display:flex}
+#bbmenu.cfgmode:not(.packpick) #bbstageGL,#bbmenu.cfgmode:not(.packpick) #bbstage2D,#bbmenu.cfgmode:not(.packpick) #bbstageFX{bottom:auto;height:calc(100% - var(--stripH,90px));transform:scale(.9)}
