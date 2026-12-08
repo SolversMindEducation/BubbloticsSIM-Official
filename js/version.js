@@ -6,7 +6,7 @@
    number than the one this page was loaded with, it shows a notice with a Restart button that reloads the page.
    If a match is being played, the notice waits until the match is over or the menu is opened. */
 (function(){
- var V='3.23';window.BB_VERSION=V;
+ var V='3.25';window.BB_VERSION=V;
  var tag=document.createElement('div');tag.id='bbver';tag.textContent='v'+V;tag.title='Bubblotics Sim version '+V;
  var menu=document.getElementById('bbmenu');(menu||document.body).appendChild(tag);
  if(!/^https?:$/.test(location.protocol))return;/* opened as a file: nothing to check */

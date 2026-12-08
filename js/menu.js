@@ -122,6 +122,7 @@
  var CURM=st.model||0;
  var viewer=(function(){
   var cv=$('bbstageGL'),c2=$('bbstage2D'),x2=c2.getContext('2d'),c3=$('bbstageFX'),x3=c3.getContext('2d'),tt=0,gl=null,S=null,raf=0,ang=-0.9,drag=null,last=0,MV=null;
+  /* if Chrome drops the 3D preview's graphics memory, let it come back and then rebuild the preview */cv.addEventListener('webglcontextlost',function(e){e.preventDefault();S=null;gl=null},false);cv.addEventListener('webglcontextrestored',function(){try{init()}catch(x){S=null}},false);
   function init(){var GLD=window.BBSIM&&BBSIM.gld;if(!GLD)return false;gl=cv.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true});if(!gl)return false;
    var bin=atob(GLD.data),u8=new Uint8Array(bin.length),i,k;for(i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);var dv=new DataView(u8.buffer),ni=dv.getUint32(0,true),o=4,H=[],NV=0,NF=0;
    for(k=0;k<ni;k++){var nv=dv.getUint16(o+4,true),nf=dv.getUint16(o+6,true);H.push([u8[o],u8[o+1],u8[o+2],u8[o+3],nv,nf]);NV+=nv;NF+=nf;o+=8}
@@ -150,7 +151,8 @@
   /* small column-major matrix helpers */
   function sub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]]}function cr(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}function nz(a){var l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]}function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
   function mul(a,b){var o=new Float32Array(16);for(var c=0;c<4;c++)for(var r=0;r<4;r++){var s=0;for(var k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o}
-  function frame(t){raf=requestAnimationFrame(frame);var dt=Math.min(.05,(t-(last||t))/1000);last=t;if(!drag)ang+=dt*.32;
+  function heal(t){/* Chrome can drop a canvas's graphics memory; a dropped canvas shows white with a sad-face icon. Swap in a fresh one if it hasn't come back within 1.5 s */[['c2'],['c3']].forEach(function(e){var el=e[0]==='c2'?c2:c3,cx=e[0]==='c2'?x2:x3;if(cx.isContextLost&&cx.isContextLost()){if(!el._lostAt)el._lostAt=t;else if(t-el._lostAt>1500){var n=el.cloneNode(false);n.width=el.width;n.height=el.height;el.parentNode.replaceChild(n,el);if(e[0]==='c2'){c2=n;x2=n.getContext('2d')}else{c3=n;x3=n.getContext('2d')}}}else el._lostAt=0});}
+  var hT=0;function frame(t){raf=requestAnimationFrame(frame);if(t-hT>500){hT=t;try{heal(t)}catch(x){}}var dt=Math.min(.05,(t-(last||t))/1000);last=t;if(!drag)ang+=dt*.32;
    var W=cv.clientWidth,Hh=cv.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!W||!Hh)return;
    if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(Hh*dpr)){cv.width=c2.width=c3.width=Math.round(W*dpr);cv.height=c2.height=c3.height=Math.round(Hh*dpr)}tt+=dt;
    if(S){if(!S.m)S.m=[{vao:S.vao,n:S.n,c:S.c0},undefined,undefined,undefined,undefined,undefined,undefined];if(S.m[CURM]===undefined)S.m[CURM]=buildM(CURM===2?BBSIM.gld3:CURM===3?BBSIM.gld4:CURM===4?BBSIM.gld5:CURM===5?BBSIM.gld6:CURM===6?BBSIM.gld7:CURM===7?BBSIM.gld8:CURM===8?BBSIM.gld9:BBSIM.gld2)}
