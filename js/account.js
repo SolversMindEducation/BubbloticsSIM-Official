@@ -7,7 +7,7 @@
    Opened as a file (not from the website) there is no sign-in: the screen says so. */
 (function(){
  var M=document.getElementById('bbmenu');if(!M)return;function $(i){return document.getElementById(i)}
- var ROB=[['35858','Bubblebee'],['35857','Bubbleworks'],['118','Everybot'],['36077','Supernova'],['11329','ICE'],['22242','Murphy’s Law'],['19705','Vespa'],['28333','Alpha Lab'],['22261','Hornet Blue'],['12808','RevAmped'],['39607','OwObotics']],RN={};ROB.forEach(function(r){RN[r[0]]=r[1]});
+ var ROB=[['35858','Bubblebee'],['35857','Bubbleworks'],['118','Everybot'],['36077','Supernova'],['11329','ICE'],['22242','Murphy’s Law'],['19705','Vespa'],['28333','Alpha Lab'],['22261','Hornet Blue'],['12808','RevAmped'],['39607','owobotics']],RN={};ROB.forEach(function(r){RN[r[0]]=r[1]});
  var SB=null,USER=null,PROF=null,STATS=[],TAB='profile',STATE='loading',MSG='';
  /* DEVELOPER BUILD. Robots still in development (12808 RevAmped) live in /dev/, which the website only serves to developer accounts
     (middleware.js; everyone else gets a 404). Files marked beta:1 below are released to beta tester accounts too. When a developer signs in, get the signed pass cookie (api/itd-pass.js), then load the
