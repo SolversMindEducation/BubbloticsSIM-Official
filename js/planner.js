@@ -5,7 +5,7 @@
  var DEFT={none:0,intake:.5,shoot:'until empty',ramp_down:.6,ramp_up:.4,lift_up:.4,lift_down:.4,flower:.2,drop:3,wait:1},ATIME={shoot:1.6,intake:.5,ramp_down:.6,ramp_up:.4,lift_up:.4,lift_down:.4,flower:.2,drop:3,wait:1};
  var SHORT={none:'',intake:'IN',shoot:'SHOOT',ramp_down:'RAMP\u2193',ramp_up:'RAMP\u2191',lift_up:'LIFT\u2191',lift_down:'LIFT\u2193',flower:'FLOWER',drop:'DROP',wait:'WAIT'};
  var ACTN={intake:'Intake',shoot:'Shoot',ramp_down:'Ramp down',ramp_up:'Ramp up',lift_up:'Lift up',lift_down:'Lift down',flower:'Flower mode',drop:'Drop in flower',wait:'Wait'};
- var RN=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Murphy\u2019s Law','19705 Vespa','28333 Alpha Lab','22261 Hornet Blue','12808 RevAmped','39607 OwObotics'],SPD=[1,.55,.6,1.1,.7,.53,.9,.88,.87,1,.87];
+ var RN=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Murphy\u2019s Law','19705 Vespa','28333 Alpha Lab','22261 Hornet Blue','12808 RevAmped','39607 owobotics'],SPD=[1,.55,.6,1.1,.7,.53,.9,.88,.87,1,.87];
  var model=0,plan=null,sel=-1,drag=null,BG='';
  function key(m){return 'bb_auto_'+m}
  /* LIBRARY: every auto you make, for any robot, with a name. One per robot is "in use" (copied to bb_auto_<robot>, which matches run). */

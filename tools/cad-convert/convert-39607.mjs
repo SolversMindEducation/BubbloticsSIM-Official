@@ -1,4 +1,4 @@
-/* Convert 39607 OwObotics' BIOBUZZ robot (39607.glb, Y up, front = +Z where the intake and flower are, right = -X) into the game's model format (BBD.GLD11):
+/* Convert 39607 owobotics' BIOBUZZ robot (39607.glb, Y up, front = +Z where the intake and flower are, right = -X) into the game's model format (BBD.GLD11):
    game frame x forward, y up, z right; origin at the centre between the four wheels, on the floor.
    Part flags (stored as the vertex alpha byte the shader reads):
      8/16/24/32 the four mecanum wheels (front-left, front-right, back-left, back-right)

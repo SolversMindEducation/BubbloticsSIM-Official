@@ -32,7 +32,7 @@ for(const p of parts){for(let i=0;i<p.V.length;i+=3){p.V[i]-=C[0];p.V[i+1]-=FY;p
 const WC={},WF={fl:8,fr:16,bl:24,br:32};
 for(const p of parts){if(/Wheels <\d+>/.test(p.grp)){const k=(p.c[0]>0?'f':'b')+(p.c[2]<0?'l':'r');p.flag=WF[k];if(/Wheel Core/.test(p.name))WC[k]=p.c}}
 for(const p of parts)if(/^Assembly 1/.test(p.grp))p.flag=1;
-for(const p of parts)if(p.grp===p.name&&(/^Part (3|5|62)$/.test(p.name)||(p.name==='Part 56'&&p.c[1]>.2)))p.flag=64;/* the flower mechanism: the two black arm plates each side and the bar across their tops; it pivots on the intake's bearings at x .172, y .128 */
+for(const p of parts)if(p.grp===p.name&&(/^Part (3|5|62)$/.test(p.name)||(p.name==='Part 56'&&p.c[1]>.2)))p.flag=64;/* the flower mechanism: the two black arm plates each side and the bar across their tops; it pivots on the hex hole at the arms' bottom end, x .2479, y .1235 in the game frame */
 const FLP=parts.filter(p=>p.flag===64);console.log('flower parts',FLP.length,'box',[0,1,2].map(a=>Math.min(...FLP.map(p=>p.mn[a])).toFixed(3)).join(','),'..',[0,1,2].map(a=>Math.max(...FLP.map(p=>p.mx[a])).toFixed(3)).join(','));/* the turret: everything on the ring on top (shooter, flywheels, hood, servos) */
 const TR=parts.filter(p=>p.flag===1&&/^Part 5[4-7]$/.test(p.name));if(TR.length)console.log('turret ring centre',((Math.min(...TR.map(p=>p.mn[0]))+Math.max(...TR.map(p=>p.mx[0])))/2).toFixed(4),((Math.min(...TR.map(p=>p.mn[2]))+Math.max(...TR.map(p=>p.mx[2])))/2).toFixed(4));
 console.log('floor',FY.toFixed(4),'| centre',C.map(v=>v.toFixed(4)).join(','),'| wheel parts',WP.length);
