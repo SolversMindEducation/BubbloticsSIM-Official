@@ -23,3 +23,11 @@ BUDGET=400000 node glb-optimize.mjs 11329_ITD_Cad.glb robot.glb 0.015 0
 BUDGET=600000 node glb-optimize.mjs INTO_THE_DEEP_Full_Field.glb field.glb 0.02 0
 ```
 `itd/samples.json` holds where each sample starts (from the field CAD) and the sample's size; the game draws samples as blocks.
+
+## 12808 RevAmped (developer build only)
+
+`convert-12808.mjs` converts 12808's CAD (Y up, intake at -Z) into `BBD.GLD10`. The output goes in `dev/robot-12808.js`, not `js/data/`:
+`/dev/` is only served to developer accounts (middleware.js), and the game loads it after a developer signs in (js/account.js).
+```
+MINSZ=0.012 node convert-12808.mjs Revamped_12808_Biobuzz.glb gld12808.b64 240000
+```

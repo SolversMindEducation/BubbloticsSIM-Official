@@ -7,8 +7,18 @@
    Opened as a file (not from the website) there is no sign-in: the screen says so. */
 (function(){
  var M=document.getElementById('bbmenu');if(!M)return;function $(i){return document.getElementById(i)}
- var ROB=[['35858','Bubblebee'],['35857','Bubbleworks'],['118','Everybot'],['36077','Supernova'],['11329','ICE'],['22242','Murphy’s Law'],['19705','Vespa'],['28333','Alpha Lab'],['22261','Hornet Blue']],RN={};ROB.forEach(function(r){RN[r[0]]=r[1]});
+ var ROB=[['35858','Bubblebee'],['35857','Bubbleworks'],['118','Everybot'],['36077','Supernova'],['11329','ICE'],['22242','Murphy’s Law'],['19705','Vespa'],['28333','Alpha Lab'],['22261','Hornet Blue'],['12808','RevAmped']],RN={};ROB.forEach(function(r){RN[r[0]]=r[1]});
  var SB=null,USER=null,PROF=null,STATS=[],TAB='profile',STATE='loading',MSG='';
+ /* DEVELOPER BUILD. Robots still in development (12808 RevAmped) live in /dev/, which the website only serves to developer accounts
+    (middleware.js; everyone else gets a 404). When a developer signs in, get the signed pass cookie (api/itd-pass.js), then load the
+    file; it calls bbDevReady, which shows everything marked data-dev (robot lists, the menu dot, the Oregon Pack). Players never see them. */
+ var DEVF=['dev/robot-12808.js'],devLoading=false;
+ window.bbDevReady=function(){window.BB_DEV=true;document.body.classList.add('bbdev');try{window.dispatchEvent(new Event('bbdev'))}catch(x){}};
+ function devLoad(){if(devLoading||window.BB_DEV)return;devLoading=true;DEVF.forEach(function(f){var s=document.createElement('script');s.src=f+'?v='+(window.BB_VERSION||'');s.onerror=function(){devLoading=false};document.body.appendChild(s)})}
+ function devUnlock(){if(!PROF||PROF.role!=='developer'||!SB)return;if(window.BB_DEV){document.body.classList.add('bbdev');return}
+  if(location.protocol==='file:'){devLoad();return}
+  SB.auth.getSession().then(function(r){var tok=r.data&&r.data.session?r.data.session.access_token:'';return fetch('/api/itd-pass',{method:'POST',headers:{Authorization:'Bearer '+tok}})}).then(function(r){if(r.ok)devLoad()}).catch(function(){})}
+ function devLock(){document.body.classList.remove('bbdev');window.BB_DEV=false;try{window.dispatchEvent(new Event('bbdev'))}catch(x){}}
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  var box=$('acBody'),hb=$('bbAcct');
  /* ---------- connecting ---------- */
@@ -23,10 +33,10 @@
  function loadLib(){if(window.supabase&&window.supabase.createClient)return Promise.resolve();return new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
  function loadMe(){STATE='loading';draw();
   Promise.all([SB.from('profiles').select('*').eq('id',USER.id).maybeSingle(),SB.from('match_stats').select('kind,robot,score,opp,won,secs,event,played_at').eq('user_id',USER.id).order('played_at',{ascending:false}).limit(3000)])
-   .then(function(r){PROF=r[0].data||{id:USER.id,name:'Player',role:'player',created_at:USER.created_at};STATS=r[1].data||[];STATE='in';draw()},function(){STATE='error';MSG='Could not load your account.';draw()})}
+   .then(function(r){PROF=r[0].data||{id:USER.id,name:'Player',role:'player',created_at:USER.created_at};STATS=r[1].data||[];STATE='in';draw();devUnlock()},function(){STATE='error';MSG='Could not load your account.';draw()})}
  /* ---------- signing in and out ---------- */
  function signIn(provider){if(!SB)return;MSG='';SB.auth.signInWithOAuth({provider:provider,options:{redirectTo:location.origin+location.pathname+'#account'}}).then(function(r){if(r.error){MSG=r.error.message;draw()}})}
- function signOut(){if(SB)SB.auth.signOut().then(function(){USER=null;PROF=null;STATS=[];STATE='out';TAB='profile';draw()})}
+ function signOut(){if(SB)SB.auth.signOut().then(function(){devLock();USER=null;PROF=null;STATS=[];STATE='out';TAB='profile';draw()})}
  /* ---------- after each match: save it ---------- */
  var orig=window.bbShowResults;if(orig)window.bbShowResults=function(d){var r=orig.apply(this,arguments);try{record(d)}catch(x){}return r};
  function record(d){if(!SB||!USER||!PROF||!d)return;var SL=d.slots||{b:[0],r:[]},team=(SL.r||[]).indexOf(0)>=0?'r':'b',me=Math.round(team==='r'?d.red:d.blue),op=Math.round(team==='r'?d.blue:d.red);
