@@ -1,10 +1,12 @@
 /* ACCESS: the game is open to everyone. Only two places are kept private, and they use game accounts (not passwords):
    - /itd/   Into the Deep (not released yet): developers get the live one, beta testers the beta build's copy.
    - /beta/  the frozen beta tester build: beta testers and developers.
+   - /dev/   developer-only game files (robots still in development, like 12808): developers only. Everyone else gets a plain 404,
+             so the files can't be found or downloaded. The game loads them itself once a developer has signed in (js/account.js).
    Signing in on the Account screen and pressing "Open Into the Deep" or "Open beta build" calls api/itd-pass.js, which
    checks the account's role with Supabase and sets a signed cookie (bb_itd). This runs on Vercel's servers before any
    file is sent, so it can't be skipped from the browser. Needs ITD_SECRET (and the Supabase keys) set on Vercel. */
-export const config={matcher:['/itd/:path*','/itd','/beta/:path*','/beta']};
+export const config={matcher:['/itd/:path*','/itd','/beta/:path*','/beta','/dev/:path*','/dev']};
 
 function cookie(req,name){const m=(req.headers.get('cookie')||'').match(new RegExp('(?:^|;\\s*)'+name+'=([^;]*)'));return m?decodeURIComponent(m[1]):''}
 const go=()=>new Response(null,{headers:{'x-middleware-next':'1'}});/* let the request through */
@@ -17,6 +19,7 @@ async function pass(req){const sec=process.env.ITD_SECRET||'',v=cookie(req,'bb_i
 export default async function middleware(req){
  const url=new URL(req.url),p=url.pathname,itd=/^\/(beta\/)?itd(\/|$)/.test(p),role=await pass(req);
  if(role==='developer')return go();
+ if(/^\/dev(\/|$)/.test(p))return new Response('Not found',{status:404,headers:{'Content-Type':'text/plain','Cache-Control':'no-store'}});/* developer-only files: not even a sign-in page */
  if(role==='beta'){if(itd&&!p.startsWith('/beta/'))return new Response(null,{headers:{'x-middleware-rewrite':new URL('/beta'+p+url.search,req.url).toString()}});return go()}
  return page(itd)}
 

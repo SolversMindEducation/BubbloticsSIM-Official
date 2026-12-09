@@ -1,11 +1,11 @@
 /* ROBOT CARDS: wherever you choose a robot (match settings, events, season, online lobbies and events), the choice is a row of robot cards instead of a drop-down */
-(function(){var RB=[['35858','Bubblebee','Bubblotics \u00b7 FTC'],['35857','Bubbleworks','FTC'],['118','Everybot','Robonauts \u00b7 FRC'],['36077','Supernova','FTC'],['11329','ICE Robotics','FTC'],['22242','Murphy\u2019s Law','Alpha Dogs Omega \u00b7 FTC'],['19705','Vespa','WXYZ \u00b7 FTC'],['28333','Alpha Lab','FTC'],['22261','Hornet Blue','FTC']];
+(function(){var RB=[['35858','Bubblebee','Bubblotics \u00b7 FTC'],['35857','Bubbleworks','FTC'],['118','Everybot','Robonauts \u00b7 FRC'],['36077','Supernova','FTC'],['11329','ICE Robotics','FTC'],['22242','Murphy\u2019s Law','Alpha Dogs Omega \u00b7 FTC'],['19705','Vespa','WXYZ \u00b7 FTC'],['28333','Alpha Lab','FTC'],['22261','Hornet Blue','FTC'],['12808','RevAmped','RevAmped Robotics \u00b7 FTC']];
  /* PACKS: robots come in packs. You pick a pack first (its card has room for a cover image), then a robot from it; "Packs" goes back */
- var PACKS=[{n:'Canadian Pack',r:[5,1,0,3,7]},{n:'Indiana Pack',r:[4]},{n:'Chinese Pack',r:[6]},{n:'Texas Pack',r:[2]},{n:'New Jersey Pack',r:[8]}];
+ var PACKS=[{n:'Canadian Pack',r:[5,1,0,3,7]},{n:'Indiana Pack',r:[4]},{n:'Chinese Pack',r:[6]},{n:'Texas Pack',r:[2]},{n:'New Jersey Pack',r:[8]},{n:'Oregon Pack',r:[9],dev:1}];/* Oregon Pack (12808) is developer-only: hidden unless a developer is signed in, and only where the list offers it (not online) */
  function packOf(v){for(var k=0;k<PACKS.length;k++)if(PACKS[k].r.indexOf(+v)>=0)return k;return 0}
  function build(sel,box){if(box.dataset.pack==null)box.dataset.pack='';draw(sel,box)}
  function draw(sel,box){box.innerHTML='';var pk=box.dataset.pack;box.classList.toggle('packs',pk==='');if(box.closest&&box.closest('#bbStrip')){var mn=document.getElementById('bbmenu');if(mn)mn.classList.toggle('packpick',pk==='')}/* while choosing a pack, match settings step aside and the packs get the whole width */
-  if(pk===''){PACKS.forEach(function(P,k){var c=document.createElement('button');c.type='button';c.className='rpack';c.dataset.k=String(k);
+  if(pk===''){PACKS.forEach(function(P,k){if(P.dev&&!sel.querySelector('option[value="'+P.r[0]+'"]'))return;var c=document.createElement('button');c.type='button';c.className='rpack';c.dataset.k=String(k);if(P.dev)c.setAttribute('data-dev','');
     c.innerHTML='<span class="rpimg" aria-hidden="true"></span><b>'+P.n+'</b><small>'+P.r.map(function(i){return RB[i][0]}).join(' · ')+'</small><em>'+P.r.length+' robot'+(P.r.length>1?'s':'')+'</em>';
     c.setAttribute('aria-label',P.n+': '+P.r.map(function(i){return RB[i][0]+' '+RB[i][1]}).join(', '));
     c.addEventListener('click',function(){box.dataset.pack=String(k);draw(sel,box)});box.appendChild(c)});sync(sel,box);return}

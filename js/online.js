@@ -1,7 +1,7 @@
 /* ONLINE: lobby browser, lobby room and match traffic, talking to the Bubblotics lobby server */
 (function(){
  function $(i){return document.getElementById(i)}if(!$('onList'))return;
- var ORDER={'1v1':['b1','r1'],'1v2':['b1','r1','r2'],'2v1':['b1','b2','r1'],'2v2':['b1','b2','r1','r2']},SLN={b1:'Blue 1',b2:'Blue 2',r1:'Red 1',r2:'Red 2'},RB=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Murphy\u2019s Law','19705 Vespa','28333 Alpha Lab','22261 Hornet Blue'],DN={easy:'Easy',normal:'Normal',hard:'Hard',impossible:'Impossibly impossible'};
+ var ORDER={'1v1':['b1','r1'],'1v2':['b1','r1','r2'],'2v1':['b1','b2','r1'],'2v2':['b1','b2','r1','r2']},SLN={b1:'Blue 1',b2:'Blue 2',r1:'Red 1',r2:'Red 2'},RB=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Murphy\u2019s Law','19705 Vespa','28333 Alpha Lab','22261 Hornet Blue','12808 RevAmped'],DN={easy:'Easy',normal:'Normal',hard:'Hard',impossible:'Impossibly impossible'};
  var WS=null,ME={id:null},LOB=null,N={snapT:0,inT:0,pingT:0,lastIn:'',lastInT:0};
  var SV={};try{SV=JSON.parse(localStorage.getItem('bb_net')||'{}')||{}}catch(x){}
  var DEFURL='bubblotics-sim.onrender.com';if(!SV.name)SV.name='Player'+Math.floor(100+Math.random()*900);$('onName').value=SV.name;$('onUrl').value=SV.url||DEFURL;
@@ -90,7 +90,7 @@
   L.forEach(function(t){var row=document.createElement('div');row.className='lb row';row.innerHTML='<span><span class="nm"></span><br><span class="meta"></span></span><span class="acts"><button type="button" class="jn">Sign up</button></span>';row.querySelector('.nm').textContent=t.name;
    row.querySelector('.meta').textContent='host '+t.host+' \u00b7 '+t.n+' player'+(t.n===1?'':'s')+' \u00b7 '+t.per+' matches each \u00b7 '+(t.status==='signup'?'sign-ups open':t.status==='quals'?'playing':'finished');var b=row.querySelector('.jn');b.disabled=t.status!=='signup';if(t.status!=='signup')b.textContent=t.status==='quals'?'Playing':'Done';
    b.addEventListener('click',function(){sendWS({t:'hello',name:myName()});sendWS({t:'tjoin',id:t.id,model:+$('otRobot').value})});box.appendChild(row)})}
- function drawTour(){if(!TOUR)return;var T=TOUR,me=ME.id,mineP=T.players[me],host=T.host===me,RN2=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Murphy\u2019s Law','19705 Vespa','28333 Alpha Lab','22261 Hornet Blue'];
+ function drawTour(){if(!TOUR)return;var T=TOUR,me=ME.id,mineP=T.players[me],host=T.host===me,RN2=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Murphy\u2019s Law','19705 Vespa','28333 Alpha Lab','22261 Hornet Blue','12808 RevAmped'];
   $('otTitle').textContent=T.name;$('otInfo').textContent='Online event \u00b7 host '+T.hostName+' \u00b7 '+({signup:'sign-ups open',quals:'qualifications',sel:'alliance selection',po:'playoffs',done:'finished'}[T.status]||T.status)+(mineP?' \u00b7 your robot: '+RN2[mineP.model]:'');
   $('otStart').style.display=host&&T.status==='signup'?'':'none';var cur=T.cur!=null?T.sched[T.cur]:null,inCur=cur&&cur.red.concat(cur.blue).indexOf(me)>=0;
   $('otReady').style.display=cur&&cur.state==='call'&&inCur&&!T.ready[me]?'':'none';$('otLeave').textContent=T.status==='signup'?'Leave event':'Back';
@@ -121,7 +121,7 @@
   addEventListener('keydown',function(e){if(OEV.hidden||e.key!=='Escape')return;e.preventDefault();e.stopImmediatePropagation();$('oevBack').click()},true);return OEV}
  function oevSync(){var M=$('bbmenu'),on=!!(TOUR&&window.bbMenu&&bbMenu.st.screen==='otour'&&M&&!M.hidden&&!window.BBNET_ON);if(on||OEV){oevBuild().hidden=!on;if(on)oevDraw()}}
  function clk(ms){var l=Math.max(0,Math.ceil(ms/1000));return Math.floor(l/60)+':'+('0'+l%60).slice(-2)}
- function oevDraw(){if(!OEV||OEV.hidden||!TOUR)return;var T=TOUR,me=ME.id,host=T.host===me,RN2=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Murphy\u2019s Law','19705 Vespa','28333 Alpha Lab','22261 Hornet Blue'],nm=function(x){return esc2(tName(x))};
+ function oevDraw(){if(!OEV||OEV.hidden||!TOUR)return;var T=TOUR,me=ME.id,host=T.host===me,RN2=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Murphy\u2019s Law','19705 Vespa','28333 Alpha Lab','22261 Hornet Blue','12808 RevAmped'],nm=function(x){return esc2(tName(x))};
   if(OSTAT!==T.status){OSTAT=T.status;OTAB=T.status==='sel'?'alli':(T.status==='po'||T.status==='done')?'play':'rank'}
   var cur=T.cur!=null?T.sched[T.cur]:null,inCur=cur&&cur.red.concat(cur.blue).indexOf(me)>=0,Q=T.sched.filter(function(m){return m.kind!=='po'}),pl=Q.filter(function(m){return m.res}).length,mine=T.players[me];
   $('oevTitle').textContent=T.name;
