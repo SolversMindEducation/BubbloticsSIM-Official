@@ -68,12 +68,13 @@
  function setSel(id,v,ev){var e=$(id);if(!e)return;e.value=v;e.dispatchEvent(new Event(ev))}
  function chip(){}
  $('bbMode').addEventListener('change',chip);
- var ROBOTS=[{n:'35858',name:'Bubblotics',sub:'FTC Team 35858'},{n:'35857',name:'Bubbleworks',sub:'FTC Team 35857'},{n:'118',name:'Everybot',sub:'FRC Team 118'},{n:'36077',name:'Supernova',sub:'FTC Team 36077'},{n:'11329',name:'ICE Robotics',sub:'FTC Team 11329'},{n:'22242',name:'Murphy\u2019s Law',sub:'Alpha Dogs Omega, FTC Team 22242'},{n:'19705',name:'Vespa',sub:'WXYZ, FTC Team 19705'},{n:'28333',name:'Alpha Lab',sub:'FTC Team 28333'},{n:'22261',name:'Hornet Blue',sub:'FTC Team 22261'},{n:'12808',name:'RevAmped',sub:'RevAmped Robotics, FTC Team 12808'}];/* 12808 is last on purpose: it's developer-only, so players just see the first nine */
+ var ROBOTS=[{n:'35858',name:'Bubblotics',sub:'FTC Team 35858'},{n:'35857',name:'Bubbleworks',sub:'FTC Team 35857'},{n:'118',name:'Everybot',sub:'FRC Team 118'},{n:'36077',name:'Supernova',sub:'FTC Team 36077'},{n:'11329',name:'ICE Robotics',sub:'FTC Team 11329'},{n:'22242',name:'Murphy\u2019s Law',sub:'Alpha Dogs Omega, FTC Team 22242'},{n:'19705',name:'Vespa',sub:'WXYZ, FTC Team 19705'},{n:'28333',name:'Alpha Lab',sub:'FTC Team 28333'},{n:'22261',name:'Hornet Blue',sub:'FTC Team 22261'},{n:'12808',name:'RevAmped',sub:'RevAmped Robotics, FTC Team 12808'},{n:'39607',name:'OwObotics',sub:'FTC Team 39607'}];/* 12808 (9) is developer-only: the carousel order (ORD) puts it last, after 39607 (10) */
  var WANT9=false;/* a developer who last picked 12808 gets it back once their developer files load */
- st.model=0;try{var mv=localStorage.getItem('bb_model');if(mv==='1'||mv==='2'||mv==='3'||mv==='4'||mv==='5'||mv==='6'||mv==='7'||mv==='8')st.model=+mv;if(mv==='9')WANT9=true}catch(x){}
- function nVis(){return window.BB_DEV?ROBOTS.length:ROBOTS.length-1}/* robots players can pick: 12808 only for developers */
- function setModel(i,save){var nv=nVis();st.model=((i%nv)+nv)%nv;CURM=st.model;var R=ROBOTS[st.model];$('bbNum').textContent=R.n;$('bbRName').textContent=R.name;$('bbRSub').textContent=R.sub;$('bbCount').textContent=(st.model+1)+'/'+nVis();var dts=$('bbDots');while(dts.children.length<ROBOTS.length){var nd=document.createElement('i');if(dts.children.length===9)nd.setAttribute('data-dev','');dts.appendChild(nd)}while(dts.children.length>ROBOTS.length)dts.removeChild(dts.lastChild);/* one dot per robot */[].slice.call(dts.children).forEach(function(d,j){d.classList.toggle('on',j===st.model)});$('bbRobot').value=String(st.model);if(save)try{localStorage.setItem('bb_model',String(st.model))}catch(x){}}
- $('bbPrev').addEventListener('click',function(){setModel(st.model-1,true)});$('bbNext').addEventListener('click',function(){setModel(st.model+1,true)});
+ st.model=0;try{var mv=localStorage.getItem('bb_model');if(mv==='1'||mv==='2'||mv==='3'||mv==='4'||mv==='5'||mv==='6'||mv==='7'||mv==='8')st.model=+mv;if(mv==='10')st.model=10;if(mv==='9')WANT9=true}catch(x){}
+ function ORD(){var o=[0,1,2,3,4,5,6,7,8,10];if(window.BB_DEV)o.push(9);return o}/* the robots players can pick, in carousel order: 12808 (9) only for developers, and always last */
+ function stepM(d,save){var O=ORD(),p=Math.max(0,O.indexOf(st.model));setModel(O[(p+d+O.length)%O.length],save)}
+ function setModel(i,save){var O=ORD();if(O.indexOf(i)<0)i=0;st.model=i;CURM=st.model;var R=ROBOTS[st.model];$('bbNum').textContent=R.n;$('bbRName').textContent=R.name;$('bbRSub').textContent=R.sub;$('bbCount').textContent=(O.indexOf(st.model)+1)+'/'+O.length;var dts=$('bbDots');while(dts.children.length<ROBOTS.length){var nd=document.createElement('i');if(dts.children.length===ROBOTS.length-1)nd.setAttribute('data-dev','')/* the last dot is 12808's */;dts.appendChild(nd)}while(dts.children.length>ROBOTS.length)dts.removeChild(dts.lastChild);/* one dot per robot */[].slice.call(dts.children).forEach(function(d,j){d.classList.toggle('on',j===O.indexOf(st.model))});$('bbRobot').value=String(st.model);if(save)try{localStorage.setItem('bb_model',String(st.model))}catch(x){}}
+ $('bbPrev').addEventListener('click',function(){stepM(-1,true)});$('bbNext').addEventListener('click',function(){stepM(1,true)});
  $('bbRobot').addEventListener('change',function(){setModel(+$('bbRobot').value,true)});
  setModel(st.model);
  window.addEventListener('bbdev',function(){if(window.BB_DEV&&WANT9){WANT9=false;setModel(9,false)}else setModel(st.model,false)});/* developer files loaded (or signed out): show or hide 12808 */
@@ -83,7 +84,7 @@
   function fade(fn){FD.forEach(function(id){var e=$(id);if(e){e.style.transition='opacity .8s ease';e.style.opacity='0'}});setTimeout(function(){fn();FD.forEach(function(id){var e=$(id);if(e)e.style.opacity='1'})},800)}
   function back(){if(!away)return;away=false;var sv=0;try{sv=+(localStorage.getItem('bb_model')||0)}catch(x){}setModel(sv,false)}
   ['pointerdown','keydown','wheel'].forEach(function(ev){addEventListener(ev,function(){last=Date.now();back()},true)});addEventListener('pointermove',function(){last=Date.now()},true);
-  setInterval(function(){if(M.hidden||st.screen!=='main'||document.hidden){if(st.screen!=='main')back();last=Date.now();return}if(Date.now()-last<15000)return;last=Date.now();fade(function(){away=true;setModel(st.model+1,false)})},1000)})();
+  setInterval(function(){if(M.hidden||st.screen!=='main'||document.hidden){if(st.screen!=='main')back();last=Date.now();return}if(Date.now()-last<15000)return;last=Date.now();fade(function(){away=true;stepM(1,false)})},1000)})();
  /* which robot each AI drives, remembered per match type */
  var SLOTS={'2v0':['Partner'],'1v1':['Red 1'],'1v2':['Red 1','Red 2'],'2v1':['Partner','Red 1'],'2v2':['Partner','Red 1','Red 2'],'3v3':['Partner 1','Partner 2','Red 1','Red 2','Red 3']},AIM={};
  try{AIM=JSON.parse(localStorage.getItem('bb_aimodels')||'{}')||{}}catch(x){AIM={}}
@@ -115,7 +116,7 @@
  addEventListener('keydown',function(e){if(window.BB_LBASK)return;/* typing a name for the leaderboard */
   if(M.hidden){if(e.key==='Escape'&&!document.fullscreenElement){e.preventDefault();openPause()}return}
   if(e.key==='Escape'){e.preventDefault();back();return}
-  if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!(document.activeElement&&/^(SELECT|INPUT)$/.test(document.activeElement.tagName))&&document.activeElement!==$('bbbot')&&!/^(settings|leaderboard|mods|games)$/.test(st.screen)){e.preventDefault();setModel(st.model+(e.key==='ArrowRight'?1:-1),true);return}
+  if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!(document.activeElement&&/^(SELECT|INPUT)$/.test(document.activeElement.tagName))&&document.activeElement!==$('bbbot')&&!/^(settings|leaderboard|mods|games)$/.test(st.screen)){e.preventDefault();stepM(e.key==='ArrowRight'?1:-1,true);return}
   if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
   var a=document.activeElement;if(a&&/^(SELECT|INPUT)$/.test(a.tagName))return;
   var L=items();if(!L.length)return;e.preventDefault();var i=L.indexOf(M.querySelector('.bbscr.on .bbitem.sel'));
@@ -158,7 +159,7 @@
   var hT=0;function frame(t){raf=requestAnimationFrame(frame);if(t-hT>500){hT=t;try{heal(t)}catch(x){}}var dt=Math.min(.05,(t-(last||t))/1000);last=t;if(!drag)ang+=dt*.32;
    var W=cv.clientWidth,Hh=cv.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!W||!Hh)return;
    if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(Hh*dpr)){cv.width=c2.width=c3.width=Math.round(W*dpr);cv.height=c2.height=c3.height=Math.round(Hh*dpr)}tt+=dt;
-   if(S){if(!S.m)S.m=[{vao:S.vao,n:S.n,c:S.c0},undefined,undefined,undefined,undefined,undefined,undefined];if(S.m[CURM]===undefined)S.m[CURM]=buildM(CURM===2?BBSIM.gld3:CURM===3?BBSIM.gld4:CURM===4?BBSIM.gld5:CURM===5?BBSIM.gld6:CURM===6?BBSIM.gld7:CURM===7?BBSIM.gld8:CURM===8?BBSIM.gld9:CURM===9?BBSIM.gld10:BBSIM.gld2)}
+   if(S){if(!S.m)S.m=[{vao:S.vao,n:S.n,c:S.c0},undefined,undefined,undefined,undefined,undefined,undefined];if(S.m[CURM]===undefined)S.m[CURM]=buildM(CURM===2?BBSIM.gld3:CURM===3?BBSIM.gld4:CURM===4?BBSIM.gld5:CURM===5?BBSIM.gld6:CURM===6?BBSIM.gld7:CURM===7?BBSIM.gld8:CURM===8?BBSIM.gld9:CURM===9?BBSIM.gld10:CURM===10?BBSIM.gld11:BBSIM.gld2)}
    var MC=S&&S.m&&(S.m[CURM]||S.m[0]).c;/* spin around the model's own middle, so it stays centred in the bubble as it turns */
    var T=MC?[MC[0],MC[1],MC[2]]:CURM===2?[0,.27,0]:CURM?[0,.15,0]:[.075,.2,0],R=CURM===2?2.6:2.45,el=.36,eye=[T[0]+R*Math.cos(ang)*Math.cos(el),T[1]+R*Math.sin(el),T[2]+R*Math.sin(ang)*Math.cos(el)];
    var f=nz(sub(T,eye)),s=nz(cr(f,[0,1,0])),u=cr(s,f);
