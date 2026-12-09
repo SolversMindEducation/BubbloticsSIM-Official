@@ -10,12 +10,12 @@
  var ROB=[['35858','Bubblebee'],['35857','Bubbleworks'],['118','Everybot'],['36077','Supernova'],['11329','ICE'],['22242','Murphy’s Law'],['19705','Vespa'],['28333','Alpha Lab'],['22261','Hornet Blue'],['12808','RevAmped'],['39607','OwObotics']],RN={};ROB.forEach(function(r){RN[r[0]]=r[1]});
  var SB=null,USER=null,PROF=null,STATS=[],TAB='profile',STATE='loading',MSG='';
  /* DEVELOPER BUILD. Robots still in development (12808 RevAmped) live in /dev/, which the website only serves to developer accounts
-    (middleware.js; everyone else gets a 404). When a developer signs in, get the signed pass cookie (api/itd-pass.js), then load the
+    (middleware.js; everyone else gets a 404). Files marked beta:1 below are released to beta tester accounts too. When a developer signs in, get the signed pass cookie (api/itd-pass.js), then load the
     file; it calls bbDevReady, which shows everything marked data-dev (robot lists, the menu dot, the Oregon Pack). Players never see them. */
- var DEVF=['dev/robot-12808.js'],devLoading=false;
+ var DEVF=[{f:'dev/robot-12808.js',beta:1}],devLoading=false;/* beta:1 = released to beta testers too (middleware.js BETADEV lets them load it) */
  window.bbDevReady=function(){window.BB_DEV=true;document.body.classList.add('bbdev');try{window.dispatchEvent(new Event('bbdev'))}catch(x){}};
- function devLoad(){if(devLoading||window.BB_DEV)return;devLoading=true;DEVF.forEach(function(f){var s=document.createElement('script');s.src=f+'?v='+(window.BB_VERSION||'');s.onerror=function(){devLoading=false};document.body.appendChild(s)})}
- function devUnlock(){if(!PROF||PROF.role!=='developer'||!SB)return;if(window.BB_DEV){document.body.classList.add('bbdev');return}
+ function devLoad(){if(devLoading||window.BB_DEV)return;devLoading=true;DEVF.filter(function(d){return PROF&&(PROF.role==='developer'||d.beta)}).forEach(function(d){var f=d.f,s=document.createElement('script');s.src=f+'?v='+(window.BB_VERSION||'');s.onerror=function(){devLoading=false};document.body.appendChild(s)})}
+ function devUnlock(){if(!PROF||(PROF.role!=='developer'&&PROF.role!=='beta')||!SB)return;/* developers, and beta testers for the robots released to them */if(window.BB_DEV){document.body.classList.add('bbdev');return}
   if(location.protocol==='file:'){devLoad();return}
   SB.auth.getSession().then(function(r){var tok=r.data&&r.data.session?r.data.session.access_token:'';return fetch('/api/itd-pass',{method:'POST',headers:{Authorization:'Bearer '+tok}})}).then(function(r){if(r.ok)devLoad()}).catch(function(){})}
  function devLock(){document.body.classList.remove('bbdev');window.BB_DEV=false;try{window.dispatchEvent(new Event('bbdev'))}catch(x){}}
