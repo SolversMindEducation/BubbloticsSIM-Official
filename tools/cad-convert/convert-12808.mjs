@@ -2,7 +2,8 @@
    game frame x forward, y up, z right; origin at the centre between the four wheels, on the floor.
    Part flags (stored as the vertex alpha byte the shader reads):
      8/16/24/32 the four mecanum wheels (front-left, front-right, back-left, back-right)
-     0 fixed (the shooter is fixed: the robot turns to aim).
+     1 the turret (all of "Assembly 1" on the ring on top); at turret zero in the CAD its shooter faces the robot's left (-z)
+     0 fixed
    Run: MINSZ=0.012 node convert-12808.mjs 12808.glb out.b64 240000 */
 import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {uninstance} from '@gltf-transform/functions';import draco3d from 'draco3d';import {MeshoptSimplifier,MeshoptDecoder} from 'meshoptimizer';import fs from 'fs';
 await MeshoptSimplifier.ready;await MeshoptDecoder.ready;
@@ -29,6 +30,8 @@ const C=[0,0];HUB.forEach(p=>{C[0]+=p.c[0]/HUB.length;C[1]+=p.c[2]/HUB.length});
 for(const p of parts){for(let i=0;i<p.V.length;i+=3){p.V[i]-=C[0];p.V[i+1]-=FY;p.V[i+2]-=C[1]}p.mn=[p.mn[0]-C[0],p.mn[1]-FY,p.mn[2]-C[1]];p.mx=[p.mx[0]-C[0],p.mx[1]-FY,p.mx[2]-C[1]];p.c=[p.c[0]-C[0],p.c[1]-FY,p.c[2]-C[1]]}
 const WC={},WF={fl:8,fr:16,bl:24,br:32};
 for(const p of parts){if(/Wheels <\d+>/.test(p.grp)){const k=(p.c[0]>0?'f':'b')+(p.c[2]<0?'l':'r');p.flag=WF[k];if(/Wheel Core/.test(p.name))WC[k]=p.c}}
+for(const p of parts)if(/^Assembly 1/.test(p.grp))p.flag=1;/* the turret: everything on the ring on top (shooter, flywheels, hood, servos) */
+const TR=parts.filter(p=>p.flag===1&&/^Part 5[4-7]$/.test(p.name));if(TR.length)console.log('turret ring centre',((Math.min(...TR.map(p=>p.mn[0]))+Math.max(...TR.map(p=>p.mx[0])))/2).toFixed(4),((Math.min(...TR.map(p=>p.mn[2]))+Math.max(...TR.map(p=>p.mx[2])))/2).toFixed(4));
 console.log('floor',FY.toFixed(4),'| centre',C.map(v=>v.toFixed(4)).join(','),'| wheel parts',WP.length);
 const sh=parts.filter(p=>/^Assembly 1/.test(p.grp));if(sh.length){const b=[0,1,2].map(a=>Math.min(...sh.map(p=>p.mn[a]))).concat([0,1,2].map(a=>Math.max(...sh.map(p=>p.mx[a]))));console.log('shooter box',b.map(v=>v.toFixed(3)).join(' '))}
 /* the mecanum rollers are thousands of tiny separate pieces the simplifier can't merge: cluster their vertices onto a 3.5 mm grid instead */
