@@ -184,7 +184,7 @@ declare
   v_key  text := lower(v_name);
   v_old  integer;
 begin
-  if p_board !~ '^((solo|2v0|1v1|1v2|2v1|2v2):(35858|35857|118|36077|11329|22242|19705|28333|22261|12808)|itd:11329)$' then  -- BIOBUZZ boards, and Into the Deep's (itd/lb.js)
+  if p_board !~ '^((solo|2v0|1v1|1v2|2v1|2v2):(35858|35857|118|36077|11329|22242|19705|28333|22261|12808|39607)|itd:11329)$' then  -- BIOBUZZ boards, and Into the Deep's (itd/lb.js)
     raise exception 'unknown board';
   end if;
   if length(v_name) < 1 or length(v_name) > 20 or v_name !~ '^[A-Za-z0-9 _.\-]+$' then

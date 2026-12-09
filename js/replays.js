@@ -3,7 +3,7 @@
    File downloads it as a .bbreplay you can send to someone, and "Open a replay file" loads one. */
 (function(){
  var M=document.getElementById('bbmenu');if(!M||!window.BBSIM||!BBSIM.replay)return;function $(i){return document.getElementById(i)}
- var KEEP=40,NAMES=['35858','35857','118','36077','11329','22242','19705','28333','22261','12808'],RN={35858:'Bubblebee',35857:'Bubbleworks',118:'Everybot',36077:'Supernova',11329:'ICE',22242:'Murphy’s Law',19705:'Vespa',28333:'Alpha Lab',22261:'Hornet Blue',12808:'RevAmped'};
+ var KEEP=40,NAMES=['35858','35857','118','36077','11329','22242','19705','28333','22261','12808','39607'],RN={35858:'Bubblebee',35857:'Bubbleworks',118:'Everybot',36077:'Supernova',11329:'ICE',22242:'Murphy’s Law',19705:'Vespa',28333:'Alpha Lab',22261:'Hornet Blue',12808:'RevAmped',39607:'OwObotics'};
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  /* ---------- storage ---------- */
  var dbp=null;function db(){if(dbp)return dbp;dbp=new Promise(function(ok,no){try{var r=indexedDB.open('bb-replays',1);r.onupgradeneeded=function(){var d=r.result;if(!d.objectStoreNames.contains('rp')){var s=d.createObjectStore('rp',{keyPath:'id'});s.createIndex('at','at')}};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}}catch(e){no(e)}});return dbp}

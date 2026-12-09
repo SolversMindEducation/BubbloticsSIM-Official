@@ -2,9 +2,10 @@
    game frame x forward, y up, z right; origin at the centre between the four wheels, on the floor.
    Part flags (stored as the vertex alpha byte the shader reads):
      8/16/24/32 the four mecanum wheels (front-left, front-right, back-left, back-right)
+     64 the flower mechanism (black arm plates and the bar across their tops; swings forward and down about the intake pivot)
      1 the turret (all of "Assembly 1" on the ring on top); at turret zero in the CAD its shooter faces the robot's left (-z)
      0 fixed
-   Run: MINSZ=0.012 node convert-12808.mjs 12808.glb out.b64 240000 */
+   Run: MINSZ=0.006 node convert-12808.mjs 12808.glb out.b64 400000 */
 import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {uninstance} from '@gltf-transform/functions';import draco3d from 'draco3d';import {MeshoptSimplifier,MeshoptDecoder} from 'meshoptimizer';import fs from 'fs';
 await MeshoptSimplifier.ready;await MeshoptDecoder.ready;
 const [,,IN,OUT,BUDGET='255000']=process.argv;const TARGET=+BUDGET,Q=16000,MINSZ=+(process.env.MINSZ||.012);
@@ -30,14 +31,16 @@ const C=[0,0];HUB.forEach(p=>{C[0]+=p.c[0]/HUB.length;C[1]+=p.c[2]/HUB.length});
 for(const p of parts){for(let i=0;i<p.V.length;i+=3){p.V[i]-=C[0];p.V[i+1]-=FY;p.V[i+2]-=C[1]}p.mn=[p.mn[0]-C[0],p.mn[1]-FY,p.mn[2]-C[1]];p.mx=[p.mx[0]-C[0],p.mx[1]-FY,p.mx[2]-C[1]];p.c=[p.c[0]-C[0],p.c[1]-FY,p.c[2]-C[1]]}
 const WC={},WF={fl:8,fr:16,bl:24,br:32};
 for(const p of parts){if(/Wheels <\d+>/.test(p.grp)){const k=(p.c[0]>0?'f':'b')+(p.c[2]<0?'l':'r');p.flag=WF[k];if(/Wheel Core/.test(p.name))WC[k]=p.c}}
-for(const p of parts)if(/^Assembly 1/.test(p.grp))p.flag=1;/* the turret: everything on the ring on top (shooter, flywheels, hood, servos) */
+for(const p of parts)if(/^Assembly 1/.test(p.grp))p.flag=1;
+for(const p of parts)if(p.grp===p.name&&(/^Part (3|5|62)$/.test(p.name)||(p.name==='Part 56'&&p.c[1]>.2)))p.flag=64;/* the flower mechanism: the two black arm plates each side and the bar across their tops; it pivots on the intake's bearings at x .172, y .128 */
+const FLP=parts.filter(p=>p.flag===64);console.log('flower parts',FLP.length,'box',[0,1,2].map(a=>Math.min(...FLP.map(p=>p.mn[a])).toFixed(3)).join(','),'..',[0,1,2].map(a=>Math.max(...FLP.map(p=>p.mx[a])).toFixed(3)).join(','));/* the turret: everything on the ring on top (shooter, flywheels, hood, servos) */
 const TR=parts.filter(p=>p.flag===1&&/^Part 5[4-7]$/.test(p.name));if(TR.length)console.log('turret ring centre',((Math.min(...TR.map(p=>p.mn[0]))+Math.max(...TR.map(p=>p.mx[0])))/2).toFixed(4),((Math.min(...TR.map(p=>p.mn[2]))+Math.max(...TR.map(p=>p.mx[2])))/2).toFixed(4));
 console.log('floor',FY.toFixed(4),'| centre',C.map(v=>v.toFixed(4)).join(','),'| wheel parts',WP.length);
 const sh=parts.filter(p=>/^Assembly 1/.test(p.grp));if(sh.length){const b=[0,1,2].map(a=>Math.min(...sh.map(p=>p.mn[a]))).concat([0,1,2].map(a=>Math.max(...sh.map(p=>p.mx[a]))));console.log('shooter box',b.map(v=>v.toFixed(3)).join(' '))}
 /* the mecanum rollers are thousands of tiny separate pieces the simplifier can't merge: cluster their vertices onto a 3.5 mm grid instead */
 function cluster(p,g){const map=new Map(),acc=[],rem=new Uint32Array(p.V.length/3);for(let i=0;i<p.V.length/3;i++){const k=Math.floor(p.V[i*3]/g)+','+Math.floor(p.V[i*3+1]/g)+','+Math.floor(p.V[i*3+2]/g);let j=map.get(k);if(j==null){j=acc.length;map.set(k,j);acc.push([0,0,0,0])}const a=acc[j];a[0]+=p.V[i*3];a[1]+=p.V[i*3+1];a[2]+=p.V[i*3+2];a[3]++;rem[i]=j}
  p.V=new Float32Array(acc.length*3);acc.forEach((a,j)=>{p.V[j*3]=a[0]/a[3];p.V[j*3+1]=a[1]/a[3];p.V[j*3+2]=a[2]/a[3]});const seen=new Set(),I=[];for(let t=0;t<p.I.length;t+=3){const a=rem[p.I[t]],b=rem[p.I[t+1]],c=rem[p.I[t+2]];if(a===b||b===c||a===c)continue;const k=[a,b,c].sort((x,y)=>x-y).join(',');if(seen.has(k))continue;seen.add(k);I.push(a,b,c)}p.I=new Uint32Array(I)}
-let CL=0;for(const p of parts)if(p.flag>=8&&p.flag<=32||p.I.length/3>5000){const b=p.I.length/3;cluster(p,p.flag>=8&&p.flag<=32?.003:.0025);CL+=b-p.I.length/3}/* and the other very dense meshes on a 2.5 mm grid */
+let CL=0;for(const p of parts)if(p.flag>=8&&p.flag<=32||p.I.length/3>5000){const b=p.I.length/3;cluster(p,p.flag>=8&&p.flag<=32?.003:.0015);CL+=b-p.I.length/3}/* and the other very dense meshes, on a 1.5 mm grid (finer than before, so the outside plates keep their shape) */
 console.log('clustered away',CL,'triangles');
 const total=parts.reduce((s,p)=>s+p.I.length/3,0);
 function build(ERR){let tris=0;const out=[];for(const p of parts){if(p.diag<MINSZ||p.I.length<3)continue;let I=p.I;if(I.length>36){const [r]=MeshoptSimplifier.simplify(I,p.V,3,36,ERR/Math.max(1e-6,MeshoptSimplifier.getScale(p.V,3)));if(r.length>=3)I=r}tris+=I.length/3;out.push({p,I})}return{out,tris}}

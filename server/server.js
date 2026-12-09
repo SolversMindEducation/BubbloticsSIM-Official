@@ -21,7 +21,7 @@ const clients = new Map();   // ws -> { id, name, lobby }
 const lobbies = new Map();   // id -> lobby
 
 const clean = (s, n) => String(s == null ? '' : s).replace(/[<>]/g, '').trim().slice(0, n);
-const model = (m) => (m >= 1 && m <= 8 ? m : 0);
+const model = (m) => ((m >= 1 && m <= 8) || m === 10 ? m : 0);
 function send(ws, o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 
 function publicInfo(L) {
@@ -76,13 +76,13 @@ function launch(T) {
   const m = T.sched[T.cur], humans = m.red.concat(m.blue).filter(x => typeof x === 'number');
   const present = humans.filter(pid => wsOf(pid) && (T.ready[pid] || Date.now() >= T.callEnd));
   if (!present.length) { // nobody showed up: the match is played out by AI (a simple simulated result)
-    const sc = () => Math.round(60 + Math.random() * 180), tp = () => Math.floor(Math.random() * 9);
+    const sc = () => Math.round(60 + Math.random() * 180), tp = () => [0,1,2,3,4,5,6,7,8,10][Math.floor(Math.random() * 10)];
     var rs1 = sc(), bs1 = sc(); if (m.kind === 'po' && rs1 === bs1) bs1++; m.res = { red: rs1, blue: bs1, rt: tp(), bt: tp(), br: null, sim: true, noshow: humans }; m.state = 'done'; T.cur = null; pushTour(T); setTimeout(() => nextMatch(T), 3000); return;
   }
   const runner = present[0], flip = m.red.indexOf(runner) >= 0, B = flip ? m.red : m.blue, R = flip ? m.blue : m.red;
   const order = [B[0] === runner ? B[0] : B[1], B[0] === runner ? B[1] : B[0], R[0], R[1]];
   const slots = {}; ['b1', 'b2', 'r1', 'r2'].forEach((sl, k) => { const x = order[k], p = typeof x === 'number' ? T.players[x] : null;
-    slots[sl] = p && present.indexOf(x) >= 0 ? { pid: x, name: p.name, model: p.model, ready: true } : { ai: p ? p.model : Math.floor(Math.random() * 9) }; });
+    slots[sl] = p && present.indexOf(x) >= 0 ? { pid: x, name: p.name, model: p.model, ready: true } : { ai: p ? p.model : [0,1,2,3,4,5,6,7,8,10][Math.floor(Math.random() * 10)] }; });
   const L = { id: 'T' + T.id + '-' + m.n, name: T.name + ' \u00b7 Q' + m.n, mode: '2v2', dif: 'normal', owner: runner, started: true, slots, spec: new Map(), tour: T.id, tn: m.n, flip };
   lobbies.set(L.id, L); m.state = 'live'; m.noshow = humans.filter(p => present.indexOf(p) < 0); m.flip = flip;
   present.forEach(pid => { const w = wsOf(pid), c = clients.get(w); if (c) c.lobby = L.id; send(w, { t: 'start', lobby: fullInfo(L), tour: { id: T.id, n: m.n } }); });
