@@ -2,8 +2,8 @@
    game frame x forward, y up, z right; origin at the centre between the four wheels, on the floor.
    Part flags (stored as the vertex alpha byte the shader reads):
      8/16/24/32 the four mecanum wheels (front-left, front-right, back-left, back-right)
-     64 the flower mechanism: the front of the intake (the white "Intake Pivot" plates, the roller bars and the spinners in front of them);
-        it turns about the steel hex shaft across the robot that the plates hang on (its bearings: the pivot in the CAD)
+     64 the flower mechanism: the pollen pusher (the SPLITBOT bar on its two side arms);
+        it turns about the short steel hex shafts at the front of the intake that the arms ride on
      1 the turret: the undershooter on the 66T pulley ring in the middle (450 degrees of travel)
      0 fixed
    Run: MINSZ=0.006 node convert-19450.mjs Main_stripped.glb out.b64 300000 */
@@ -33,9 +33,8 @@ const WGC=Object.values(WG).map(g=>[0,1,2].map(a=>(g.mn[a]+g.mx[a])/2)),C=[0,0];
 for(const p of parts){for(let i=0;i<p.V.length;i+=3){p.V[i]-=C[0];p.V[i+1]-=FY;p.V[i+2]-=C[1]}p.mn=[p.mn[0]-C[0],p.mn[1]-FY,p.mn[2]-C[1]];p.mx=[p.mx[0]-C[0],p.mx[1]-FY,p.mx[2]-C[1]];p.c=[p.c[0]-C[0],p.c[1]-FY,p.c[2]-C[1]]}
 const WC={},WF={fl:8,fr:16,bl:24,br:32};
 for(const p of parts){if(WRE.test(p.full)){const k=(p.c[0]>0?'f':'b')+(p.c[2]<0?'l':'r');p.flag=WF[k];WC[k]=WGC[Object.keys(WG).indexOf(p.full.match(WRE)[0])].map((v,a)=>v-(a===0?C[0]:a===1?FY:C[1]))}}
-/* the flower pivot: the long steel hex shaft across the drivebase that the intake's pivot plates hang on (its centre line) */
-const PV=parts.find(p=>/Drivebase <1> > 2106 Series Stainless Steel Rex Shaft/.test(p.full));const PX=PV.c[0],PY=PV.c[1];console.log('flower pivot x',PX.toFixed(4),'y',PY.toFixed(4));
-for(const p of parts)if((/^Main > Intake <1>/.test(p.full)&&p.mn[0]>PX-.012)||p.full==='Main > Linkage'||p.full==='Main > Part 1')p.flag=64;
+/* the flower pivot: the short steel hex shafts at the front of the intake that the pollen pusher's side arms turn on */const PV=parts.find(p=>/Intake <1> > 2106 Series Stainless Steel Rex Shaft <\d+>|Intake <1> > 2106 Series Stainless Steel Rex Shaft$/.test(p.full)&&p.mx[2]-p.mn[2]>.07);const PX=PV.c[0],PY=PV.c[1];console.log('flower pivot',PV.full,'x',PX.toFixed(4),'y',PY.toFixed(4));
+for(const p of parts)if(/^Main > Pollen Pusher V2 <1>/.test(p.full))p.flag=64;/* the SPLITBOT bar and its two side arms; the intake itself stays still */
 /* the turret: the undershooter parts on the 66T pulley ring (its centre is the turret axis), not the ball guides that run the length of the robot */
 const RING=parts.find(p=>/66T HTD Pulley/.test(p.name));const TX=RING.c[0],TZ=RING.c[2];console.log('turret axis x',TX.toFixed(4),'z',TZ.toFixed(4));
 for(const p of parts)if(/^Main > Undershooter V2 <1>/.test(p.full)&&!/Outer Guide|Middle Guide|Cover|Simplified Camera|Top Plate|Bloc 01/.test(p.full)&&Math.hypot(p.c[0]-TX,p.c[2]-TZ)<.12)p.flag=1;
