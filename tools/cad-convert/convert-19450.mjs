@@ -16,6 +16,7 @@ let toG=(x,y,z)=>[z,y,-x];/* CAD (Y up, front +Z, right -X) -> game (x forward, 
 const parts=[];let DROP=0;
 sc.traverse(nd=>{const m=nd.getMesh();if(!m)return;let c=nd,path=[];while(c){const n=c.getName();if(!/^occurrence|^mesh|^$/.test(n))path.unshift(n);c=c.getParentNode()}const nm=path[path.length-1]||'',grp=path.slice(1,3).join(' > '),full=path.join(' > ');
  if(/screw|Screw|Nut|nut |Washer|E-Clip|Shim|Pin$|Inner Race|Outer Race|^IR$|^OR$|LED|Sensor|Leads|Omni Wheel|Encoder|JST|Wheel Adaptor|A arm|A Arm|Quad Block|spring \(|Contact|MALE_|Pot \(|Board:|Plastic:|SheetMetal:|M[2-5] x|^pollen|^Origin Cube/i.test(nm)){DROP++;return}/* and the preloaded balls and the CAD's origin marker *//* small hardware and electronics: invisible at game scale */
+ if(/NiMH Battery/.test(full)){DROP++;return}/* the battery (and its lead out the back) is left out */
  const M=nd.getWorldMatrix();
  for(const pr of m.listPrimitives()){const pos=pr.getAttribute('POSITION'),ix=pr.getIndices(),n=pos.getCount(),V=new Float32Array(n*3),v=[0,0,0];
   for(let i=0;i<n;i++){pos.getElement(i,v);const w=[0,1,2].map(a=>M[a]*v[0]+M[4+a]*v[1]+M[8+a]*v[2]+M[12+a]),g=toG(w[0],w[1],w[2]);V[i*3]=g[0];V[i*3+1]=g[1];V[i*3+2]=g[2]}
