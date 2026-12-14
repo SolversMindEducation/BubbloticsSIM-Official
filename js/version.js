@@ -6,13 +6,14 @@
    number than the one this page was loaded with, it shows a notice with a Restart button that reloads the page.
    If a match is being played, the notice waits until the match is over or the menu is opened. */
 (function(){
- var V='4.11';window.BB_VERSION=V;
+ var V='1.0';window.BB_VERSION=V;
  var tag=document.createElement('div');tag.id='bbver';tag.textContent='v'+V;tag.title='Bubblotics Sim version '+V;
  var menu=document.getElementById('bbmenu');(menu||document.body).appendChild(tag);
  if(!/^https?:$/.test(location.protocol))return;/* opened as a file: nothing to check */
  var NEW=null,shown=false;
+/* any different number counts (not just a higher one): the numbering was reset to 1.0 at the 12808 release */
  function newer(a,b){var x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(var i=0;i<Math.max(x.length,y.length);i++){var d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false}
- function check(){fetch('/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&newer(j.version,V)){NEW=j.version;maybeShow()}}).catch(function(){})}
+ function check(){fetch('/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&String(j.version)!==V){NEW=j.version;maybeShow()}}).catch(function(){})}
  function busy(){try{var s=window.BBSIM&&BBSIM.net&&BBSIM.net.state?BBSIM.net.state():null;return !!(s&&s.run&&s.t<153&&!window.BBMENU_OPEN&&!(BBSIM.replay&&BBSIM.replay.state().on))}catch(e){return false}}
  function maybeShow(){if(!NEW||shown)return;if(busy()){setTimeout(maybeShow,3000);return}shown=true;
   var o=document.createElement('div');o.id='bbupd';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','bbupdT');
