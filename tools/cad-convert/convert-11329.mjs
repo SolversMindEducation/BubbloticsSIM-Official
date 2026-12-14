@@ -22,6 +22,7 @@ sc.traverse(nd=>{const m=nd.getMesh();if(!m)return;let pn='',c=nd;while(c){pn=c.
   if(blk)flag=101;/* the shot blocker: the clear wall and the moving half of its two slides */else if(bar)flag=64;else if(wheel){flag=cy<0?(cx>0?8:16):(cx>0?24:32)/* CAD -y is the front, CAD -x the right */}
   else if(!fixed&&(inShooter||(cz>TZ&&Math.hypot(cx-AX[0],cy-AX[1])<.075&&(inTurret||/Turret|shooter/i.test(pn)))||(cz>.329&&Math.hypot(cx-AX[0],cy-AX[1])<.075)))flag=1;
   const mat=pr.getMaterial(),cf=mat?mat.getBaseColorFactor():[.6,.6,.6,1];
+  if(flag===1&&/belt/i.test(pn))flag=0;/* the turret drive belt stays put: it runs from the fixed motor pulley round the bearing, it doesn't turn with the turret */
   parts.push({V,I:ix?Uint32Array.from(ix.getArray()):Uint32Array.from({length:n},(_,i)=>i),flag,col:[0,1,2].map(a=>Math.max(0,Math.min(255,Math.round(cf[a]*255)))),name:pn})}});
 /* weld vertices by position, measure each part */
 for(const p of parts){const n=p.V.length/3,map=new Map(),rem=new Uint32Array(n),NV=[];for(let i=0;i<n;i++){const k=Math.round(p.V[i*3]*1e4)+','+Math.round(p.V[i*3+1]*1e4)+','+Math.round(p.V[i*3+2]*1e4);let j=map.get(k);if(j==null){j=NV.length/3;map.set(k,j);NV.push(p.V[i*3],p.V[i*3+1],p.V[i*3+2])}rem[i]=j}
