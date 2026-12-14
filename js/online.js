@@ -1,7 +1,7 @@
 /* ONLINE: lobby browser, lobby room and match traffic, talking to the Bubblotics lobby server */
 (function(){
  function $(i){return document.getElementById(i)}if(!$('onList'))return;
- var ORDER={'1v1':['b1','r1'],'1v2':['b1','r1','r2'],'2v1':['b1','b2','r1'],'2v2':['b1','b2','r1','r2']},SLN={b1:'Blue 1',b2:'Blue 2',r1:'Red 1',r2:'Red 2'},RB=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Murphy\u2019s Law','19705 Vespa','28333 Alpha Lab','22261 Hornet Blue','12808 RevAmped','39607 owobotics'],ROPTS=function(){return [0,1,2,3,4,5,6,7,8,10,9].map(function(i){return '<option value="'+i+'"'+(i===9?' data-dev':'')+'>'+RB[i]+'</option>'}).join('')}/* every robot; 12808 only shows for developers and beta testers */,DN={easy:'Easy',normal:'Normal',hard:'Hard',impossible:'Impossibly impossible'};
+ var ORDER={'1v1':['b1','r1'],'1v2':['b1','r1','r2'],'2v1':['b1','b2','r1'],'2v2':['b1','b2','r1','r2']},SLN={b1:'Blue 1',b2:'Blue 2',r1:'Red 1',r2:'Red 2'},RB=['35858 Bubblebee','35857 Bubbleworks','118 Everybot','36077 Supernova','11329 ICE Robotics','22242 Murphy\u2019s Law','19705 Vespa','28333 Alpha Lab','22261 Hornet Blue','12808 RevAmped','39607 owobotics'],ROPTS=function(){return [0,1,2,3,4,5,6,7,8,10,9].map(function(i){return '<option value="'+i+'"'+'>'+RB[i]+'</option>'}).join('')}/* every robot */,DN={easy:'Easy',normal:'Normal',hard:'Hard',impossible:'Impossibly impossible'};
  var WS=null,ME={id:null},LOB=null,N={snapT:0,inT:0,pingT:0,lastIn:'',lastInT:0};
  var SV={};try{SV=JSON.parse(localStorage.getItem('bb_net')||'{}')||{}}catch(x){}
  var DEFURL='bubblotics-sim.onrender.com';if(!SV.name)SV.name='Player'+Math.floor(100+Math.random()*900);$('onName').value=SV.name;$('onUrl').value=SV.url||DEFURL;
