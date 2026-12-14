@@ -21,7 +21,7 @@ const clients = new Map();   // ws -> { id, name, lobby }
 const lobbies = new Map();   // id -> lobby
 
 const clean = (s, n) => String(s == null ? '' : s).replace(/[<>]/g, '').trim().slice(0, n);
-const model = (m) => ((m >= 1 && m <= 8) || m === 10 ? m : 0);
+const model = (m) => ((m >= 1 && m <= 10) ? m : 0); // 9 = 12808 RevAmped: players without its file see 35858
 function send(ws, o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 
 function publicInfo(L) {
