@@ -674,7 +674,9 @@ function aiInit(){hiveInit();if(!ROB0)ROB0={id:0,KS:KS,IN:IN,TS:TS,RMS:RMS,LFT:L
   if(!after){var dt=Math.min(.1,I.tbT?(now-I.tbT)/1000:0);I.tbT=now;I.tbK=1-Math.exp(-dt*9);I.tbf=(I.tbf||0)+1}var kk=I.tbK||1,seen=frontSeen(K);
   I.stored.forEach(function(b,k){var p=T[Math.min(k,T.length-1)],drawNow=!after&&seen;/* only drawn when you can see into the intake: from behind or the sides the robot hides them */
    if(!after){var ty=p[1]+(k>=T.length?(k-T.length+1)*2*b.r:0);if(b.tbr!==r||b.tlx==null||b.tbs!==I.tbf-1){b.tbr=r;var e=T[T.length-1];b.tlx=e[0];b.tly=e[1];b.tlz=e[2]}b.tbs=I.tbf;b.tlx+=(p[0]-b.tlx)*kk;b.tly+=(ty-b.tly)*kk;b.tlz+=(p[2]-b.tlz)*kk}
-   if(!drawNow)return;b.x=K.x+b.tlx*cs+b.tlz*sn;b.z=K.z-b.tlx*sn+b.tlz*cs;b.y=b.tly;heldDraw(b,sc)})}
+   if(!drawNow)return;b.x=K.x+b.tlx*cs+b.tlz*sn;b.z=K.z-b.tlx*sn+b.tlz*cs;b.y=b.tly;HD.push(b)});
+  /* the balls inside: all drawn into the ball atlas first, then one copy, then painted (one copy per ball was very slow on Windows) */if(HD.length){if(QL<2&&BIM){HD.forEach(function(b){bimPrep(b,sc)});bimSync()}HD.forEach(function(b){heldDraw(b,sc)});HD.length=0}}
+ var HD=[];
  /* robot shadow: a flat dark oval normally; with shaders on a soft contact shadow that fades out at the edges, pushed a little away from the light */
  function softShadow(x,y,ppm){tc.save();/* soft, blurred contact shadow (one gradient: cheap enough to always use) */tc.translate(x+.04*ppm,y+.03*ppm);tc.scale(1,.56);var g=tc.createRadialGradient(0,0,0,0,0,.38*ppm);g.addColorStop(0,'rgba(0,0,0,.42)');g.addColorStop(.55,'rgba(0,0,0,.24)');g.addColorStop(1,'rgba(0,0,0,0)');tc.fillStyle=g;tc.beginPath();tc.arc(0,0,.42*ppm,0,6.2832);tc.fill();tc.restore()}
  function aiMesh(r){var K=r.KS,q0=[0,0,0],q1=[0,0,0];pj(K.x,0,K.z,q0);if(q0[0]<NEAR+.05)return true;pj(K.x+.5,0,K.z,q1);var ppm=Math.hypot(q1[1]-q0[1],q1[2]-q0[2])/.5;
@@ -813,7 +815,7 @@ var GLD=BBD.GLD,GLD2=BBD.GLD2,GLS=null,GLOK=null,GLRT=0,GLSAFE=0,PMODEL=0,CURMD=
  /* GRAPHICS MEMORY: the 3D canvas is anti-aliased with a depth/stencil buffer and a kept copy, about 40 bytes a pixel. Drawn at up to 3x the screen
     up close it reached 3600 px a side (hundreds of MB) and the graphics card dropped the context. Keep it to about 4 million pixels and 2560 px a side. */
  function glCap(w,h){var px=[4.2e6,2.6e6,1.8e6,1.2e6][GLSAFE],side=[2560,2048,1800,1500][GLSAFE];return Math.min(1,Math.sqrt(px/Math.max(1,w*h)),side/Math.max(1,w,h))}/* lighter after each lost graphics context */
- function glInit(){try{var cv=document.createElement('canvas'),gl=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:GLSAFE<2,preserveDrawingBuffer:false,stencil:true});if(!gl)throw new Error('no webgl2');/* no preserved buffer: the picture is copied out right after it's drawn, so a second full-size buffer would only waste graphics memory */
+ function glInit(){try{var cv=document.createElement('canvas'),gl=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:GLSAFE<2,preserveDrawingBuffer:false,stencil:true,powerPreference:'high-performance'})/* laptops with two graphics chips: use the fast one */;if(!gl)throw new Error('no webgl2');/* no preserved buffer: the picture is copied out right after it's drawn, so a second full-size buffer would only waste graphics memory */
   var bin=atob(GLD.data),u8=new Uint8Array(bin.length),i,k;for(i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);var dv=new DataView(u8.buffer),ni=dv.getUint32(0,true),o=4,H=[],NV=0,NF=0;
   for(k=0;k<ni;k++){var nv=dv.getUint16(o+4,true),nf=dv.getUint16(o+6,true);H.push([u8[o],u8[o+1],u8[o+2],u8[o+3],nv,nf]);NV+=nv;NF+=nf;o+=8}
   /* read every part, then clean up the perforated plates (plateFix) before building the buffers */
@@ -1685,7 +1687,7 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ if(!isFinite(px)||!isF
     square of an atlas canvas (ray-traced sphere: lighting, shine, holes you can see into), and the 2D field pass then
     copies that square into place, so balls still sort with the field and robots exactly as before. Balls in view are
     drawn together once a frame (ballPre); any other ball is drawn into the atlas when it is needed. */
- var BIM=null;function bimInit(){if(BIM!==null)return BIM;BIM=false;try{var cv=document.createElement('canvas');cv.width=2048;cv.height=2048;var gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true,depth:false});if(!gl)return BIM;
+ var BIM=null;function bimInit(){if(BIM!==null)return BIM;BIM=false;try{var cv=document.createElement('canvas');cv.width=2048;cv.height=2048;var gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:false,depth:false,powerPreference:'high-performance'})/* copied into the 2D sheet in the same frame, so it need not keep its picture */;if(!gl)return BIM;
   var vs='attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0.,1.);}',
   fs='precision highp float;varying vec2 v;uniform vec3 R,U,C,L;uniform mat3 M;uniform vec4 H[26];uniform vec3 cH,cM,cL,cO;uniform float px;'+
   'void main(){float q=dot(v,v);float e=px*1.5;float a=1.-smoothstep(1.-e,1.,sqrt(q));if(a<=0.){gl_FragColor=vec4(0.);return;}'+
@@ -1700,7 +1702,10 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ if(!isFinite(px)||!isF
   function hx(c){var m=/rgba?\(([^)]+)\)/.exec(c);if(m){var t=m[1].split(',');return[+t[0]/255,+t[1]/255,+t[2]/255]}return[parseInt(c.substr(1,2),16)/255,parseInt(c.substr(3,2),16)/255,parseInt(c.substr(5,2),16)/255]}
   var P={},HS={};for(var k in BPAL){var b=BPAL[k];P[k]=[hx(b.hi),hx(b.mid),hx(b.lo),hx(b.hole)];var f=new Float32Array(26*4);(HOLE_SETS[k]||HOLE_SETS.y).forEach(function(h,i){if(i<26){f[i*4]=h[0];f[i*4+1]=h[1];f[i*4+2]=h[2];f[i*4+3]=h[3]}});HS[k]=f}
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.enable(gl.SCISSOR_TEST);
-  BIM={cv:cv,gl:gl,U:U,P:P,HS:HS,fr:-1,x:0,y:0,row:0,lc:null}}catch(e){BIM=false}return BIM}
+  var sv=document.createElement('canvas');sv.width=cv.width;sv.height=cv.height;var sx=sv.getContext('2d');if(!sx)return BIM;
+  BIM={cv:cv,gl:gl,U:U,P:P,HS:HS,fr:-1,x:0,y:0,row:0,lc:null,sv:sv,sx:sx,d0:1e9,d1:-1}}catch(e){BIM=false}return BIM}
+ /* WINDOWS SPEED: copying from a WebGL canvas makes the browser snapshot the whole 2048 x 2048 atlas every time, and on Windows (Direct3D) each snapshot is a full copy, so one copy per ball (20-30 a frame) slowed the game to a crawl there (on a Mac the canvas is shared, not copied). The balls drawn into the atlas are copied once into a plain 2D canvas (sv), and every ball is painted from that. */
+ function bimSync(){var B=BIM;if(!B||B.d1<0)return;var y0=Math.max(0,B.d0),y1=Math.min(B.cv.height,B.d1);B.d0=1e9;B.d1=-1;if(y1<=y0)return;B.sx.clearRect(0,y0,B.cv.width,y1-y0);B.sx.drawImage(B.cv,0,y0,B.cv.width,y1-y0,0,y0,B.cv.width,y1-y0)}
  var BFR=0;/* frame number, so each ball's atlas square is only used in the frame it was drawn for */
  function bimDraw(b,r,cam){var B=BIM;if(!B)return null;if(B.fr!==BFR){B.fr=BFR;B.x=0;B.y=0;B.row=0;B.lc=null}
   var s=Math.min(512,Math.ceil(r*2)+4);if(B.x+s>B.cv.width){B.x=0;B.y+=B.row;B.row=0}if(B.y+s>B.cv.height)return null;
@@ -1714,12 +1719,14 @@ function drawRollingBall(ctx,px,py,rp,m,rgt,upv,cam,col){ if(!isFinite(px)||!isF
   var m=b.m||BALLI;gl.uniformMatrix3fv(U.M,false,[m[0],m[3],m[6],m[1],m[4],m[7],m[2],m[5],m[8]]);
   var col=BPAL[b.c]?b.c:'y';if(B.lc!==col){B.lc=col;var p=B.P[col];gl.uniform4fv(U.H,B.HS[col]);gl.uniform3fv(U.cH,p[0]);gl.uniform3fv(U.cM,p[1]);gl.uniform3fv(U.cL,p[2]);gl.uniform3fv(U.cO,p[3])}
   gl.uniform1f(U.px,2/s);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  if(ty<B.d0)B.d0=ty;if(ty+s>B.d1)B.d1=ty+s;/* rows to copy into the 2D sheet */
   return b._bt=[BFR,tx,ty,s,r]}
- function ballPre(sc){BFR++;if(QL>=2||!bimInit())return;var q=TMP;function one(b){if(!b)return;pj(b.x,b.y,b.z,q);var d=q[0];if(d<NEAR)return;var r=b.r*CH.fp*sc/d*KZ;if(!(r>=3.2))return;
-   var cx=CAMW.x-b.x,cy=CAMW.y-b.y,cz=CAMW.z-b.z,cl=Math.hypot(cx,cy,cz)||1;bimDraw(b,r,[cx/cl,cy/cl,cz/cl])}
-  try{BALLS.forEach(one);if(typeof HIVEB!=='undefined')HIVEB.forEach(one);if(typeof GD!=='undefined')GD.forEach(function(g){one(g&&g.b)});if(IN&&IN.CAP)IN.CAP.forEach(one)}catch(e){}}
+ function bimPrep(b,sc){if(!b)return;var q=TMP;pj(b.x,b.y,b.z,q);var d=q[0];if(d<NEAR)return;var r=b.r*CH.fp*sc/d*KZ;if(!(r>=3.2))return;
+   var cx=CAMW.x-b.x,cy=CAMW.y-b.y,cz=CAMW.z-b.z,cl=Math.hypot(cx,cy,cz)||1;bimDraw(b,r,[cx/cl,cy/cl,cz/cl])}/* draw one ball into the atlas ahead of painting it */
+ function ballPre(sc){BFR++;if(QL>=2||!bimInit())return;function one(b){bimPrep(b,sc)}
+  try{BALLS.forEach(one);if(typeof HIVEB!=='undefined')HIVEB.forEach(one);if(typeof GD!=='undefined')GD.forEach(function(g){one(g&&g.b)});if(IN&&IN.CAP)IN.CAP.forEach(one)}catch(e){}bimSync()/* one copy of the whole batch */}
  function ballPaint(b,px,py,r,cam){if(QL>=2||r<3.2||!bimInit())return false;var t=b._bt;if(!t||t[0]!==BFR||Math.abs(t[4]-r)>t[4]*.25+1)t=bimDraw(b,r,cam);if(!t)return false;
-  var s=t[3];tc.drawImage(BIM.cv,t[1],t[2],s,s,px-r,py-r,r*2,r*2);return true}
+  if(BIM.d1>=0)bimSync();/* a ball drawn late (not in the batch) */var s=t[3];tc.drawImage(BIM.sv,t[1],t[2],s,s,px-r,py-r,r*2,r*2);return true}
  function ballDraw(b,sc){if(EBC){EBC.push(b);return}if(b.fdS&&!b._fdIn){var ff=(performance.now()-b.fdS)/b.fdD;if(ff<1&&b.fdF){var e=ff*ff*(3-2*ff),ox=b.x,oy=b.y,oz=b.z;b.x=b.fdF[0]+(ox-b.fdF[0])*e;b.y=b.fdF[1]+(oy-b.fdF[1])*e;b.z=b.fdF[2]+(oz-b.fdF[2])*e;b._fdIn=1;try{ballDraw(b,sc)}finally{b._fdIn=0;b.x=ox;b.y=oy;b.z=oz}return}b.fdS=0}pj(b.x,b.y,b.z,TMP);var d=TMP[0];if(d<NEAR)return;var px=TMP[1],py=TMP[2],r=b.r*CH.fp*sc/d*KZ;
  pj(b.x,0,b.z,TMP);tc.fillStyle='rgba(0,0,0,.30)';tc.beginPath();tc.ellipse(TMP[1],TMP[2],r*.95,r*.36,0,0,6.2832);tc.fill();
  var cx=CAMW.x-b.x,cy=CAMW.y-b.y,cz=CAMW.z-b.z,cl=Math.hypot(cx,cy,cz)||1,k1=CAMW.k1,k2=CAMW.k2;
