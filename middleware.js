@@ -17,7 +17,7 @@ async function pass(req){const sec=process.env.ITD_SECRET||'',v=cookie(req,'bb_i
  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(sec),{name:'HMAC',hash:'SHA-256'},false,['sign']);const mac=[...new Uint8Array(await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(body)))].map(x=>x.toString(16).padStart(2,'0')).join('');
  return mac===sig?pr[0]:null}
 
-const BETADEV=['/dev/robot-19450.js'];/* dev files released to beta testers; keep js/account.js's DEVF in step */
+const BETADEV=[];/* dev files released to beta testers; keep js/account.js's DEVF in step */
 
 export default async function middleware(req){
  const url=new URL(req.url),p=url.pathname,itd=/^\/(beta\/)?itd(\/|$)/.test(p),role=await pass(req);
