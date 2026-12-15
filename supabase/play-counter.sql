@@ -19,7 +19,8 @@ create policy "anyone can read the play counts"
   on public.play_counts for select
   using (true);
 
--- PLAYS BY DAY: the same two counts, kept for each day (UTC), for the chart in Account -> Analytics.
+-- PLAYS BY DAY: the same two counts, kept for each day (UTC), for the developer-only chart in Account -> Analytics.
+-- Run accounts.sql first.
 -- Days before this was set up have no row (the totals above still count them).
 create table if not exists public.play_days (
   day     date   primary key,
@@ -27,10 +28,12 @@ create table if not exists public.play_days (
   players bigint not null default 0
 );
 alter table public.play_days enable row level security;
+-- only developers can read it (needs public.is_developer() from accounts.sql); visitors only add to it through bump_counter
 drop policy if exists "anyone can read the plays by day" on public.play_days;
-create policy "anyone can read the plays by day"
+drop policy if exists "developers read the plays by day" on public.play_days;
+create policy "developers read the plays by day"
   on public.play_days for select
-  using (true);
+  using (public.is_developer());
 
 -- adds 1 to 'games' or 'players' (the total and today's row) and returns the new total
 create or replace function public.bump_counter(counter_name text)
