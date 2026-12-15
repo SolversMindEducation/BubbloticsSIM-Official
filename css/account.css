@@ -150,3 +150,11 @@
 .antab th button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0}.antab th button.on{color:#fff;text-decoration:underline}
 .antab tr:last-child td{border-bottom:0}.antab td b{color:#e8f0ff}
 .anhead~.acgrid5{margin-bottom:14px}
+
+/* plays by day chart (Analytics) */
+.andayh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.anrng{display:flex;gap:4px}.anrng button{font:700 12px system-ui,sans-serif;color:#9fb6e0;background:#0a1530;border:1px solid #1d3463;border-radius:6px;padding:4px 9px;cursor:pointer}
+.anrng button.on{color:#fff;background:#3a8fe4;border-color:#3a8fe4}
+.andays{display:block;width:100%;height:auto}.andays text{fill:#8ea6cf;font:11px system-ui,sans-serif}.andays .g{stroke:#1a2b52;stroke-width:1}
+.andays .h{fill:transparent}.andays g:hover .h{fill:rgba(111,211,255,.07)}.andays .b{fill:#3a8fe4}.andays .m{fill:#6fd3ff}
+.andaynote{margin:8px 0 0;font-size:12px}
