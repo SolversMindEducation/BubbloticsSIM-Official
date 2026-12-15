@@ -93,12 +93,26 @@
    '<div><h3 class="ach3">Beta testers &amp; developers</h3><div class="accard"><div id="acrTeam" class="aclist"><p class="acnote">Loading…</p></div></div><h3 class="ach3">Give someone beta</h3><div class="accard"><div class="acform"><label>Find a player by name<input id="acrQ" maxlength="24" placeholder="Their account name"></label><button type="button" class="acbtn" id="acrGo">Search</button></div><p class="acnote">They need to sign in once first so their account exists.</p><div id="acrList" class="aclist"></div></div>'+
    '<h3 class="ach3">Into the Deep</h3><button type="button" class="acbtn pri" data-itd>Open Into the Deep</button></div></div>'}
  /* ---------- ANALYTICS (developers): every account, every match recorded while signed in, and the all-time play counter ---------- */
- var ANA=null,ANAQ='',ANAS='n';
+ var ANA=null,ANAQ='',ANAS='n',ANAR=30;
  function allRows(q,cols,max){var out=[],step=1000;function page(from){return SB.from(q).select(cols).range(from,from+step-1).then(function(r){if(r.error)throw r.error;out=out.concat(r.data||[]);if((r.data||[]).length===step&&out.length<max)return page(from+step);return out})}return page(0)}
- function loadAna(){ANA={loading:true};Promise.all([allRows('profiles','id,name,team,role,created_at,main_robot',50000),allRows('match_stats','user_id,kind,robot,score,won,played_at',200000),SB.from('play_counts').select('name,value')])
-  .then(function(r){ANA={P:r[0],M:r[1],C:(r[2].data||[]).reduce(function(o,x){o[x.name]=x.value;return o},{}),at:new Date()};if(TAB==='ana')draw()},function(e){ANA={err:(e&&e.message)||'Could not load the analytics.'};if(TAB==='ana')draw()})}
+ function loadAna(){ANA={loading:true};Promise.all([allRows('profiles','id,name,team,role,created_at,main_robot',50000),allRows('match_stats','user_id,kind,robot,score,won,played_at',200000),SB.from('play_counts').select('name,value'),SB.from('play_days').select('day,games,players').order('day',{ascending:false}).limit(400).then(function(r){return r.error?[]:(r.data||[])},function(){return []})])
+  .then(function(r){ANA={P:r[0],M:r[1],PD:r[3]||[],C:(r[2].data||[]).reduce(function(o,x){o[x.name]=x.value;return o},{}),at:new Date()};if(TAB==='ana')draw()},function(e){ANA={err:(e&&e.message)||'Could not load the analytics.'};if(TAB==='ana')draw()})}
  function modeOf(k){return k==='online'?'multi':(k==='event'||k==='season')?'event':'solo'}
  function bars(rows,mx){return rows.map(function(x){return '<div class="anbar"><span class="anl">'+x[0]+'</span><i><u style="width:'+(mx?x[1]/mx*100:0).toFixed(1)+'%"></u>'+(x[2]!=null?'<u class="m" style="width:'+(mx?x[2]/mx*100:0).toFixed(1)+'%"></u>':'')+'</i><b>'+x[1]+'</b></div>'}).join('')}
+ /* PLAYS BY DAY: one bar per day (UTC) for the last ANAR days. Bars are all games (everyone, guests too, from play_days);
+    the lighter bar inside is matches by signed-in accounts (from match_stats). Before play_days existed only the account bar has data. */
+ function dayKey(t){return new Date(t).toISOString().slice(0,10)}
+ function pDays(){var D=864e5,n=ANAR,end=Date.parse(dayKey(Date.now())),G={},A={},hasG=false;
+  ANA.PD.forEach(function(x){G[x.day]=+x.games||0;hasG=true});ANA.M.forEach(function(m){var k=dayKey(Date.parse(m.played_at));A[k]=(A[k]||0)+1});
+  var rows=[];for(var i=n-1;i>=0;i--){var k=dayKey(end-i*D);rows.push({k:k,g:G[k]||0,a:A[k]||0})}
+  var mx=Math.max(1,Math.max.apply(null,rows.map(function(r){return Math.max(r.g,r.a)})));var st=Math.pow(10,Math.floor(Math.log10(mx))),nice=[1,2,5,10].map(function(f){return f*st}).filter(function(v){return v*4>=mx})[0]||st*10;var top=nice*Math.ceil(mx/nice);
+  var W=640,H=210,L=38,B=26,T=8,pw=W-L-8,ph=H-B-T,bw=pw/n,sv='<svg class="andays" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Plays per day, last '+n+' days">';
+  for(var y=0;y<=top;y+=nice){var yy=T+ph-y/top*ph;sv+='<line x1="'+L+'" x2="'+(W-8)+'" y1="'+yy.toFixed(1)+'" y2="'+yy.toFixed(1)+'" class="g"/><text x="'+(L-6)+'" y="'+(yy+4).toFixed(1)+'" text-anchor="end">'+y+'</text>'}
+  var tot=0,totA=0,lstep=n<=7?1:n<=30?5:15;rows.forEach(function(r,i){var x=L+i*bw,gap=Math.min(4,bw*.2),w=bw-gap,hg=r.g/top*ph,ha=r.a/top*ph;tot+=r.g;totA+=r.a;var d=new Date(r.k+'T00:00:00Z'),lab=d.toLocaleDateString([], {month:'short',day:'numeric',timeZone:'UTC'});
+   sv+='<g><title>'+lab+': '+(hasG?r.g+' games, ':'')+r.a+' account matches</title><rect x="'+x.toFixed(1)+'" y="'+T+'" width="'+bw.toFixed(1)+'" height="'+ph+'" class="h"/>'+(hasG&&r.g?'<rect x="'+(x+gap/2).toFixed(1)+'" y="'+(T+ph-hg).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+hg.toFixed(1)+'" rx="2" class="b"/>':'')+(r.a?'<rect x="'+(x+gap/2+w*.25).toFixed(1)+'" y="'+(T+ph-ha).toFixed(1)+'" width="'+(w*.5).toFixed(1)+'" height="'+ha.toFixed(1)+'" rx="1.5" class="m"/>':'')+'</g>';
+   if((n-1-i)%lstep===0)sv+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+lab+'</text>'});
+  sv+='</svg>';var rb=[7,30,90].map(function(v){return '<button type="button" data-anday="'+v+'" class="'+(ANAR===v?'on':'')+'">'+v+' days</button>'}).join('');
+  return '<h3 class="ach3">Plays by day <span class="anleg">'+(hasG?'<i></i>all games ':'')+'<i class="m"></i>account matches</span></h3><div class="accard"><div class="andayh"><span class="acmut">'+(hasG?tot+' games':'')+(hasG?' · ':'')+totA+' account matches in the last '+n+' days (UTC)</span><span class="anrng">'+rb+'</span></div>'+sv+(hasG?'':'<p class="acmut andaynote">Guest games get a date once the new play-counter SQL is run in Supabase; until then this shows matches by signed-in accounts only.</p>')+'</div>'}
  function pAna(){if(!ANA)loadAna();if(!ANA||ANA.loading)return '<p class="acnote">Loading analytics…</p>';if(ANA.err)return '<p class="acnote err">'+esc(ANA.err)+'</p><button type="button" class="acbtn" data-anr>Try again</button>';
   var P=ANA.P,M=ANA.M,now=Date.now(),D=864e5,U={};P.forEach(function(p){U[p.id]={p:p,n:0,solo:0,multi:0,event:0,bots:{},best:0,last:0}});
   var byBot={},mode={solo:0,multi:0,event:0},day=0,week=0;M.forEach(function(m){var t=Date.parse(m.played_at),md=modeOf(m.kind);mode[md]++;var b=byBot[m.robot]||(byBot[m.robot]={n:0,multi:0});b.n++;if(md==='multi')b.multi++;if(now-t<D)day++;if(now-t<7*D)week++;
@@ -106,7 +120,7 @@
   var roles={player:0,beta:0,developer:0};P.forEach(function(p){roles[p.role]=(roles[p.role]||0)+1});var new7=P.filter(function(p){return now-Date.parse(p.created_at)<7*D}).length,active7=Object.keys(U).filter(function(k){return now-U[k].last<7*D}).length;
   var h='<div class="anhead"><span class="acmut">Updated '+ANA.at.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'</span><button type="button" class="acbtn" data-anr>Refresh</button></div>';
   h+='<div class="acgrid5">'+tile('Accounts',P.length,new7+' new this week')+tile('Active this week',active7,'played a match')+tile('Matches (accounts)',M.length,day+' today · '+week+' this week')+tile('All games played',ANA.C.games!=null?ANA.C.games:'–','everyone, guests too')+tile('Players',ANA.C.players!=null?ANA.C.players:'–','browsers that played')+'</div>';
-  h+='<div class="accols"><div><h3 class="ach3">Solo or multiplayer</h3><div class="accard">'+bars([['Singleplayer',mode.solo],['Multiplayer',mode.multi],['Events & seasons',mode.event]],Math.max(1,mode.solo,mode.multi,mode.event))+'</div>'+
+  h+=pDays();h+='<div class="accols"><div><h3 class="ach3">Solo or multiplayer</h3><div class="accard">'+bars([['Singleplayer',mode.solo],['Multiplayer',mode.multi],['Events & seasons',mode.event]],Math.max(1,mode.solo,mode.multi,mode.event))+'</div>'+
    '<h3 class="ach3">Roles</h3><div class="accard">'+bars([['Players',roles.player||0],['Beta testers',roles.beta||0],['Developers',roles.developer||0]],Math.max(1,P.length))+'</div></div>';
   var bl=ROB.map(function(r){var b=byBot[r[0]]||{n:0,multi:0};return[r[0]+' '+esc(r[1]),b.n,b.multi]}).sort(function(a,c){return c[1]-a[1]}),bm=Math.max(1,Math.max.apply(null,bl.map(function(x){return x[1]})));
   h+='<div><h3 class="ach3">Matches by robot <span class="anleg"><i></i>all <i class="m"></i>multiplayer</span></h3><div class="accard">'+bars(bl,bm)+'</div></div></div>';
@@ -130,6 +144,7 @@
   [].slice.call(box.querySelectorAll('[data-beta]')).forEach(function(b){b.addEventListener('click',function(){openItd('beta')})});
   var o=$('acOut');if(o)o.addEventListener('click',signOut);
   [].slice.call(box.querySelectorAll('[data-anr]')).forEach(function(b){b.addEventListener('click',function(){ANA=null;draw()})});
+  [].slice.call(box.querySelectorAll('[data-anday]')).forEach(function(b){b.addEventListener('click',function(){ANAR=+b.dataset.anday;draw()})});
   [].slice.call(box.querySelectorAll('[data-ans]')).forEach(function(b){b.addEventListener('click',function(){ANAS=b.dataset.ans;draw()})});
   var aq=$('anQ');if(aq)aq.addEventListener('input',function(){ANAQ=aq.value;var pos=aq.selectionStart;draw();var n=$('anQ');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}});
   var sv=$('acsSave');if(sv)sv.addEventListener('click',function(){var n=$('acsN').value.trim(),t=$('acsT').value.trim();var mr=$('acsR').value;SB.from('profiles').update({name:n,team:t}).eq('id',USER.id).select().maybeSingle().then(function(r){if(r.error){$('acsMsg').textContent=r.error.message;return}PROF=r.data||PROF;
