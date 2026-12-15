@@ -277,3 +277,4 @@ body.rec-nohud #sb2{display:none!important}body.bb-shade #simstage2 canvas{filte
 #bbmenu.cfgmode:not(.packpick) #bbStrip .rcard b{font-size:19px}
 #bbmenu.cfgmode:not(.packpick) #bbStrip .rcards.packs{display:flex}
 #bbmenu.cfgmode:not(.packpick) #bbstageGL,#bbmenu.cfgmode:not(.packpick) #bbstage2D,#bbmenu.cfgmode:not(.packpick) #bbstageFX{bottom:auto;height:calc(100% - var(--stripH,90px));transform:scale(.9)}
+.lbask.guest label,.lbask.guest input{display:none}.lbask.guest .lbaskerr{color:#cfe0ff;margin:0 0 4px}/* guests: no name box, just Sign in (js/leaderboard.js) */

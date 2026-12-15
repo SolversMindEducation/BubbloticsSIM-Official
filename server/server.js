@@ -22,6 +22,26 @@ const lobbies = new Map();   // id -> lobby
 
 const clean = (s, n) => String(s == null ? '' : s).replace(/[<>]/g, '').trim().slice(0, n);
 const model = (m) => ((m >= 1 && m <= 11) ? m : 0); 
+// HOSTING NEEDS AN ACCOUNT: creating a lobby or an online event sends the player's Supabase access token (tok).
+// With SUPABASE_URL and SUPABASE_ANON_KEY set (Render -> Environment), Supabase checks the token. Without them the
+// server can only read the token, without checking it is real, so set them. Joining and watching need no account.
+const SUPA_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, ''), SUPA_KEY = process.env.SUPABASE_ANON_KEY || '';
+if (!SUPA_URL || !SUPA_KEY) console.warn('SUPABASE_URL / SUPABASE_ANON_KEY not set: host sign-in tokens are read but not verified.');
+const authCache = new Map();   // token -> { uid, until }
+async function accountOf(tok) {
+  tok = String(tok || ''); if (!tok || tok.length > 4096) return null;
+  const c = authCache.get(tok); if (c && c.until > Date.now()) return c.uid;
+  let uid = null;
+  if (SUPA_URL && SUPA_KEY) {
+    try { const r = await fetch(SUPA_URL + '/auth/v1/user', { headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + tok } }); if (r.ok) { const u = await r.json(); uid = (u && u.id) || null; } } catch (e) { }
+  } else {
+    try { const p = JSON.parse(Buffer.from(tok.split('.')[1], 'base64url').toString()); if (p && p.sub && p.role === 'authenticated' && p.exp * 1000 > Date.now()) uid = p.sub; } catch (e) { }
+  }
+  if (authCache.size > 5000) authCache.clear();
+  authCache.set(tok, { uid, until: Date.now() + (uid ? 10 * 60e3 : 30e3) });
+  return uid;
+}
+const NEED_ACCOUNT = { t: 'err', code: 'signin', msg: 'You need an account to host. Sign in from the main menu (Account), then try again.' };
 function send(ws, o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 
 function publicInfo(L) {
@@ -171,7 +191,10 @@ wss.on('connection', (ws) => {
       case 'hello': me.name = clean(m.name, 16) || 'Player'; break;
       case 'ping': send(ws, { t: 'pong' }); break;
       case 'list': send(ws, { t: 'lobbies', list: [...lobbies.values()].map(publicInfo) }); break;
-      case 'create': {
+      case 'create': accountOf(m.tok).then((uid) => {
+        if (ws.readyState !== 1) return;
+        if (!uid) return send(ws, NEED_ACCOUNT);
+        me.uid = uid;
         if (me.lobby) leave(ws);
         if (lobbies.size >= MAX_LOBBIES) return send(ws, { t: 'err', msg: 'The server is full, try again later.' });
         const mode = ORDER[m.mode] ? m.mode : '2v2', dif = DIFS.includes(m.dif) ? m.dif : 'normal';
@@ -179,8 +202,8 @@ wss.on('connection', (ws) => {
         for (const s of ORDER[mode]) slots[s] = { ai: model(ai[s]) };
         slots.b1 = { pid: me.id, name: me.name, model: model(m.model), ready: true };
         const NL = { id, name: clean(m.name, 24) || (me.name + "'s lobby"), mode, dif, owner: me.id, started: false, slots, spec: new Map() };
-        lobbies.set(id, NL); me.lobby = id; pushLobby(NL); break;
-      }
+        lobbies.set(id, NL); me.lobby = id; pushLobby(NL);
+      }); break;
       case 'join': {
         const J = lobbies.get(String(m.id));
         if (!J) return send(ws, { t: 'err', msg: 'That lobby is gone.' });
@@ -203,9 +226,9 @@ wss.on('connection', (ws) => {
         break;
       }
       case 'tlist': send(ws, { t: 'tours', list: [...tours.values()].map(tourPub) }); break;
-      case 'tcreate': { if (tours.size >= 100) return send(ws, { t: 'err', msg: 'Too many events right now.' });
+      case 'tcreate': accountOf(m.tok).then((uid) => { if (ws.readyState !== 1) return; if (!uid) return send(ws, NEED_ACCOUNT); me.uid = uid; if (tours.size >= 100) return send(ws, { t: 'err', msg: 'Too many events right now.' });
         const id = String(nextId++), T = { id, name: clean(m.name, 28) || (me.name + "'s event"), host: me.id, hostName: me.name, per: Math.max(3, Math.min(6, +m.per || 4)), status: 'signup', players: {}, sched: [], cur: null, callEnd: 0, ready: {} };
-        T.players[me.id] = { name: me.name, model: model(m.model) }; tours.set(id, T); me.tour = id; pushTour(T); break; }
+        T.players[me.id] = { name: me.name, model: model(m.model) }; tours.set(id, T); me.tour = id; pushTour(T); }); break;
       case 'tjoin': { const T = tours.get(String(m.id)); if (!T) return send(ws, { t: 'err', msg: 'That event is gone.' });
         if (!T.players[me.id]) { if (T.status !== 'signup') return send(ws, { t: 'err', msg: 'Sign-ups for that event are closed.' }); if (Object.keys(T.players).length >= 40) return send(ws, { t: 'err', msg: 'That event is full.' }); T.players[me.id] = { name: me.name, model: model(m.model) }; }
         me.tour = T.id; pushTour(T); break; }

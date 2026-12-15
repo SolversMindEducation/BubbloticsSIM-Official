@@ -14,6 +14,9 @@ The match itself runs in the lobby owner's browser.
    - Build command: `npm install`
    - Start command: `node server.js`
    - Instance type: **Free**
+   - Environment: add `SUPABASE_URL` (your Supabase Project URL) and `SUPABASE_ANON_KEY` (the anon / publishable key,
+     the same public one the site uses). Hosting a lobby or online event needs a signed-in account, and the server
+     uses these to check the sign-in with Supabase.
 4. Press **Create Web Service** and wait for "Live".
 5. Open the address Render gives you (like `https://bubblotics-lobby.onrender.com`).
    You should see: *Bubblotics lobby server is running.*

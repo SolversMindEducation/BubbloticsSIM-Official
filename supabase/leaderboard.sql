@@ -6,7 +6,8 @@
 -- Every name appears at most once per board, with its best score: a lower score
 -- for the same name never replaces a higher one. Names are compared ignoring
 -- upper/lower case and spaces at the ends.
--- Visitors can read the boards, and can only add scores through submit_score().
+-- Visitors can read the boards. Only signed-in players can add scores, through submit_score();
+-- each name belongs to the account that first saved it (user_id), so nobody else can post under it.
 
 create table if not exists public.leaderboard (
   board      text        not null,
@@ -16,6 +17,8 @@ create table if not exists public.leaderboard (
   updated_at timestamptz not null default now(),
   primary key (board, name_key)
 );
+
+alter table public.leaderboard add column if not exists user_id uuid;  -- the account that saved it (older rows: none)
 
 create index if not exists leaderboard_board_score on public.leaderboard (board, score desc, updated_at);
 
@@ -183,7 +186,12 @@ declare
   v_name text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g'));
   v_key  text := lower(v_name);
   v_old  integer;
+  v_uid  uuid := auth.uid();
+  v_own  uuid;
 begin
+  if v_uid is null then
+    raise exception 'sign in to save your score';
+  end if;
   if p_board !~ '^((solo|2v0|1v1|1v2|2v1|2v2):(35858|35857|118|36077|11329|22242|19705|28333|22261|12808|39607|19450)|itd:11329)$' then  -- BIOBUZZ boards, and Into the Deep's (itd/lb.js)
     raise exception 'unknown board';
   end if;
@@ -197,13 +205,16 @@ begin
     raise exception 'score out of range';
   end if;
 
-  select l.score into v_old from public.leaderboard l where l.board = p_board and l.name_key = v_key;
+  select l.score, l.user_id into v_old, v_own from public.leaderboard l where l.board = p_board and l.name_key = v_key;
+  if v_old is not null and v_own is not null and v_own <> v_uid then
+    raise exception 'that name is taken on this board';
+  end if;
 
   if v_old is null then
-    insert into public.leaderboard (board, name_key, name, score) values (p_board, v_key, v_name, p_score);
+    insert into public.leaderboard (board, name_key, name, score, user_id) values (p_board, v_key, v_name, p_score, v_uid);
     return query select p_score, true;
   elsif p_score > v_old then
-    update public.leaderboard set score = p_score, name = v_name, updated_at = now()
+    update public.leaderboard set score = p_score, name = v_name, user_id = v_uid, updated_at = now()
      where board = p_board and name_key = v_key;
     return query select p_score, true;
   else
@@ -213,4 +224,5 @@ end;
 $$;
 
 revoke all on function public.submit_score(text, text, integer) from public;
-grant execute on function public.submit_score(text, text, integer) to anon, authenticated;
+revoke execute on function public.submit_score(text, text, integer) from anon;
+grant execute on function public.submit_score(text, text, integer) to authenticated;  -- signed-in players only

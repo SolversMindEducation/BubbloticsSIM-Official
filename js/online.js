@@ -20,6 +20,13 @@
   w.onerror=function(){};
   w.onmessage=function(ev){var m;try{m=JSON.parse(ev.data)}catch(x){return}handle(m)}}
  function msg(t){$('olMsg').textContent=t||''}
+ /* HOSTING NEEDS AN ACCOUNT: creating a lobby or an online event sends your sign-in token, and the lobby server checks it.
+    Guests can still join and watch. */
+ function signedIn(){return !!(window.bbAccount&&bbAccount.signedIn&&bbAccount.signedIn())}
+ function withTok(cb){(window.bbAccount&&bbAccount.token?bbAccount.token():Promise.resolve('')).then(function(t){if(!t){needAcct();return}cb(t)})}
+ function needAcct(){acctUI();if(window.bbAccount&&bbAccount.open)bbAccount.open()}
+ function acctUI(){var g=!signedIn();['ocAcct','otAcct'].forEach(function(id){var e=$(id);if(e)e.hidden=!g});var a=$('ocGo'),b=$('otCreate');if(a)a.textContent=g?'Sign in to host':'Create lobby';if(b)b.textContent=g?'Sign in to host':'Create event'}
+ window.addEventListener('bbacct',acctUI);setTimeout(acctUI,0);
  function handle(m){switch(m.t){
   case 'welcome':ME.id=m.id;break;
   case 'tours':drawTours(m.list||[]);break;
@@ -36,7 +43,7 @@
   case 'in':if(isHost())BBSIM.net.input(m.from,m.k,m.cam,m.fc);break;
   case 'act':if(isHost())BBSIM.net.act(m.from,m.a);break;
   case 'closed':if(window.BBNET_ON)stopNet();LOB=null;bbMenu.open('online');status('That lobby closed because everyone playing left.');break;
-  case 'err':status(m.msg);msg(m.msg);break}}
+  case 'err':status(m.msg);msg(m.msg);if(m.code==='signin')acctUI();break}}
  function isHost(){return !!(LOB&&LOB.owner===ME.id)}
  function drawList(L){LASTL=L;var box=$('onList'),openN=L.filter(function(l){return !l.started&&l.players<l.max}).length;
   $('onCount').textContent=L.length?(openN+' open lobb'+(openN===1?'y':'ies')+' right now'+(L.length>openN?' ('+(L.length-openN)+' full or playing)':'')+'.'):'No lobbies yet. Press Quick play or Create lobby to start one.';
@@ -54,11 +61,11 @@
  $('ocMode').addEventListener('change',drawCreateAi);drawCreateAi();$('ocRobot').value=String(myModel());
  $('onConnect').addEventListener('click',function(){connect(true)});$('onName').addEventListener('change',function(){save();sendWS({t:'hello',name:myName()})});
  var LASTL=[];
- $('onQuick').addEventListener('click',function(){if(!WS||WS.readyState!==1){connect(true);status('Connecting first\u2026 press Quick play again in a moment.');return}sendWS({t:'hello',name:myName()});var open=LASTL.filter(function(l){return !l.started&&l.players<l.max});if(open.length){open.sort(function(a,b){return b.players-a.players});sendWS({t:'join',id:open[0].id,model:myModel()})}else sendWS({t:'create',name:myName()+"'s lobby",mode:'2v2',dif:'normal',model:myModel(),ai:{b2:0,r1:0,r2:0}})});
+ $('onQuick').addEventListener('click',function(){if(!WS||WS.readyState!==1){connect(true);status('Connecting first\u2026 press Quick play again in a moment.');return}sendWS({t:'hello',name:myName()});var open=LASTL.filter(function(l){return !l.started&&l.players<l.max});if(open.length){open.sort(function(a,b){return b.players-a.players});sendWS({t:'join',id:open[0].id,model:myModel()})}else if(!signedIn())status('No open lobbies right now. Sign in (main menu, Account) to host one, or try again in a moment.');else withTok(function(t){sendWS({t:'create',tok:t,name:myName()+"'s lobby",mode:'2v2',dif:'normal',model:myModel(),ai:{b2:0,r1:0,r2:0}})})});
  /* connects by itself when you open Online, and keeps the lobby list fresh */
  setInterval(function(){var sc=window.bbMenu&&bbMenu.st.screen,M=$('bbmenu');var onl=M&&!M.hidden&&(sc==='online'||sc==='obrowse'||sc==='ocreate'||sc==='olobby'||sc==='otours'||sc==='otour');if(onl&&!WS&&!CN.busy&&!CN.timer&&$('onConnect').style.display==='none')connect();if(onl&&(sc==='online'||sc==='obrowse')&&WS&&WS.readyState===1)sendWS({t:'list'});if(onl&&(sc==='online'||sc==='otours')&&WS&&WS.readyState===1)sendWS({t:'tlist'})},3000);
  (function(){var b=document.querySelector('[data-go=online]');if(b)b.addEventListener('click',function(){setTimeout(function(){if(!WS&&!CN.busy)connect()},50)})})();
- $('ocGo').addEventListener('click',function(){if(!WS||WS.readyState!==1){bbMenu.show('online');connect();status('Connect to the server first, then create your lobby.');return}var ai={};[].slice.call($('ocAi').querySelectorAll('select')).forEach(function(s){ai[s.dataset.s]=+s.value});sendWS({t:'hello',name:myName()});sendWS({t:'create',name:$('ocName').value.trim()||myName()+"'s lobby",mode:$('ocMode').value,dif:$('ocDif').value,model:+$('ocRobot').value,ai:ai})});
+ $('ocGo').addEventListener('click',function(){if(!signedIn()){needAcct();return}if(!WS||WS.readyState!==1){bbMenu.show('online');connect();status('Connect to the server first, then create your lobby.');return}var ai={};[].slice.call($('ocAi').querySelectorAll('select')).forEach(function(s){ai[s.dataset.s]=+s.value});sendWS({t:'hello',name:myName()});withTok(function(t){sendWS({t:'create',tok:t,name:$('ocName').value.trim()||myName()+"'s lobby",mode:$('ocMode').value,dif:$('ocDif').value,model:+$('ocRobot').value,ai:ai})})});
  function mySlot(){if(!LOB)return null;var o=ORDER[LOB.mode];for(var i=0;i<o.length;i++){var x=LOB.slots[o[i]];if(x.pid===ME.id)return o[i]}return null}
  function drawLobby(){if(!LOB)return;var host=isHost(),me=mySlot(),spec=!me,box=$('olSlots');$('olName').textContent=LOB.name;$('olInfo').textContent=LOB.mode+' \u00b7 AI '+(DN[LOB.dif]||LOB.dif)+(host?' \u00b7 you run this match':'');box.innerHTML='';
   /* the two alliances side by side, VS between them; every spot is a card with who plays it, their robot and whether they're ready */
@@ -160,7 +167,7 @@
   $('oevBody').innerHTML=h}
  setInterval(function(){oevSync()},1000);
  setInterval(function(){if(TOUR&&TOUR.status==='sel'&&bbMenu.st.screen==='otour'){drawTour();return}var e=document.getElementById('otCD');if(e&&TOUR&&TOUR.cur!=null){var left=Math.max(0,Math.ceil((TOUR.callEnd-(Date.now()-N.tOff))/1000));e.textContent=Math.floor(left/60)+':'+('0'+left%60).slice(-2)}},500);
- $('otCreate').addEventListener('click',function(){if(!WS||WS.readyState!==1){connect(true);status('Connecting first\u2026');return}sendWS({t:'hello',name:myName()});sendWS({t:'tcreate',name:$('otName').value.trim()||myName()+"'s event",per:+$('otPer').value,model:+$('otRobot').value})});
+ $('otCreate').addEventListener('click',function(){if(!signedIn()){needAcct();return}if(!WS||WS.readyState!==1){connect(true);status('Connecting first\u2026');return}sendWS({t:'hello',name:myName()});withTok(function(t){sendWS({t:'tcreate',tok:t,name:$('otName').value.trim()||myName()+"'s event",per:+$('otPer').value,model:+$('otRobot').value})})});
  $('otStart').addEventListener('click',function(){sendWS({t:'tstart'})});$('otReady').addEventListener('click',function(){sendWS({t:'tready'})});
  $('otLeave').addEventListener('click',function(){if(TOUR&&TOUR.status==='signup'){sendWS({t:'tleave'});TOUR=null}bbMenu.show('otours');sendWS({t:'tlist'})});
  (function(){var b=document.querySelector('[data-go=otours]');if(b)b.addEventListener('click',function(){setTimeout(function(){if(!WS&&!CN.busy)connect();sendWS({t:'tlist'})},60)})})();

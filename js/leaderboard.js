@@ -3,7 +3,9 @@
    - After a singleplayer match from the menu (not events, season or online), if your alliance's score makes the top 10
      of that mode and robot, you are asked for your name. Each name is on a board once, with its best score:
      a lower score never replaces a higher one (the database checks this too, in submit_score).
-   - It uses the same Supabase connection as the play counter (window.bbSupabase from js/stats.js). */
+   - It uses the same Supabase connection as the play counter (window.bbSupabase from js/stats.js).
+   - Only signed-in players can save a score (submit_score refuses guests). A guest who makes the top 10 is offered Sign in;
+     the score waits in localStorage (bb_lbpend, for an hour) and the name box comes back once they are signed in. */
 (function(){
  var MODES={solo:'Solo','2v0':'2v0 · you + 1 AI partner'},
      BOTS={'35858':'Bubblebee','35857':'Bubbleworks','118':'Everybot','36077':'Supernova','11329':'ICE Robotics','22242':'Murphy\u2019s Law','19705':'Vespa','28333':'Alpha Lab','22261':'Hornet Blue','12808':'RevAmped','39607':'owobotics','19450':'Splitbot'},NAMEOK=/^[A-Za-z0-9 _.\-]{1,20}$/;
@@ -23,7 +25,9 @@
  /* ---- talking to Supabase ---- */
  function api(){if(!window.bbSupabase)return Promise.reject(new Error('setup'));return bbSupabase.then(function(c){return{base:c.url.replace(/\/+$/,'')+'/rest/v1',h:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json'}}},function(){throw new Error('setup')})}
  function top(board){return api().then(function(A){return fetch(A.base+'/leaderboard?select=name,score,updated_at&board=eq.'+encodeURIComponent(board)+'&order=score.desc,updated_at.asc&limit=15',{headers:A.h,cache:'no-store'})}).then(function(r){if(!r.ok)throw new Error(r.status===404?'setup':'load');return r.json()}).then(function(rows){return rows.filter(function(x){return !badName(x.name)}).slice(0,10)})}/* fetch a few extra so hiding a blocked name still leaves 10 */
- function submit(board,name,score){return api().then(function(A){return fetch(A.base+'/rpc/submit_score',{method:'POST',headers:A.h,body:JSON.stringify({p_board:board,p_name:name,p_score:score})})}).then(function(r){return r.json().catch(function(){return null}).then(function(j){if(!r.ok)throw new Error((j&&j.message)||'save');return Array.isArray(j)?j[0]:j})})}
+ /* the signed-in player's access token: from the account (js/account.js), or straight from Supabase's saved session; '' for guests */
+ function tok(){if(window.bbAccount&&bbAccount.token)return bbAccount.token();try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k)){var j=JSON.parse(localStorage.getItem(k)),s=j&&(j.access_token?j:j.currentSession);if(s&&s.access_token&&(!s.expires_at||s.expires_at*1000>Date.now()+30000))return Promise.resolve(s.access_token)}}}catch(x){}return Promise.resolve('')}
+ function submit(board,name,score){return Promise.all([api(),tok()]).then(function(x){var A=x[0],t=x[1];if(!t)throw new Error('signin');var h={};for(var k in A.h)h[k]=A.h[k];h.Authorization='Bearer '+t;return fetch(A.base+'/rpc/submit_score',{method:'POST',headers:h,body:JSON.stringify({p_board:board,p_name:name,p_score:score})})}).then(function(r){return r.json().catch(function(){return null}).then(function(j){if(!r.ok)throw new Error((j&&j.message)||'save');return Array.isArray(j)?j[0]:j})})}
 
  /* ---- the Leaderboard screen ---- */
  var cur={m:'solo',r:'35858'};try{var sv=JSON.parse(localStorage.getItem('bb_lbview')||'null');if(sv&&MODES[sv.m]&&BOTS[sv.r])cur=sv}catch(x){}
@@ -48,22 +52,30 @@
  var D=$('lbAsk'),F=$('lbAskF'),IN=$('lbAskN'),ER=$('lbAskE'),pend=null;
  function closeAsk(){D.hidden=true;window.BB_LBASK=false;pend=null;var a=$('rsAgain');if(a&&!$('bbres').hidden)try{a.focus({preventScroll:true})}catch(x){}}
  function ask(board,score,rank){pend={board:board,score:score};$('lbAskS').textContent=score;var bd=board.split(':');$('lbAskSub').textContent=ord(rank)+' on '+(bd[0]==='solo'?'Solo':bd[0])+' · '+bd[1]+' '+BOTS[bd[1]];
-  IN.value=badName(myName())?'':myName();ER.textContent='';$('lbAskOk').disabled=false;$('lbAskSkip').disabled=false;$('lbAskOk').textContent='Save';D.hidden=false;window.BB_LBASK=true;setTimeout(function(){try{IN.focus();IN.select()}catch(x){}},30)}
+  var guest=!signedIn();D.classList.toggle('guest',guest);var nm=myName()||(window.bbAccount&&bbAccount.name?bbAccount.name():'');IN.value=badName(nm)?'':nm;ER.textContent=guest?'You need an account to get your spot on the leaderboard.':'';$('lbAskOk').disabled=false;$('lbAskSkip').disabled=false;$('lbAskOk').textContent=guest?'Sign in to save':'Save';D.hidden=false;window.BB_LBASK=true;setTimeout(function(){try{(guest?$('lbAskOk'):IN).focus();if(!guest)IN.select()}catch(x){}},30)}
+ function signedIn(){if(window.bbAccount&&bbAccount.signedIn)return bbAccount.signedIn();try{for(var i=0;i<localStorage.length;i++)if(/^sb-.*-auth-token$/.test(localStorage.key(i)))return true}catch(x){}return false}
+ /* a guest's score waits here while they sign in (signing in can leave the page and come back) */
+ function keepPend(p,rank){try{localStorage.setItem('bb_lbpend',JSON.stringify({board:p.board,score:p.score,rank:rank,at:Date.now()}))}catch(x){}}
+ function takePend(){try{var p=JSON.parse(localStorage.getItem('bb_lbpend')||'null');localStorage.removeItem('bb_lbpend');return p&&Date.now()-p.at<36e5?p:null}catch(x){return null}}
+ window.addEventListener('bbacct',function(){if(!D||!signedIn())return;var p=takePend();if(p)check(p.board,p.score)});
  if(D){
-  F.addEventListener('submit',function(e){e.preventDefault();if(!pend)return;var n=clean(IN.value);
+  F.addEventListener('submit',function(e){e.preventDefault();if(!pend)return;
+   if(!signedIn()){var gp=pend;keepPend(gp,0);closeAsk();if(window.bbAccount&&bbAccount.open)bbAccount.open();else location.href='/#account';return}
+   var n=clean(IN.value);
    if(!NAMEOK.test(n)){ER.textContent='Use 1 to 20 letters, numbers, spaces, _ . or -';IN.focus();return}
    if(badName(n)){ER.textContent='That name isn’t allowed. Please pick another one.';IN.focus();IN.select();return}
    var p=pend;$('lbAskOk').disabled=true;$('lbAskSkip').disabled=true;$('lbAskOk').textContent='Saving…';ER.textContent='';
    submit(p.board,n,p.score).then(function(r){try{localStorage.setItem('bb_lbname',n)}catch(x){}
      ER.textContent=r&&r.improved===false?'Saved. Your best on this board is still '+r.best+'.':'Saved!';$('lbAskOk').textContent='Saved';setTimeout(closeAsk,r&&r.improved===false?1800:700);var bd=p.board.split(':');if(scr&&bd[0]===cur.m&&bd[1]===cur.r&&scr.classList.contains('on'))load()},
-    function(e){$('lbAskOk').disabled=false;$('lbAskSkip').disabled=false;$('lbAskOk').textContent='Save';ER.textContent=/names are/.test(e.message)?'Use 1 to 20 letters, numbers, spaces, _ . or -':/not allowed/.test(e.message)?'That name isn’t allowed. Please pick another one.':'Couldn’t save. Check your connection and try again.'})});
+    function(e){$('lbAskOk').disabled=false;$('lbAskSkip').disabled=false;$('lbAskOk').textContent='Save';ER.textContent=/taken/.test(e.message)?'That name belongs to another account. Please pick another one.':/signin|sign in/i.test(e.message)?'You need to be signed in to save your score.':/names are/.test(e.message)?'Use 1 to 20 letters, numbers, spaces, _ . or -':/not allowed/.test(e.message)?'That name isn’t allowed. Please pick another one.':'Couldn’t save. Check your connection and try again.'})});
   $('lbAskSkip').addEventListener('click',closeAsk);
   D.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape'){e.preventDefault();closeAsk()}})}
  function afterMatch(d){if(!D||!window.BB_RANKED||!d)return;if(window.bbModsActive&&bbModsActive())return;/* modifiers on: not on the leaderboard */
   var st=window.BBSIM&&BBSIM.net&&BBSIM.net.state?BBSIM.net.state():{};if(st.host||st.view||st.spec)return;/* online */
   var SL=d.slots||{b:[0],r:[]},team=(SL.r||[]).indexOf(0)>=0?'r':'b',CD=d.cards||{},dq=!window.bbQualDQ&&(SL[team]||[]).some(function(i){return CD[i]==='R'}),score=dq?0:Math.round(team==='r'?d.red:d.blue);
   if(!(score>=1))return;
-  var mode=($('cfgMode')||{}).value||'solo',robot=String((d.nums||{})[0]||'35858');if(!MODES[mode]||!BOTS[robot])return;var board=mode+':'+robot;
+  var mode=($('cfgMode')||{}).value||'solo',robot=String((d.nums||{})[0]||'35858');if(!MODES[mode]||!BOTS[robot])return;check(mode+':'+robot,score)}
+ function check(board,score){
   top(board).then(function(rows){var me=clean(myName()).toLowerCase(),mine=null,others=rows.filter(function(x){if(me&&clean(x.name).toLowerCase()===me){mine=x;return false}return true});
    if(mine&&score<=mine.score)return;/* not better than your own best */
    if(others.length>=10&&score<=others[9].score)return;/* not in the top 10 */
