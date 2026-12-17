@@ -450,8 +450,8 @@ var FMESH=BBD.FMESH;
  function stList(){var out=[];sbRobots().forEach(function(R){var s=stGet(R.id),nm=R.id===0?(document.getElementById('sbteam')?document.getElementById('sbteam').textContent:'You'):(AIR.filter(function(q){return q.id===R.id})[0]||{}).name;out.push({id:R.id,team:R.t,name:nm||('Robot '+R.id),shots:s.shots,made:s.made,intakes:s.intakes,dist:Math.round(s.dist*10)/10,def:Math.round(s.def),fouls:s.fouls,blk:R.id===0?((ROB0&&ROB0.blkN)||0):((AIR.filter(function(q){return q.id===R.id})[0]||{}).blkN||0)})});return out}
  /* every foul can happen again, but the same foul by the same robot only counts once every 3 seconds; different fouls can come back to back */
  function foulOK(rid,rule){var cd=SB.cd||(SB.cd={}),k=rid+':'+rule;if(cd[k]!=null&&SB.t-cd[k]<3)return false;cd[k]=SB.t;return true}
- function lvlPar(L){if(L>=1000)return{sp:1.35,fd:0,mc:4,rec:.4,blk:3,imp:1,lvl:1000,miss:0,noise:0};var p=Math.max(1,Math.min(100,L))/100;
-  return{sp:.5+.55*p,fd:1.8*(1-p),mc:p<.3?2:p<.7?3:4,rec:1.7-1.2*p,blk:p<.25?0:p<.55?1:p<.85?1.5:2,imp:p>=.97?1:0,lvl:Math.round(p*100),miss:Math.max(0,.45*(1-p)-.03),noise:Math.pow(1-p,1.3)*.7}}
+ function lvlPar(L){if(L>=1000)return{sp:1.35,fd:0,mc:4,rec:.4,blk:0,imp:1,cyc:1,lvl:1000,miss:0,noise:0};/* legend: cycles only, flat out */var p=Math.max(1,Math.min(100,L))/100;
+  return{sp:.5+.55*p,fd:1.8*(1-p),mc:p<.3?2:p<.7?3:4,rec:1.7-1.2*p,blk:p<.25?0:p<.55?1:p<.85?1.5:p>=.97?0:2,imp:p>=.97?1:0,cyc:p>=.97?1:0,lvl:Math.round(p*100),miss:Math.max(0,.45*(1-p)-.03),noise:Math.pow(1-p,1.3)*.7}}
  function aiNoise(r){var n=r.ai.par.noise;if(!n)return;var a=r.ai,k=r.KEYS;a.nz=(a.nz||0)*.97+(Math.random()-.5)*.25;a.nj=(a.nj||0)*.97+(Math.random()-.5)*.25;k.aw=Math.max(-1,Math.min(1,(k.aw||0)*(1-n*.35)+a.nz*n));k.aj=Math.max(-1,Math.min(1,(k.aj||0)+a.nj*n*.8))}
  function sbAutoEnd(){sbRobots().forEach(function(R){if(!onWall(R.K)){sbAdd(R.t,'leave',3);SB.lvOK[R.id]=1}if(parked(R.K,R.t))sbAdd(R.t,'park',5)})}
  function sbFinal(){sbRobots().forEach(function(R){if(parked(R.K,R.t)){sbAdd(R.t,'park',5);SB.pkOK[R.id]=1}});
@@ -509,7 +509,7 @@ var FMESH=BBD.FMESH;
  
 function setCtx(r){KS=r.KS;IN=r.IN;TS=r.TS;RMS=r.RMS;LFT=r.LFT;KEYS=r.KEYS;CURR=r.id;CURMD=r.model||0;CURT=r.team||'b'}
  function wa(x){return Math.atan2(Math.sin(x),Math.cos(x))}
- var AI_DIF={easy:{sp:.7,fd:1.2,mc:2,rec:1.4,blk:0},normal:{sp:.85,fd:.3,mc:3,rec:1.1,blk:1},hard:{sp:1,fd:0,mc:4,rec:.7,blk:1.5},impossible:{sp:1.35,fd:0,mc:4,rec:.45,blk:2,imp:1}};
+ var AI_DIF={easy:{sp:.7,fd:1.2,mc:2,rec:1.4,blk:0},normal:{sp:.85,fd:.3,mc:3,rec:1.1,blk:1},hard:{sp:1,fd:0,mc:4,rec:.7,blk:1.5},impossible:{sp:1.35,fd:0,mc:4,rec:.45,blk:0,imp:1,cyc:1}/* cyc: only cycles (collect and score, never blocks), as fast as it can */};
  var AI_MODES={prac:[['b',1.587,-.2,Math.PI],['b',1.587,.25,Math.PI],['r',-.6,1.587,Math.PI/2]],'1v1':[['r',-.6,1.587,Math.PI/2]],'1v2':[['r',-.6,1.587,Math.PI/2],['r',-1.587,.2,0]],'2v2':[['b',1.587,-.2,Math.PI],['r',-.6,1.587,Math.PI/2],['r',-1.587,.2,0]],'2v1':[['b',1.587,-.2,Math.PI],['r',-.6,1.587,Math.PI/2]],'2v0':[['b',1.587,-.2,Math.PI]],'3v3':[['b',1.587,-.2,Math.PI],['b',1.587,.55,Math.PI],['r',-.6,1.587,Math.PI/2],['r',-1.587,.2,0],['r',-1.587,-.55,0]]};/* 3v3: three robots per alliance (off-season) *//* 2v0: you and an AI partner, no opponents */
  function fci(r,q){return r.team==='r'?3-q:q}
  function aiBuild(){AIR.length=0;AIFL=[0,0,0,0];var L=AI_MODES[AIMODE]||[],D=AI_DIF[AIDIF]||AI_DIF.normal,ro=ROB0.RMS,nb=0,nr=0;
@@ -569,7 +569,7 @@ function aiInit(){hiveInit();if(!ROB0)ROB0={team:pTeam(),id:0,KS:KS,IN:IN,TS:TS,
  /* where a robot's shots go, in the frame the AI is thinking in (the red side thinks in a turned-round field) */
  function oppTarget(o){var w=(o!==ROB0&&o.team==='r')?WTR:WTB;if(!w)return null;return CURA===1?[-w[0],-w[1]]:[w[0],w[1]]}
  /* an AI blocks an opponent that is carrying balls and is (nearly) close enough to shoot. Easy never blocks, Normal only with no balls, Hard with up to one, Impossibly impossible whenever it is not about to shoot itself. Only one blocker per shooter. */
- function aiThreat(r){var a=r.ai,lv=a.par.blk||0,st=r.IN.stored.length+r.IN.CAP.length,role=partnerRole(r);if(role==='score')return null;if(role==='defend')lv=3;if(!lv||(r.model&&role!=='defend'))return null;if(SB.run&&SB.t<30)return null;
+ function aiThreat(r){var a=r.ai,lv=a.par.blk||0,st=r.IN.stored.length+r.IN.CAP.length,role=partnerRole(r);if(role==='score')return null;if(role==='defend')lv=3;else if(a.par.cyc)return null;/* Impossibly impossible and legends only cycle */if(!lv||(r.model&&role!=='defend'))return null;if(SB.run&&SB.t<30)return null;
   /* blocking has a time limit, then a rest, so it still collects and scores */
   if(a.state==='block'){a.bkT=(a.bkT||0)+a.dt;if(a.bkT>(lv>=3?60:lv>=2?12:8)){a.bkT=0;a.bkCD=a.t+(lv>=3?1:lv>=2?3:6);return null}}else a.bkT=0;if(a.bkCD&&a.t<a.bkCD)return null;
   if(lv<2&&st>0)return null;
@@ -615,7 +615,7 @@ function aiInit(){hiveInit();if(!ROB0)ROB0={team:pTeam(),id:0,KS:KS,IN:IN,TS:TS,
   if(a.state!=='flower'){var thr=aiThreat(r);if(thr){if(a.state!=='block'){a.prev2=a.state;a.state='block'}a.thr=thr}else if(a.state==='block'){a.state=stored>0?'score':'collect';r.LFT.goal=0;a.thr=null}}
   if(a.state==='block'){aiBlock(r,dt);return}
   if(a.state==='collect'){r.LFT.goal=0;if(r.model!==2&&r.IN.stored.length&&r.TS.ok&&!aiTip()&&aiOpenSide(K.x,K.z)>=AIFR){a.fire+=dt;if(a.fire>=a.par.fd)keys.f=1}else a.fire=0;
-   if((stored>=a.par.mc&&!(aiTip()&&stored<4))||(stored>0&&a.nothing>2.5)){a.state='score';a.wait=0;a.nothing=0;return}
+   if((stored>=a.par.mc&&!(aiTip()&&stored<4))||(stored>0&&a.nothing>(a.par.cyc?.6:2.5))){/* cycling AIs don't hang about looking for a last ball */a.state='score';a.wait=0;a.nothing=0;return}
    var q=(stored<4&&(!r.model||r.model===6||r.model===7||r.model===8||r.model===9||r.model===10||r.model===11))?aiPickFlowerC(r):-1;if(q>=0&&SB.run&&SB.t<30&&RMS.stk[q][0]<0)q=-1;if(q>=0){a.fl=q;AIFL[fci(r,q)]=r.id;a.state='flower';a.ph=0;a.pt=0;return}
    var b=stored<4?aiPickBallC(r):null;
    if(b){if(a.tgt!==b){a.tgt=b;a.tt=0}a.tt+=dt;b.aic=r.id;b.aict=a.t+1;keys.shift=1;var bdx=b.x-K.x,bdz=b.z-K.z,bd=Math.hypot(bdx,bdz)||1e-3,face=Math.atan2(-bdz,bdx),near=(Math.abs(b.x)>1.55||Math.abs(b.z)>1.55);if(near||bd>.45)aiDrive(r,b.x-bdx/bd*(near?.28:.1),b.z-bdz/bd*(near?.28:.1),face,near?.6:1,.03,near?.1:1);else aiDrive(r,b.x+bdx/bd*.25,b.z+bdz/bd*.25,face,1,0,1);/* close to it: aim through the ball so the robot keeps its speed and the intake takes it */a.nothing=0;if(a.tt>12){a.black.push({o:b,t:a.t+10});a.tgt=null}}
@@ -630,7 +630,7 @@ function aiInit(){hiveInit();if(!ROB0)ROB0={team:pTeam(),id:0,KS:KS,IN:IN,TS:TS,
   if(a.state==='score'){var sp=aiSpot(r),face3=r.model===2?Math.atan2(-(TOPEN[2]-K.z),TOPEN[0]-K.x):Math.atan2(K.z,-K.x);
    if(stored===0||(aiTip()&&stored<4&&a.nothing<2.5)){r.LFT.goal=0;a.state='collect';return}/* while the hive turns, fill up instead of waiting */
    var here=r.TS.inR&&r.TS.sol&&!r.TS.sol.blocked&&aiOpenSide(K.x,K.z)>=AIFR,d3;if(here){d3=0;if(r.model===2){var he=wa(face3-K.psi);keys.aw=0;keys.ad=0;keys.aj=Math.max(-1,Math.min(1,he*2.6-K.om*.3))}}else d3=aiDrive(r,sp[0],sp[1],face3,1,.08,.7);
-   if(d3<.22){r.LFT.goal=1;if(r.TS.ok&&r.IN.stored.length>0&&!aiTip()&&(r.model!==2||(Math.abs(K.om)<.4&&Math.hypot(K.vx,K.vz)<.22))){a.fire+=dt;a.wait=0;if(a.fire>=a.par.fd)keys.f=1}else{a.fire=0;a.wait+=dt;if(a.wait>3.5){a.badS=(a.badS||[]).filter(function(q){return q.t>a.t});a.badS.push({x:K.x,z:K.z,t:a.t+8});a.isT=0;a.bad=a.bad||{};a.bad[(HV.top?'b':'a')+a.spotK]=a.t+8;a.wait=0}}}
+   if(d3<.22){r.LFT.goal=1;if(r.TS.ok&&r.IN.stored.length>0&&!aiTip()&&(r.model!==2||(Math.abs(K.om)<.4&&Math.hypot(K.vx,K.vz)<.22))){a.fire+=dt;a.wait=0;if(a.fire>=a.par.fd)keys.f=1}else{a.fire=0;a.wait+=dt;if(a.wait>(a.par.cyc?1.2:3.5)){a.badS=(a.badS||[]).filter(function(q){return q.t>a.t});a.badS.push({x:K.x,z:K.z,t:a.t+8});a.isT=0;a.bad=a.bad||{};a.bad[(HV.top?'b':'a')+a.spotK]=a.t+8;a.wait=0}}}
    else a.wait=0;
    return}}
  function robotPairs(){var all=[ROB0].concat(AIR);for(var i=0;i<all.length;i++)for(var j=i+1;j<all.length;j++){var A=all[i].KS,B=all[j].KS,dx=B.x-A.x,dz=B.z-A.z,d=Math.hypot(dx,dz)||1e-4,m=.58;if(d<m){var o=(m-d)/2,nx=dx/d,nz=dz/d;A.x-=nx*o;A.z-=nz*o;B.x+=nx*o;B.z+=nz*o;A.vx*=.6;A.vz*=.6;B.vx*=.6;B.vz*=.6}}}
